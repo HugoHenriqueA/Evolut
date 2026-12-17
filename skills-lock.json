@@ -1,0 +1,145 @@
+{
+  "skills": {
+    "better-auth-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "better-auth-security-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+      "skillPath": "security/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "convex": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "7dba821a676a4347e944b56cba48038b26d08cbf443260b42c1356bac34a65e0",
+      "skillPath": "skills/convex/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-authz": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "4bd7b5a786b27f5ea8ac5be525532909a6d6d94373b9dc67d203e22e869e3082",
+      "skillPath": "skills/convex-authz/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-crons": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "0a4db16137d7250bd2997fc607269f0e95c284d6307ddc80ea013e76f4436fbd",
+      "skillPath": "skills/convex-crons/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-design": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "cb4b34e90a38ebdae7a0fcaf54356bb3223392d893e1088133d6ea30676dcb6f",
+      "skillPath": "skills/convex-design/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-docs": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "34e22f7f46deed8d80e68a95d98c45db710360267b4a0fa7187995894db431e6",
+      "skillPath": "skills/convex-docs/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-env": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "38a35aaf84d724934def32400ccbde8010cba8ac4ad716d0a9bbbf9e0cfb904d",
+      "skillPath": "skills/convex-env/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-migrate": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "0d141a9d2b830775c908280cb4e6fdf7d972928436adfb53547e6cfee9ee71d4",
+      "skillPath": "skills/convex-migrate/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-reviewer": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "87bb20b72bc424876773f06fa11fd5f147396b472a7e49924deb003a15ede369",
+      "skillPath": "skills/convex-reviewer/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "convex-test": {
+      "commit": "d06f2e4ec07e4db6369b23977b979fcbc16eba62",
+      "computedHash": "5b627fefb022a06c8c5765c11556eff85fa00428d1b5b286fab77a512bc03136",
+      "skillPath": "skills/convex-test/SKILL.md",
+      "source": "convex/agent-skills",
+      "sourceType": "github"
+    },
+    "email-and-password-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "407c1244202876daa748818ed41dc55afde1b3f7aec48ae3a1f1c8a7ee40465e",
+      "skillPath": "better-auth/emailAndPassword/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "next-cache-components-adoption": {
+      "commit": "a3c3e8c22b584dbcebbc43ba597109d0de307619",
+      "computedHash": "faf158a901777faa978d0999ee785a6579ee22eea2f43447962d0b53ff183b14",
+      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-cache-components-optimizer": {
+      "commit": "a3c3e8c22b584dbcebbc43ba597109d0de307619",
+      "computedHash": "fb37bb1709345039ee9e172ad97df5e80d49c6066f57ba00fb80e660fac3a85f",
+      "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-dev-loop": {
+      "commit": "a3c3e8c22b584dbcebbc43ba597109d0de307619",
+      "computedHash": "7295a064e578716744de10dd24bff2b9a289354bb7c0fa525330201d44696b6c",
+      "skillPath": "skills/next-dev-loop/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-partial-prefetching-adoption": {
+      "commit": "a3c3e8c22b584dbcebbc43ba597109d0de307619",
+      "computedHash": "1a94ef23cbb2966e1745b57a9034f6d8efb22ff01f111ca096ad023b26b862e3",
+      "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "b19754fa65a9b47d361d1c4c3d4167505fdaf41c",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "vercel-composition-patterns": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
+      "skillPath": "skills/composition-patterns/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

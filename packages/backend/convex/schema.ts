@@ -1,0 +1,122 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+export const goalsValidator = v.object({
+  weightKg: v.number(),
+  waterMl: v.number(),
+  calories: v.number(),
+  proteinGrams: v.number(),
+  workoutsPerMonth: v.number(),
+});
+
+export const profileValidator = v.object({
+  name: v.string(),
+  weightKg: v.number(),
+  initialWeightKg: v.number(),
+  heightCm: v.number(),
+  goals: goalsValidator,
+  updatedAt: v.number(),
+});
+
+export const foodValidator = v.object({
+  foodKey: v.string(),
+  name: v.string(),
+  brand: v.optional(v.string()),
+  quantityGrams: v.number(),
+  calories: v.number(),
+  proteinGrams: v.number(),
+  carbsGrams: v.number(),
+  fatGrams: v.number(),
+});
+
+export const workoutSetValidator = v.object({
+  repetitions: v.number(),
+  weightKg: v.number(),
+  completed: v.boolean(),
+});
+
+export const workoutExerciseValidator = v.object({
+  exerciseId: v.string(),
+  name: v.string(),
+  sets: v.array(workoutSetValidator),
+});
+
+export const schema = defineSchema({
+  profiles: defineTable({
+    userId: v.string(),
+    name: v.string(),
+    weightKg: v.number(),
+    initialWeightKg: v.number(),
+    heightCm: v.number(),
+    goals: goalsValidator,
+    legacyImportKeys: v.array(v.string()),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+
+  hydrationEntries: defineTable({
+    userId: v.string(),
+    day: v.string(),
+    amountMl: v.number(),
+    createdAt: v.number(),
+    legacyId: v.optional(v.string()),
+  })
+    .index("by_user_day", ["userId", "day"])
+    .index("by_user_day_created", ["userId", "day", "createdAt"]),
+
+  meals: defineTable({
+    userId: v.string(),
+    day: v.string(),
+    mealType: v.string(),
+    eatenAt: v.number(),
+    foods: v.array(foodValidator),
+    calories: v.number(),
+    proteinGrams: v.number(),
+    carbsGrams: v.number(),
+    fatGrams: v.number(),
+    legacyId: v.optional(v.string()),
+  })
+    .index("by_user_day", ["userId", "day"])
+    .index("by_user_day_time", ["userId", "day", "eatenAt"]),
+
+  workoutSessions: defineTable({
+    userId: v.string(),
+    day: v.string(),
+    workoutId: v.string(),
+    name: v.string(),
+    startedAt: v.number(),
+    endedAt: v.optional(v.number()),
+    exercises: v.array(workoutExerciseValidator),
+    completed: v.boolean(),
+    durationSeconds: v.optional(v.number()),
+    legacyId: v.optional(v.string()),
+  })
+    .index("by_user_day", ["userId", "day"])
+    .index("by_user_day_started", ["userId", "day", "startedAt"]),
+
+  weightLogs: defineTable({
+    userId: v.string(),
+    day: v.string(),
+    weightKg: v.number(),
+    createdAt: v.number(),
+    legacyId: v.optional(v.string()),
+  })
+    .index("by_user_day", ["userId", "day"])
+    .index("by_user_day_created", ["userId", "day", "createdAt"]),
+
+  foodCatalog: defineTable({
+    userId: v.string(),
+    foodKey: v.string(),
+    name: v.string(),
+    brand: v.optional(v.string()),
+    quantityGrams: v.number(),
+    calories: v.number(),
+    proteinGrams: v.number(),
+    carbsGrams: v.number(),
+    fatGrams: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_food_key", ["userId", "foodKey"]),
+});
+
+export default schema;

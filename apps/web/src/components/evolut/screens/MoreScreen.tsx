@@ -1,0 +1,82 @@
+﻿"use client";
+
+import { ChevronRight, History, Ruler, Settings, Target, Trophy } from "lucide-react";
+import { useState } from "react";
+
+type Goals = { weightKg: number; waterMl: number; calories: number; proteinGrams: number; workoutsPerMonth: number };
+type Profile = { name: string; weightKg: number; initialWeightKg: number; heightCm: number; goals: Goals };
+type MoreAction = "goals" | "settings" | "records" | "history" | "body";
+const initialGoalFields: Array<{ key: keyof Goals; label: string; unit: string; min: number; max: number; step: number }> = [
+  { key: "weightKg", label: "Meta de peso", unit: "kg", min: 30, max: 300, step: 0.1 },
+  { key: "waterMl", label: "Meta de água diária", unit: "ml", min: 500, max: 10000, step: 100 },
+  { key: "calories", label: "Meta de calorias", unit: "kcal", min: 800, max: 10000, step: 50 },
+  { key: "proteinGrams", label: "Meta de proteína", unit: "g", min: 20, max: 500, step: 1 },
+  { key: "workoutsPerMonth", label: "Treinos por mês", unit: "treinos", min: 0, max: 31, step: 1 },
+];
+
+export function MoreScreen({ profile, busy, onProfile, onGoals }: {
+  profile: Profile;
+  busy: boolean;
+  onProfile: (patch: { name?: string; weightKg?: number; initialWeightKg?: number; heightCm?: number }) => void;
+  onGoals: (goals: Goals) => void;
+}) {
+  const [page, setPage] = useState<"hub" | "goals">("hub");
+  const [name, setName] = useState(profile.name);
+  const [weight, setWeight] = useState(String(profile.weightKg || ""));
+  const [initialWeight, setInitialWeight] = useState(String(profile.initialWeightKg || ""));
+  const [height, setHeight] = useState(String(profile.heightCm || ""));
+  const [goals, setGoals] = useState<Goals>(profile.goals);
+  const [feedback, setFeedback] = useState("");
+  const fmt = (value: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value || 0);
+
+  const openAction = (action: MoreAction) => {
+    if (action === "goals") {
+      setGoals(profile.goals);
+      setPage("goals");
+      setFeedback("");
+    }
+  };
+
+  if (page === "hub") return <main className="ev-more">
+    <section className="ev-more-welcome"><span>MAIS</span><h1>Evolut</h1><p>Acesse outras áreas do aplicativo.</p></section>
+    <section className="ev-more-menu" aria-label="Mais áreas do Evolut">
+      <MenuItem icon={<Target size={19}/>} title="Metas" description="Peso, água, calorias, proteína e treinos" onClick={() => openAction("goals")}/>
+      <MenuItem icon={<Settings size={19}/>} title="Configurações" description="Preferências do aplicativo" disabled onClick={() => openAction("settings")}/>
+      <MenuItem icon={<Trophy size={19}/>} title="Recordes" description="Melhores resultados nos treinos" disabled onClick={() => openAction("records")}/>
+      <MenuItem icon={<History size={19}/>} title="Histórico" description="Seus registros e atividades" disabled onClick={() => openAction("history")}/>
+      <MenuItem icon={<Ruler size={19}/>} title="Dados corporais" description="Peso, medidas e evolução" disabled onClick={() => openAction("body")}/>
+    </section>
+    <section className="ev-more-account"><span className="ev-more-avatar">{profile.name.slice(0, 1).toUpperCase()}</span><div><small>PERFIL</small><strong>{profile.name}</strong><span>{profile.heightCm ? `${fmt(profile.heightCm)} cm` : "Altura não informada"} · {profile.weightKg ? `${fmt(profile.weightKg)} kg` : "Peso não informado"}</span></div></section>
+    <style>{styles}</style>
+  </main>;
+
+  return <main className="ev-more">
+    <button className="ev-more-back" onClick={() => setPage("hub")}>‹ Voltar</button>
+    <section className="ev-more-welcome"><span>OBJETIVOS</span><h1>Suas metas</h1><p>Configure os objetivos que o Evolut usará para acompanhar sua evolução.</p></section>
+    <form className="ev-more-card" onSubmit={(event) => { event.preventDefault(); onGoals(goals); setFeedback("Metas atualizadas."); }}>
+      {initialGoalFields.map(({ key, label, unit, min, max, step }) => <label className="ev-more-field" key={key}><span>{label}</span><div><input type="number" min={min} max={max} step={step} inputMode="decimal" value={goals[key]} onChange={(event) => setGoals((current) => ({ ...current, [key]: Number(event.target.value) || 0 }))}/><i>{unit}</i></div></label>)}
+      <button className="ev-more-submit" type="submit" disabled={busy}>SALVAR ALTERAÇÕES <Target size={17}/></button><p className="ev-more-feedback" aria-live="polite">{feedback}</p>
+    </form>
+    <section className="ev-more-info"><Target size={21}/><div><small>COMO FUNCIONA</small><h2>Essas metas alimentam o Evolut</h2><p>Elas são usadas nos indicadores do seu dia a dia e na evolução do seu progresso.</p></div></section>
+    <form className="ev-more-card ev-more-profile" onSubmit={(event) => { event.preventDefault(); onProfile({ name: name.trim(), weightKg: Number(weight) || 0, initialWeightKg: Number(initialWeight) || 0, heightCm: Number(height) || 0 }); setFeedback("Perfil atualizado."); }}>
+      <div><small>PERFIL</small><h2>Seus dados pessoais</h2></div>
+      <label className="ev-more-field"><span>Nome</span><div><input value={name} onChange={(event) => setName(event.target.value)} /></div></label>
+      <label className="ev-more-field"><span>Peso atual</span><div><input type="number" min="0" step="0.1" value={weight} onChange={(event) => setWeight(event.target.value)}/><i>kg</i></div></label>
+      <label className="ev-more-field"><span>Peso inicial</span><div><input type="number" min="0" step="0.1" value={initialWeight} onChange={(event) => setInitialWeight(event.target.value)}/><i>kg</i></div></label>
+      <label className="ev-more-field"><span>Altura</span><div><input type="number" min="0" value={height} onChange={(event) => setHeight(event.target.value)}/><i>cm</i></div></label>
+      <button className="ev-more-submit" type="submit" disabled={busy}>SALVAR PERFIL <ChevronRight size={17}/></button>
+    </form>
+    <style>{styles}</style>
+  </main>;
+}
+
+function MenuItem({ icon, title, description, disabled, onClick }: { icon: React.ReactNode; title: string; description: string; disabled?: boolean; onClick: () => void }) {
+  return <button className="ev-more-item" type="button" disabled={disabled} onClick={onClick} aria-disabled={disabled}>
+    <span className="ev-more-icon">{icon}</span><span className="ev-more-copy"><strong>{title}</strong><small>{description}</small></span><ChevronRight className="ev-more-arrow" size={18}/>
+    {disabled && <small className="ev-more-unavailable">Indisponível</small>}
+  </button>;
+}
+
+const styles = `
+.ev-more{max-width:800px;margin:0 auto;display:grid;gap:16px;color:#f4f6f2}.ev-more-welcome{padding:2px 2px 5px}.ev-more-welcome>span,.ev-more-info small,.ev-more-account small,.ev-more-profile>div small{font-size:10px;letter-spacing:.15em;color:#a7c94b;font-weight:700}.ev-more-welcome h1{margin:7px 0 5px;font-size:31px;letter-spacing:-.04em}.ev-more-welcome p{margin:0;color:#899389;font-size:13px}.ev-more-menu,.ev-more-card,.ev-more-info,.ev-more-account{border:1px solid #29322a;border-radius:15px;background:#121713}.ev-more-menu{overflow:hidden}.ev-more-item{width:100%;display:flex;align-items:center;gap:13px;padding:15px;border:0;border-bottom:1px solid #29322a;background:none;color:inherit;text-align:left;cursor:pointer}.ev-more-item:last-child{border-bottom:0}.ev-more-item:not(:disabled):hover{background:#192119}.ev-more-item:disabled{opacity:.6;cursor:not-allowed}.ev-more-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:11px;background:#252e1d;color:#c1f259}.ev-more-copy{display:grid;gap:4px;flex:1}.ev-more-copy strong{font-size:13px}.ev-more-copy small{font-size:10px;color:#919c91}.ev-more-arrow{color:#7e897e}.ev-more-unavailable{font-size:9px;color:#7e897e}.ev-more-account{display:flex;align-items:center;gap:12px;padding:15px}.ev-more-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#293322;color:#c1f259;font-size:17px;font-weight:700}.ev-more-account div{display:grid;gap:3px}.ev-more-account strong{font-size:13px}.ev-more-account div>span{font-size:10px;color:#929c92}.ev-more-back{justify-self:start;border:0;background:none;color:#c1f259;cursor:pointer;font-size:12px;padding:4px}.ev-more-card{padding:19px;display:grid;grid-template-columns:1fr 1fr;gap:14px}.ev-more-field{display:grid;gap:7px}.ev-more-field>span{font-size:11px;color:#a3ada3}.ev-more-field>div{display:flex;align-items:center;gap:8px;height:42px;padding:0 11px;border:1px solid #303a31;border-radius:9px;background:#0f1410}.ev-more-field input{width:100%;height:100%;border:0;outline:none;background:transparent;color:#f4f6f2;font:inherit}.ev-more-field i{font-size:10px;color:#8d988d;font-style:normal}.ev-more-submit{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:9px;margin-top:5px;padding:12px;border:0;border-radius:9px;background:#b8f23d;color:#18200e;font-size:10px;font-weight:800;cursor:pointer}.ev-more-submit:disabled{opacity:.5}.ev-more-feedback{grid-column:1/-1;min-height:15px;margin:0;color:#b8f23d;font-size:11px}.ev-more-info{display:flex;gap:13px;padding:17px;color:#c1f259}.ev-more-info h2,.ev-more-profile h2{margin:5px 0;font-size:15px;color:#f4f6f2}.ev-more-info p{margin:0;color:#929d92;font-size:11px;line-height:1.6}.ev-more-profile>div{grid-column:1/-1}.ev-more-profile>.ev-more-submit{grid-column:1/-1}@media(max-width:520px){.ev-more-card{padding:15px;grid-template-columns:1fr}.ev-more-submit,.ev-more-feedback,.ev-more-profile>div{grid-column:1}.ev-more-item{gap:10px;padding:13px}.ev-more-icon{width:36px;height:36px}.ev-more-unavailable{display:none}}
+`;

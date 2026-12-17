@@ -1,0 +1,525 @@
+import { ConvexError, v } from "convex/values";
+import type { Doc } from "./_generated/dataModel";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { authComponent } from "./auth";
+import {
+  foodValidator,
+  goalsValidator,
+  profileValidator,
+  workoutExerciseValidator,
+} from "./schema";
+
+const defaultGoals = {
+  weightKg: 0,
+  waterMl: 0,
+  calories: 0,
+  proteinGrams: 0,
+  workoutsPerMonth: 0,
+};
+
+const dashboardProfileValidator = profileValidator;
+const hydrationEntryValidator = v.object({
+  id: v.id("hydrationEntries"),
+  day: v.string(),
+  amountMl: v.number(),
+  createdAt: v.number(),
+});
+const mealValidator = v.object({
+  id: v.id("meals"),
+  day: v.string(),
+  mealType: v.string(),
+  eatenAt: v.number(),
+  foods: v.array(foodValidator),
+  calories: v.number(),
+  proteinGrams: v.number(),
+  carbsGrams: v.number(),
+  fatGrams: v.number(),
+});
+const workoutValidator = v.object({
+  id: v.id("workoutSessions"),
+  day: v.string(),
+  workoutId: v.string(),
+  name: v.string(),
+  startedAt: v.number(),
+  endedAt: v.optional(v.number()),
+  exercises: v.array(workoutExerciseValidator),
+  completed: v.boolean(),
+  durationSeconds: v.optional(v.number()),
+});
+const weightLogValidator = v.object({
+  id: v.id("weightLogs"),
+  day: v.string(),
+  weightKg: v.number(),
+  createdAt: v.number(),
+});
+const foodCatalogValidator = v.object({
+  id: v.id("foodCatalog"),
+  foodKey: v.string(),
+  name: v.string(),
+  brand: v.optional(v.string()),
+  quantityGrams: v.number(),
+  calories: v.number(),
+  proteinGrams: v.number(),
+  carbsGrams: v.number(),
+  fatGrams: v.number(),
+  updatedAt: v.number(),
+});
+
+async function requireUser(ctx: QueryCtx | MutationCtx) {
+  const user = await authComponent.safeGetAuthUser(ctx);
+  if (!user) throw new ConvexError("UNAUTHENTICATED");
+  return { id: String(user._id), name: user.name || "Usuário" };
+}
+
+function defaultProfile(name: string) {
+  return {
+    name,
+    weightKg: 0,
+    initialWeightKg: 0,
+    heightCm: 0,
+    goals: defaultGoals,
+    updatedAt: Date.now(),
+  };
+}
+
+async function findProfile(ctx: QueryCtx | MutationCtx, userId: string) {
+  return ctx.db.query("profiles").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+}
+
+async function ensureProfile(ctx: MutationCtx, user: { id: string; name: string }) {
+  const existing = await findProfile(ctx, user.id);
+  if (existing) return existing;
+  const profile = { userId: user.id, ...defaultProfile(user.name), legacyImportKeys: [] };
+  const id = await ctx.db.insert("profiles", profile);
+  return { _id: id, ...profile };
+}
+
+function nextMonth(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  if (!year || !monthNumber || monthNumber < 1 || monthNumber > 12) {
+    throw new ConvexError("Mês inválido; use YYYY-MM.");
+  }
+  const date = new Date(Date.UTC(year, monthNumber, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function historyStart(day: string) {
+  const parsed = new Date(`${day}T00:00:00.000Z`);
+  if (!Number.isFinite(parsed.getTime())) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
+  parsed.setUTCDate(parsed.getUTCDate() - 90);
+  return parsed.toISOString().slice(0, 10);
+}
+
+function publicProfile(
+  profile: Pick<Doc<"profiles">, "name" | "weightKg" | "initialWeightKg" | "heightCm" | "goals" | "updatedAt">,
+  name: string,
+) {
+  return {
+    name: profile.name || name,
+    weightKg: profile.weightKg,
+    initialWeightKg: profile.initialWeightKg,
+    heightCm: profile.heightCm,
+    goals: profile.goals,
+    updatedAt: profile.updatedAt,
+  };
+}
+
+export const getDashboard = query({
+  args: { day: v.string(), month: v.string() },
+  returns: v.object({
+    profile: dashboardProfileValidator,
+    hydrationEntries: v.array(hydrationEntryValidator),
+    hydrationTotalMl: v.number(),
+    meals: v.array(mealValidator),
+    workouts: v.array(workoutValidator),
+    weightLogs: v.array(weightLogValidator),
+    foodCatalog: v.array(foodCatalogValidator),
+    workoutsThisMonth: v.number(),
+  }),
+  handler: async (ctx, { day, month }) => {
+    const user = await requireUser(ctx);
+    const profile = await findProfile(ctx, user.id);
+    const dayStart = `${month}-01`;
+    const nextMonthStart = `${nextMonth(month)}-01`;
+    const recentStart = historyStart(day);
+    const [hydration, meals, workouts, monthlyWorkouts, weightLogs, foodCatalog] = await Promise.all([
+      ctx.db.query("hydrationEntries").withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day)).order("asc").take(200),
+      ctx.db.query("meals").withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day)).order("asc").take(200),
+      ctx.db.query("workoutSessions").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", recentStart).lte("day", day)).order("desc").take(50),
+      ctx.db.query("workoutSessions").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", dayStart).lt("day", nextMonthStart)).take(200),
+      ctx.db.query("weightLogs").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", recentStart).lte("day", day)).order("desc").take(100),
+      ctx.db.query("foodCatalog").withIndex("by_user", (q) => q.eq("userId", user.id)).order("desc").take(200),
+    ]);
+
+    return {
+      profile: profile ? publicProfile(profile, user.name) : defaultProfile(user.name),
+      hydrationEntries: hydration.map(({ _id, day: entryDay, amountMl, createdAt }) => ({ id: _id, day: entryDay, amountMl, createdAt })),
+      hydrationTotalMl: hydration.reduce((total, entry) => total + entry.amountMl, 0),
+      meals: meals.map(({ _id, day: mealDay, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams }) => ({ id: _id, day: mealDay, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams })),
+      workouts: workouts.map(({ _id, day: workoutDay, workoutId, name, startedAt, endedAt, exercises, completed, durationSeconds }) => ({ id: _id, day: workoutDay, workoutId, name, startedAt, endedAt, exercises, completed, durationSeconds })),
+      weightLogs: weightLogs.map(({ _id, day: logDay, weightKg, createdAt }) => ({ id: _id, day: logDay, weightKg, createdAt })),
+      foodCatalog: foodCatalog.map(({ _id, foodKey, name, brand, quantityGrams, calories, proteinGrams, carbsGrams, fatGrams, updatedAt }) => ({ id: _id, foodKey, name, brand, quantityGrams, calories, proteinGrams, carbsGrams, fatGrams, updatedAt })),
+      workoutsThisMonth: monthlyWorkouts.filter((workout) => workout.completed).length,
+    };
+  },
+});
+
+export const updateProfile = mutation({
+  args: {
+    name: v.optional(v.string()),
+    weightKg: v.optional(v.number()),
+    initialWeightKg: v.optional(v.number()),
+    heightCm: v.optional(v.number()),
+  },
+  returns: dashboardProfileValidator,
+  handler: async (ctx, patch) => {
+    const user = await requireUser(ctx);
+    const profile = await ensureProfile(ctx, user);
+    const updatedAt = Date.now();
+    const next = {
+      name: patch.name ?? profile.name,
+      weightKg: patch.weightKg ?? profile.weightKg,
+      initialWeightKg: patch.initialWeightKg ?? profile.initialWeightKg,
+      heightCm: patch.heightCm ?? profile.heightCm,
+      goals: profile.goals,
+      updatedAt,
+    };
+    await ctx.db.patch(profile._id, {
+      ...(patch.name !== undefined ? { name: patch.name } : {}),
+      ...(patch.weightKg !== undefined ? { weightKg: patch.weightKg } : {}),
+      ...(patch.initialWeightKg !== undefined ? { initialWeightKg: patch.initialWeightKg } : {}),
+      ...(patch.heightCm !== undefined ? { heightCm: patch.heightCm } : {}),
+      updatedAt,
+    });
+    return publicProfile(next, user.name);
+  },
+});
+
+export const updateGoals = mutation({
+  args: { goals: goalsValidator },
+  returns: dashboardProfileValidator,
+  handler: async (ctx, { goals }) => {
+    const user = await requireUser(ctx);
+    const profile = await ensureProfile(ctx, user);
+    const next = { ...profile, goals, updatedAt: Date.now() };
+    await ctx.db.patch(profile._id, { goals, updatedAt: next.updatedAt });
+    return publicProfile(next, user.name);
+  },
+});
+
+export const addHydration = mutation({
+  args: { amountMl: v.number(), day: v.string() },
+  returns: hydrationEntryValidator,
+  handler: async (ctx, { amountMl, day }) => {
+    if (!Number.isFinite(amountMl) || amountMl <= 0 || amountMl > 10000) throw new ConvexError("Quantidade de água inválida.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
+    const user = await requireUser(ctx);
+    const createdAt = Date.now();
+    const id = await ctx.db.insert("hydrationEntries", { userId: user.id, day, amountMl, createdAt });
+    return { id, day, amountMl, createdAt };
+  },
+});
+
+export const undoHydration = mutation({
+  args: { day: v.string() },
+  returns: v.union(v.object({ removedAmountMl: v.number(), hydrationTotalMl: v.number() }), v.null()),
+  handler: async (ctx, { day }) => {
+    const user = await requireUser(ctx);
+    const latest = await ctx.db.query("hydrationEntries").withIndex("by_user_day_created", (q) => q.eq("userId", user.id).eq("day", day)).order("desc").first();
+    if (!latest) return null;
+    await ctx.db.delete(latest._id);
+    const remaining = await ctx.db.query("hydrationEntries").withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day)).take(200);
+    return { removedAmountMl: latest.amountMl, hydrationTotalMl: remaining.reduce((total, entry) => total + entry.amountMl, 0) };
+  },
+});
+
+const mealArgs = {
+  name: v.string(),
+  day: v.string(),
+  grams: v.number(),
+  calories: v.number(),
+  proteinGrams: v.number(),
+  carbsGrams: v.number(),
+  fatGrams: v.number(),
+  mealType: v.string(),
+  eatenAt: v.optional(v.number()),
+};
+
+export const addMeal = mutation({
+  args: mealArgs,
+  returns: v.id("meals"),
+  handler: async (ctx, meal) => {
+    const user = await requireUser(ctx);
+    if (!Number.isFinite(meal.grams) || meal.grams <= 0) throw new ConvexError("Quantidade inválida.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(meal.day)) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
+    const eatenAt = meal.eatenAt ?? Date.now();
+    const food = {
+      foodKey: `meal:${eatenAt}:${meal.name.trim().toLowerCase()}`,
+      name: meal.name.trim(),
+      quantityGrams: meal.grams,
+      calories: meal.calories,
+      proteinGrams: meal.proteinGrams,
+      carbsGrams: meal.carbsGrams,
+      fatGrams: meal.fatGrams,
+    };
+    return ctx.db.insert("meals", {
+      userId: user.id,
+      day: meal.day,
+      mealType: meal.mealType,
+      eatenAt,
+      foods: [food],
+      calories: meal.calories,
+      proteinGrams: meal.proteinGrams,
+      carbsGrams: meal.carbsGrams,
+      fatGrams: meal.fatGrams,
+    });
+  },
+});
+
+export const deleteMeal = mutation({
+  args: { mealId: v.id("meals") },
+  returns: v.boolean(),
+  handler: async (ctx, { mealId }) => {
+    const user = await requireUser(ctx);
+    const meal = await ctx.db.get(mealId);
+    if (!meal || meal.userId !== user.id) return false;
+    await ctx.db.delete(mealId);
+    return true;
+  },
+});
+
+export const saveWorkout = mutation({
+  args: {
+    sessionId: v.optional(v.id("workoutSessions")),
+    name: v.string(),
+    day: v.string(),
+    startedAt: v.number(),
+    endedAt: v.optional(v.number()),
+    exercises: v.array(workoutExerciseValidator),
+    completed: v.optional(v.boolean()),
+    durationSeconds: v.optional(v.number()),
+  },
+  returns: v.id("workoutSessions"),
+  handler: async (ctx, { sessionId, completed, day, ...workout }) => {
+    const user = await requireUser(ctx);
+    const storedWorkout = { ...workout, completed: completed ?? true, day, workoutId: `workout-${workout.startedAt}` };
+    if (sessionId) {
+      const existing = await ctx.db.get(sessionId);
+      if (!existing || existing.userId !== user.id) throw new ConvexError("Treino não encontrado.");
+      await ctx.db.patch(sessionId, storedWorkout);
+      return sessionId;
+    }
+    return ctx.db.insert("workoutSessions", { userId: user.id, ...storedWorkout });
+  },
+});
+
+export const addWeight = mutation({
+  args: { weightKg: v.number(), day: v.string() },
+  returns: v.id("weightLogs"),
+  handler: async (ctx, { weightKg, day }) => {
+    if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 1000) throw new ConvexError("Peso inválido.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
+    const user = await requireUser(ctx);
+    const createdAt = Date.now();
+    const id = await ctx.db.insert("weightLogs", { userId: user.id, day, weightKg, createdAt });
+    const profile = await ensureProfile(ctx, user);
+    await ctx.db.patch(profile._id, { weightKg, updatedAt: createdAt });
+    return id;
+  },
+});
+
+export const saveFood = mutation({
+  args: {
+    name: v.string(),
+    caloriesPer100g: v.number(),
+    proteinGramsPer100g: v.number(),
+    carbsGramsPer100g: v.optional(v.number()),
+    fatGramsPer100g: v.optional(v.number()),
+  },
+  returns: v.id("foodCatalog"),
+  handler: async (ctx, { name, caloriesPer100g, proteinGramsPer100g, carbsGramsPer100g = 0, fatGramsPer100g = 0 }) => {
+    const user = await requireUser(ctx);
+    const foodKey = `user:${name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    const food = { foodKey, name: name.trim(), quantityGrams: 100, calories: caloriesPer100g, proteinGrams: proteinGramsPer100g, carbsGrams: carbsGramsPer100g, fatGrams: fatGramsPer100g };
+    const existing = await ctx.db.query("foodCatalog").withIndex("by_user_food_key", (q) => q.eq("userId", user.id).eq("foodKey", food.foodKey)).unique();
+    const updatedAt = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, { ...food, updatedAt });
+      return existing._id;
+    }
+    return ctx.db.insert("foodCatalog", { userId: user.id, ...food, updatedAt });
+  },
+});
+
+const legacyPayloadValidator = v.object({
+  evolut_usuario: v.optional(v.any()),
+  evolut_agua: v.optional(v.any()),
+  evolut_hidratacao_v2: v.optional(v.any()),
+  evolut_treinos_historico: v.optional(v.any()),
+  evolut_mapanutri_lista_v2: v.optional(v.any()),
+  evolut_nutricao_v1: v.optional(v.any()),
+});
+
+function asRecord(value: unknown): Record<string, any> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
+}
+
+function finite(value: unknown, fallback = 0) {
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+function legacyDate(value: unknown, fallback: number) {
+  const date = typeof value === "number" ? value : Date.parse(String(value ?? ""));
+  return Number.isFinite(date) ? date : fallback;
+}
+
+function dayFromTimestamp(timestamp: number) {
+  return new Date(timestamp).toISOString().slice(0, 10);
+}
+
+function legacyFood(item: unknown, index: number) {
+  const raw = asRecord(item);
+  const name = String(raw.nome ?? raw.name ?? raw.description ?? "").trim();
+  if (!name) return null;
+  return {
+    foodKey: String(raw.slug ?? raw.id ?? `legacy-food-${index}`),
+    name,
+    brand: String(raw.marca ?? raw.brand ?? "") || undefined,
+    quantityGrams: finite(raw.quantidade ?? raw.grams, 100),
+    calories: finite(raw.calorias ?? raw.kcal ?? raw.energia_kcal),
+    proteinGrams: finite(raw.proteina ?? raw.protein ?? raw.proteinGrams),
+    carbsGrams: finite(raw.carboidratos ?? raw.carbs ?? raw.carbsGrams),
+    fatGrams: finite(raw.gorduras ?? raw.fat ?? raw.fatGrams),
+  };
+}
+
+export const importLegacy = mutation({
+  args: { payload: legacyPayloadValidator, importKey: v.string() },
+  returns: v.object({ imported: v.boolean(), counts: v.object({ hydration: v.number(), meals: v.number(), workouts: v.number(), weights: v.number(), foods: v.number() }) }),
+  handler: async (ctx, { payload, importKey }) => {
+    if (!importKey.trim()) throw new ConvexError("importKey é obrigatório.");
+    const user = await requireUser(ctx);
+    const existing = await findProfile(ctx, user.id);
+    if (existing?.legacyImportKeys.includes(importKey)) {
+      return { imported: false, counts: { hydration: 0, meals: 0, workouts: 0, weights: 0, foods: 0 } };
+    }
+
+    const now = Date.now();
+    const legacyUser = asRecord(payload.evolut_usuario);
+    const legacyProfile = asRecord(legacyUser.perfil);
+    const legacyGoals = asRecord(legacyUser.metas);
+    const base = existing ?? { userId: user.id, ...defaultProfile(user.name), legacyImportKeys: [] };
+    const profilePatch = {
+      name: String(legacyProfile.nome ?? base.name),
+      weightKg: finite(legacyProfile.pesoAtual, base.weightKg),
+      initialWeightKg: finite(legacyProfile.pesoInicial, base.initialWeightKg),
+      heightCm: finite(legacyProfile.altura, base.heightCm),
+      goals: {
+        weightKg: finite(legacyGoals.peso, base.goals.weightKg),
+        waterMl: finite(legacyGoals.agua, base.goals.waterMl),
+        calories: finite(legacyGoals.calorias, base.goals.calories),
+        proteinGrams: finite(legacyGoals.proteina, base.goals.proteinGrams),
+        workoutsPerMonth: finite(legacyGoals.treinosMes, base.goals.workoutsPerMonth),
+      },
+      legacyImportKeys: [...base.legacyImportKeys, importKey],
+      updatedAt: now,
+    };
+    if (existing) await ctx.db.patch(existing._id, profilePatch);
+    else await ctx.db.insert("profiles", { userId: user.id, ...profilePatch });
+
+    const rawHydration = asRecord(payload.evolut_hidratacao_v2);
+    const hydrationHistory = Array.isArray(rawHydration.historico) ? rawHydration.historico : [];
+    const hydrationDay = /^\d{4}-\d{2}-\d{2}$/.test(String(rawHydration.data ?? "")) ? String(rawHydration.data) : dayFromTimestamp(now);
+    const hydrationEntries = hydrationHistory.map((entry: unknown, index: number) => {
+      const record = asRecord(entry);
+      const amountMl = finite(typeof entry === "number" || typeof entry === "string" ? entry : record.amountMl ?? record.quantidade ?? record.valor);
+      return { day: String(record.day ?? record.data ?? hydrationDay), amountMl, createdAt: legacyDate(record.createdAt ?? record.dataHora, now + index), legacyId: `hydration-${index}` };
+    }).filter((entry: { amountMl: number }) => entry.amountMl > 0 && entry.amountMl <= 10000);
+    if (!hydrationEntries.length) {
+      const oldWater = finite(payload.evolut_agua);
+      const currentWater = finite(rawHydration.total, oldWater);
+      if (currentWater > 0) hydrationEntries.push({ day: hydrationDay, amountMl: currentWater, createdAt: now, legacyId: "hydration-total" });
+    }
+    for (const entry of hydrationEntries) await ctx.db.insert("hydrationEntries", { userId: user.id, ...entry });
+
+    const nutrition = asRecord(payload.evolut_nutricao_v1 ?? legacyUser.nutricao);
+    const rawMeals: unknown[] = Array.isArray(nutrition.refeicoes) ? nutrition.refeicoes : [];
+    let mealCount = 0;
+    for (let index = 0; index < rawMeals.length; index++) {
+      const meal = asRecord(rawMeals[index]);
+      const name = String(meal.alimento ?? meal.name ?? "Alimento").trim();
+      const grams = Math.max(0, finite(meal.quantidade ?? meal.grams));
+      const eatenAt = legacyDate(meal.data ?? meal.eatenAt, now + index);
+      if (!grams) continue;
+      const food = {
+        foodKey: String(meal.foodKey ?? `legacy-meal-${meal.id ?? index}`), name,
+        brand: String(meal.marca ?? meal.brand ?? "") || undefined,
+        quantityGrams: grams, calories: finite(meal.calorias ?? meal.calories),
+        proteinGrams: finite(meal.proteina ?? meal.proteinGrams), carbsGrams: finite(meal.carboidratos ?? meal.carbsGrams),
+        fatGrams: finite(meal.gorduras ?? meal.fatGrams),
+      };
+      await ctx.db.insert("meals", {
+        userId: user.id, day: dayFromTimestamp(eatenAt), mealType: String(meal.refeicao ?? meal.mealType ?? "lanche"), eatenAt,
+        foods: [food], calories: food.calories, proteinGrams: food.proteinGrams, carbsGrams: food.carbsGrams, fatGrams: food.fatGrams,
+        legacyId: String(meal.id ?? `legacy-meal-${index}`),
+      });
+      mealCount++;
+    }
+
+    const rawWorkouts: unknown[] = Array.isArray(payload.evolut_treinos_historico) ? payload.evolut_treinos_historico : [];
+    let workoutCount = 0;
+    for (let index = 0; index < rawWorkouts.length; index++) {
+      const workout = asRecord(rawWorkouts[index]);
+      const startedAt = legacyDate(workout.data ?? workout.startedAt, now + index);
+      const grouped = new Map<string, { exerciseId: string; name: string; sets: Array<{ repetitions: number; weightKg: number; completed: boolean }> }>();
+      for (const rawExercise of Array.isArray(workout.exercicios) ? workout.exercicios : []) {
+        const exercise = asRecord(rawExercise);
+        const exerciseId = String(exercise.exercicioId ?? exercise.exerciseId ?? "legacy-exercise");
+        let target = grouped.get(exerciseId);
+        if (!target) {
+          target = { exerciseId, name: String(exercise.exercicioNome ?? exercise.name ?? exerciseId), sets: [] };
+          grouped.set(exerciseId, target);
+        }
+        target.sets.push({ repetitions: finite(exercise.repeticoes ?? exercise.repetitions), weightKg: finite(exercise.peso ?? exercise.weightKg), completed: Boolean(exercise.concluida ?? exercise.completed) });
+      }
+      const durationMs = finite(workout.duracao);
+      await ctx.db.insert("workoutSessions", {
+        userId: user.id, day: dayFromTimestamp(startedAt), workoutId: String(workout.treinoId ?? workout.id ?? `legacy-workout-${index}`),
+        name: String(workout.treinoNome ?? workout.name ?? "Treino"), startedAt,
+        endedAt: durationMs > 0 ? startedAt + durationMs : undefined,
+        durationSeconds: durationMs > 0 ? Math.round(durationMs / 1000) : undefined,
+        exercises: Array.from(grouped.values()), completed: true, legacyId: String(workout.id ?? `legacy-workout-${index}`),
+      });
+      workoutCount++;
+    }
+
+    const rawFoods = [
+      ...(Array.isArray(nutrition.alimentos) ? nutrition.alimentos : []),
+      ...(Array.isArray(payload.evolut_mapanutri_lista_v2) ? payload.evolut_mapanutri_lista_v2 : []),
+    ];
+    let foodCount = 0;
+    for (let index = 0; index < rawFoods.length; index++) {
+      const food = legacyFood(rawFoods[index], index);
+      if (!food) continue;
+      const duplicate = await ctx.db.query("foodCatalog").withIndex("by_user_food_key", (q) => q.eq("userId", user.id).eq("foodKey", food.foodKey)).unique();
+      if (!duplicate) {
+        await ctx.db.insert("foodCatalog", { userId: user.id, ...food, updatedAt: now });
+        foodCount++;
+      }
+    }
+
+    const rawWeightLogs: unknown[] = Array.isArray(asRecord(legacyUser.evolucao).pesos) ? asRecord(legacyUser.evolucao).pesos : [];
+    let weightCount = 0;
+    for (let index = 0; index < rawWeightLogs.length; index++) {
+      const log = asRecord(rawWeightLogs[index]);
+      const weightKg = finite(log.peso ?? log.weightKg);
+      if (weightKg > 0) {
+        await ctx.db.insert("weightLogs", { userId: user.id, day: dayFromTimestamp(legacyDate(log.data, now + index)), weightKg, createdAt: now + index, legacyId: String(log.id ?? `legacy-weight-${index}`) });
+        weightCount++;
+      }
+    }
+
+    return { imported: true, counts: { hydration: hydrationEntries.length, meals: mealCount, workouts: workoutCount, weights: weightCount, foods: foodCount } };
+  },
+});

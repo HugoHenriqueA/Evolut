@@ -1,0 +1,72 @@
+{
+  "name": "app-mobile",
+  "private": true,
+  "type": "module",
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "zod": "^4.6.7",
+      "typescript": "^6.0.3",
+      "@types/node": "^26.6.12",
+      "varlock": "1.26.0",
+      "lucide-react": "^1.92.0",
+      "next-themes": "^0.4.6",
+      "react": "^19.3.1",
+      "react-dom": "^19.3.1",
+      "sonner": "^2.0.8",
+      "convex": "^1.51.2",
+      "better-auth": "1.7.30",
+      "@convex-dev/better-auth": "^0.13.1",
+      "@tailwindcss/postcss": "^4.3.5",
+      "@types/react": "^19.3.4",
+      "@types/react-dom": "^19.3.0",
+      "tailwindcss": "^4.3.5"
+    }
+  },
+  "scripts": {
+    "dev": "node scripts/free-port.mjs 3001 && vp run --filter web --filter @app-mobile/backend --parallel dev",
+    "build": "vp run -r build",
+    "check-types": "vp run -r check-types",
+    "check": "vp check && vp run -r check-types",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "staged": "vp staged",
+    "dev:web": "vp run --filter web dev",
+    "dev:server": "vp run --filter @app-mobile/backend dev",
+    "dev:setup": "vp run --filter @app-mobile/backend dev:setup",
+    "env:generate": "varlock codegen --path ./apps/web/",
+    "postinstall": "varlock codegen --path ./apps/web/",
+    "prepare": "husky"
+  },
+  "packageManager": "bun@1.4.5",
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "@next/env": "npm:@varlock/nextjs-integration@2.0.1"
+  },
+  "devDependencies": {
+    "@app-mobile/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@voidzero-dev/vite-plus-win32-x64-msvc": "1.10.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "rolldown": "1.5.0",
+    "typescript": "catalog:",
+    "varlock": "catalog:",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+    "vite-plus": "1.10.0"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "lint-staged": {
+    "*": [
+      "oxlint",
+      "oxfmt --write"
+    ]
+  }
+}
