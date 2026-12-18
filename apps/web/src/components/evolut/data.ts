@@ -269,7 +269,7 @@ export const exercises: Exercise[] = [...strengthExercises, ...additionalExercis
 
 const homeExerciseIds: Record<string, string[]> = {
   "peito-triceps": ["flexao-parede", "flexao-inclinada", "flexao-joelhos", "flexao-peito", "triceps-parede", "triceps-inclinada", "triceps-joelhos", "triceps-extensao-manual"],
-  "costas-biceps": ["remada-isometrica", "remada-auto", "remada-toalha", "remada-manual", "rosca-manual", "rosca-manual-lenta", "rosca-toalha", "rosca-isometrica"],
+  "costas-biceps": ["elevacao-w", "anjo-reverso", "nadador-alternado", "remada-manual", "rosca-manual", "rosca-manual-lenta", "rosca-toalha", "rosca-isometrica"],
   ombros: ["ombro-parede", "ombro-frontal-livre", "ombro-lateral-livre", "ombro-isometrico"],
   pernas: ["agachamento-livre", "sentar-levantar", "afundo-apoiado", "agachamento-parede", "panturrilha", "panturrilha-sentada", "panturrilha-unilateral", "panturrilha-pausada"],
   posteriores: ["ponte-calcanhares", "flexao-joelho-livre", "dobradica-livre", "flexao-joelho-deitado", "elevacao-pelvica", "abducao", "coice", "ponte-unilateral"],

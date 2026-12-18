@@ -514,6 +514,11 @@ function SessionDialog({
                 </div>
                 <span className="ev-count-pill">{item.exercise.kind === "cardio" ? "Cardio" : `${item.sets.length} séries`}</span>
               </div>
+              <details className="ev-exercise-instructions">
+                <summary>Como fazer</summary>
+                <p>{item.exercise.instructions}</p>
+                <p>{item.exercise.tip}</p>
+              </details>
               <div className="ev-set-header">
                 <span>{item.exercise.kind === "cardio" ? "ATIV." : "SÉRIE"}</span>
                 <span>{item.exercise.kind === "cardio" ? "TEMPO" : "CARGA (KG)"}</span>

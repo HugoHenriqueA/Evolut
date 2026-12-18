@@ -76,6 +76,15 @@
 .ev-cardio-option input {
   accent-color: var(--ev-action);
 }
+.ev-exercise-instructions {
+  margin-top: 10px;
+  color: var(--ev-muted);
+  font-size: 13px;
+}
+.ev-exercise-instructions summary {
+  cursor: pointer;
+  color: var(--ev-accent);
+}
 @media (max-width: 360px) {
   .ev-app .ev-home-custom {
     grid-template-columns: minmax(0, 1fr);
