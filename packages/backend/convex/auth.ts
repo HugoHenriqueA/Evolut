@@ -31,7 +31,37 @@ function socialProviders() {
 }
 
 function passwordResetConfigured() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM);
+  return Boolean(
+    (process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM) ||
+    (process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL),
+  );
+}
+
+async function sendPasswordResetEmail(email: string, url: string) {
+  const subject = "Recupere sua senha do Evolut Vida";
+  const content = `Para criar uma nova senha do Evolut Vida, abra este link de uso único: ${url}\nSe você não pediu esta alteração, ignore esta mensagem.`;
+  const useResend = Boolean(process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM);
+  const response = useResend
+    ? await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ from: process.env.AUTH_EMAIL_FROM, to: [email], subject, text: content }),
+      })
+    : await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": process.env.BREVO_API_KEY!,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: "Evolut Vida", email: process.env.BREVO_SENDER_EMAIL },
+          to: [{ email }], subject, textContent: content,
+        }),
+      });
+  if (!response.ok) throw new Error("Não foi possível enviar o e-mail de recuperação.");
 }
 
 function validNewPassword(password: unknown) {
@@ -67,20 +97,7 @@ function createAuth(ctx: GenericCtx<DataModel>) {
       revokeSessionsOnPasswordReset: true,
       ...(passwordResetConfigured() ? {
         sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-          const response = await fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              from: process.env.AUTH_EMAIL_FROM,
-              to: [user.email],
-              subject: "Recupere sua senha do Evolut",
-              text: `Para criar uma nova senha do Evolut, abra este link de uso único: ${url}\nSe você não pediu esta alteração, ignore esta mensagem.`,
-            }),
-          });
-          if (!response.ok) throw new Error("Não foi possível enviar o e-mail de recuperação.");
+          await sendPasswordResetEmail(user.email, url);
         },
       } : {}),
     },

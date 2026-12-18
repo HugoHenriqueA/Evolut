@@ -84,7 +84,10 @@ export default function AuthForm({ mode, onSwitch }: Props) {
       if (isSignUp && result.error && /already|exists/i.test(`${result.error.code} ${result.error.message}`)) {
         result = await authClient.signIn.email(credentials);
         if (result.error) {
-          setError("Este e-mail já tem cadastro. Entre com a senha usada antes ou recupere o acesso.");
+          setError("");
+          setNotice("Se você já tem uma conta, entre com a senha usada antes ou solicite um link para redefini-la.");
+          setPassword("");
+          setVisible(false);
           setRecovering(true);
           return;
         }
@@ -104,9 +107,25 @@ export default function AuthForm({ mode, onSwitch }: Props) {
 
   function switchMode() {
     setError("");
+    setNotice("");
     setPassword("");
     setVisible(false);
     onSwitch();
+  }
+
+  function openRecovery() {
+    setError("");
+    setNotice("");
+    setPassword("");
+    setVisible(false);
+    setRecovering(true);
+  }
+
+  function closeRecovery() {
+    setRecovering(false);
+    setError("");
+    setNotice("");
+    if (isSignUp) onSwitch();
   }
 
   async function requestRecovery(event: FormEvent<HTMLFormElement>) {
@@ -133,18 +152,21 @@ export default function AuthForm({ mode, onSwitch }: Props) {
     <div className={styles.formWrap}>
       <span className={styles.eyebrow}>SUA CONTA EVOLUT</span>
       <h1>Recuperar acesso</h1>
-      <p className={styles.intro}>Informe o e-mail usado no cadastro.</p>
+        <p className={styles.intro}>Informe o e-mail usado no cadastro para solicitar um link de redefinição.</p>
       <form className={styles.form} onSubmit={requestRecovery}>
         <label className={styles.field}>E-mail
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         {error && <p className={styles.error} role="alert">{error}</p>}
         {notice && <p className={styles.intro} role="status">{notice}</p>}
-        {available?.passwordReset
-          ? <button className={styles.primary} disabled={busy}>{busy ? "Aguarde…" : "Enviar link de recuperação"}</button>
-          : <p className={styles.note}>A recuperação por e-mail ainda está indisponível. Entre em contato com o suporte do Evolut.</p>}
+        <button className={styles.primary} disabled={busy || !available?.passwordReset}>
+          {busy ? "Enviando…" : "Enviar link de recuperação"}
+        </button>
+        {available && !available.passwordReset && (
+          <p className={styles.note}>O envio de e-mails ainda está sendo configurado. Tente novamente mais tarde.</p>
+        )}
       </form>
-      <p className={styles.switch}><button type="button" onClick={() => { setRecovering(false); setError(""); setNotice(""); }}>Voltar</button></p>
+      <p className={styles.switch}><button type="button" onClick={closeRecovery}>Voltar ao login</button></p>
     </div>
   );
 
@@ -190,7 +212,7 @@ export default function AuthForm({ mode, onSwitch }: Props) {
           {busy ? "Aguarde…" : isSignUp ? "Criar minha conta" : "Entrar"}
         </button>
       </form>
-      {!isSignUp && <p className={styles.switch}><button type="button" onClick={() => { setRecovering(true); setError(""); }}>Esqueci minha senha</button></p>}
+      {!isSignUp && <p className={styles.switch}><button type="button" onClick={openRecovery}>Esqueci minha senha</button></p>}
       <p className={styles.switch}>
         {isSignUp ? "Já tem conta? " : "Ainda não tem conta? "}
         <button type="button" onClick={switchMode} disabled={busy}>
