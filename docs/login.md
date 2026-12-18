@@ -17,3 +17,7 @@ Defina `SITE_URL` e `CLIENT_URL` no Convex com a origem HTTPS pública do aplica
 No Google, crie um cliente OAuth do tipo aplicativo Web. No Meta for Developers, configure o app e a URL de retorno do Facebook Login. Na Apple, configure um Services ID associado ao App ID e gere o segredo JWT assinado com a chave da Apple. O JWT expira em até seis meses e precisa ser renovado antes do vencimento. Consulte a [guia da Apple do Better Auth](https://better-auth.com/docs/authentication/apple).
 
 Use um domínio HTTPS estável para cadastrar os retornos. Para produção, configure um deployment Convex separado, verificação de e-mail e recuperação de senha antes de abrir o cadastro ao público.
+
+## Recuperação de senha
+
+O cadastro exige oito caracteres, uma letra e um número. Maiúsculas e símbolos são opcionais. Para habilitar links de recuperação, configure no Convex `RESEND_API_KEY` e `AUTH_EMAIL_FROM`, usando um remetente autorizado no Resend. Mantenha a chave em segredo. Sem essas variáveis, a tela informa que a recuperação está indisponível.

@@ -4,6 +4,7 @@ import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { betterAuth } from "better-auth/minimal";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import authConfig from "./auth.config";
 
 const siteUrl = process.env.SITE_URL!;
@@ -28,6 +29,15 @@ function socialProviders() {
   };
 }
 
+function passwordResetConfigured() {
+  return Boolean(process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM);
+}
+
+function validNewPassword(password: unknown) {
+  return typeof password === "string" && password.length >= 8 && password.length <= 128 &&
+    /\p{L}/u.test(password) && /\p{N}/u.test(password);
+}
+
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
 function createAuth(ctx: GenericCtx<DataModel>) {
@@ -36,9 +46,42 @@ function createAuth(ctx: GenericCtx<DataModel>) {
     trustedOrigins,
     database: authComponent.adapter(ctx),
     socialProviders: socialProviders(),
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email" && ctx.path !== "/reset-password") return;
+        const password = ctx.path === "/sign-up/email" ? ctx.body?.password : ctx.body?.newPassword;
+        if (!validNewPassword(password)) {
+          throw new APIError("BAD_REQUEST", {
+            code: "PASSWORD_POLICY",
+            message: "Use pelo menos 8 caracteres, com uma letra e um número.",
+          });
+        }
+      }),
+    },
     emailAndPassword: {
       enabled: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
       requireEmailVerification: false,
+      revokeSessionsOnPasswordReset: true,
+      ...(passwordResetConfigured() ? {
+        sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+          const response = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: process.env.AUTH_EMAIL_FROM,
+              to: [user.email],
+              subject: "Recupere sua senha do Evolut",
+              text: `Para criar uma nova senha do Evolut, abra este link de uso único: ${url}\nSe você não pediu esta alteração, ignore esta mensagem.`,
+            }),
+          });
+          if (!response.ok) throw new Error("Não foi possível enviar o e-mail de recuperação.");
+        },
+      } : {}),
     },
     plugins: [
       convex({
@@ -60,6 +103,7 @@ export const getLoginProviders = query({
       google: "google" in configured,
       facebook: "facebook" in configured,
       apple: "apple" in configured,
+      passwordReset: passwordResetConfigured(),
     };
   },
 });

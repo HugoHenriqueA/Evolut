@@ -102,6 +102,7 @@
 .error { margin: 0; color: #ffb6a8; font-size: 13px; line-height: 1.45; }
 .switch { margin: 20px 0 0; text-align: center; color: #b1b9ae; font-size: 14px; }
 .switch button { padding: 3px; border: 0; background: none; color: #b8f23d; font: inherit; font-weight: 700; cursor: pointer; }
+.switch a { color: #b8f23d; font-weight: 700; }
 .note { margin: 17px 0 0; padding-top: 15px; border-top: 1px solid #303a2e; color: #899586; text-align: center; font-size: 12px; line-height: 1.5; }
 
 @media (max-width: 480px) {

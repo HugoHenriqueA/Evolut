@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
+import { ProviderIcon } from "./provider-icon";
 import styles from "./auth-form.module.css";
 
 type Props = {
@@ -22,8 +23,8 @@ function authError(message?: string, code?: string) {
   const detail = `${code ?? ""} ${message ?? ""}`.toLowerCase();
   if (detail.includes("origin")) return "Este endereço ainda não está autorizado a entrar. Avise o suporte do Evolut.";
   if (detail.includes("already") || detail.includes("exists")) return "Já existe uma conta com este e-mail. Tente entrar.";
-  if (detail.includes("invalid") || detail.includes("credential") || detail.includes("password")) {
-    return "Confira o e-mail e a senha. Se ainda não tem conta, crie uma abaixo.";
+  if (detail.includes("invalid") || detail.includes("credential")) {
+    return "E-mail ou senha incorretos. Confira os dados ou recupere sua senha.";
   }
   return "Não foi possível continuar. Tente novamente em instantes.";
 }
@@ -37,6 +38,8 @@ export default function AuthForm({ mode, onSwitch }: Props) {
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [recovering, setRecovering] = useState(false);
+  const [notice, setNotice] = useState("");
   const isSignUp = mode === "sign-up";
 
   useEffect(() => {
@@ -68,11 +71,24 @@ export default function AuthForm({ mode, onSwitch }: Props) {
     if (busy) return;
     setBusy(true);
     setError("");
+    if (isSignUp && (!/\p{L}/u.test(password) || !/\p{N}/u.test(password))) {
+      setError("Use pelo menos 8 caracteres, com uma letra e um número. Símbolos são opcionais.");
+      setBusy(false);
+      return;
+    }
     try {
-      const credentials = { email: email.trim(), password };
-      const result = isSignUp
+      const credentials = { email: email.trim().toLowerCase(), password };
+      let result = isSignUp
         ? await authClient.signUp.email({ ...credentials, name: name.trim() })
         : await authClient.signIn.email(credentials);
+      if (isSignUp && result.error && /already|exists/i.test(`${result.error.code} ${result.error.message}`)) {
+        result = await authClient.signIn.email(credentials);
+        if (result.error) {
+          setError("Este e-mail já tem cadastro. Entre com a senha usada antes ou recupere o acesso.");
+          setRecovering(true);
+          return;
+        }
+      }
       if (result.error) {
         setError(authError(result.error.message, result.error.code));
         return;
@@ -93,6 +109,45 @@ export default function AuthForm({ mode, onSwitch }: Props) {
     onSwitch();
   }
 
+  async function requestRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy || !available?.passwordReset) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await authClient.requestPasswordReset({
+        email: email.trim().toLowerCase(),
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (result.error) setError("Não foi possível solicitar a recuperação. Tente novamente.");
+      else setNotice("Se houver uma conta com esse e-mail, você receberá um link para criar outra senha.");
+    } catch {
+      setError("Não foi possível conectar. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (recovering) return (
+    <div className={styles.formWrap}>
+      <span className={styles.eyebrow}>SUA CONTA EVOLUT</span>
+      <h1>Recuperar acesso</h1>
+      <p className={styles.intro}>Informe o e-mail usado no cadastro.</p>
+      <form className={styles.form} onSubmit={requestRecovery}>
+        <label className={styles.field}>E-mail
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        {notice && <p className={styles.intro} role="status">{notice}</p>}
+        {available?.passwordReset
+          ? <button className={styles.primary} disabled={busy}>{busy ? "Aguarde…" : "Enviar link de recuperação"}</button>
+          : <p className={styles.note}>A recuperação por e-mail ainda está indisponível. Entre em contato com o suporte do Evolut.</p>}
+      </form>
+      <p className={styles.switch}><button type="button" onClick={() => { setRecovering(false); setError(""); setNotice(""); }}>Voltar</button></p>
+    </div>
+  );
+
   return (
     <div className={styles.formWrap}>
       <span className={styles.eyebrow}>SUA CONTA EVOLUT</span>
@@ -103,6 +158,7 @@ export default function AuthForm({ mode, onSwitch }: Props) {
       <div className={styles.social} aria-label="Entrar ou criar conta com outra plataforma">
         {providers.map(({ id, label }) => (
           <button key={id} type="button" disabled={busy || !available?.[id]} onClick={() => void socialSignIn(id)}>
+            <ProviderIcon provider={id} />
             Continuar com {label}
             {available && !available[id] && <small>Em configuração</small>}
           </button>
@@ -123,7 +179,7 @@ export default function AuthForm({ mode, onSwitch }: Props) {
         <label className={styles.field}>
           Senha
           <span className={styles.password}>
-            <input type={visible ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo de 8 caracteres" />
+            <input type={visible ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} required minLength={isSignUp ? 8 : undefined} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isSignUp ? "8 caracteres, letras e números" : "Sua senha"} />
             <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Ocultar senha" : "Mostrar senha"}>
               {visible ? "Ocultar" : "Mostrar"}
             </button>
@@ -134,6 +190,7 @@ export default function AuthForm({ mode, onSwitch }: Props) {
           {busy ? "Aguarde…" : isSignUp ? "Criar minha conta" : "Entrar"}
         </button>
       </form>
+      {!isSignUp && <p className={styles.switch}><button type="button" onClick={() => { setRecovering(true); setError(""); }}>Esqueci minha senha</button></p>}
       <p className={styles.switch}>
         {isSignUp ? "Já tem conta? " : "Ainda não tem conta? "}
         <button type="button" onClick={switchMode} disabled={busy}>
