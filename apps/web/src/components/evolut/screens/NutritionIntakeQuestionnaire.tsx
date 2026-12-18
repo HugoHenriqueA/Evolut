@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, HeartHandshake } from "lucide-react";
 import type { FunctionArgs } from "convex/server";
 import type { api } from "@app-mobile/backend/convex/_generated/api";
+import "../evolut-polish.css";
 
 export const diaryFocus = {
   nutrition: "Alimentação",
@@ -79,8 +80,8 @@ export const emptyDiarySetup: DiarySetup = {
 
 export type NutritionIntakeQuestionnaireProps = {
   initialResponses?: Partial<NutritionIntakeResponses>;
-  onSave: (responses: NutritionIntakeResponses) => void;
-  onSkip: () => void;
+  onSave: (responses: NutritionIntakeResponses, weights?: { weightKg?: number; goalWeightKg?: number }) => void;
+  onSkip: (weights?: { weightKg?: number; goalWeightKg?: number }) => void;
   onClear?: () => void;
   busy?: boolean;
   firstVisit?: boolean;
@@ -184,9 +185,15 @@ export default function NutritionIntakeQuestionnaire({
     return selected.length ? "yes" : undefined;
   });
   const [step, setStep] = useState(0);
+  const [weight, setWeight] = useState("");
+  const [goalWeight, setGoalWeight] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const setup = responses.setup ?? emptyDiarySetup;
   const lastStep = step === stages.length - 1;
+  const enteredWeights = () => ({
+    ...(weight ? { weightKg: Number(weight) } : {}),
+    ...(goalWeight ? { goalWeightKg: Number(goalWeight) } : {}),
+  });
 
   function goToStep(nextStep: number) {
     setStep(nextStep);
@@ -271,7 +278,7 @@ export default function NutritionIntakeQuestionnaire({
         healthDisclosure === "yes" && responses.healthConditions.includes("Outra")
           ? responses.otherCondition.trim()
           : "",
-    });
+    }, firstVisit ? enteredWeights() : undefined);
   };
 
   return (
@@ -299,6 +306,20 @@ export default function NutritionIntakeQuestionnaire({
       </p>
 
       <form onSubmit={submit}>
+        {step === 0 && firstVisit && (
+          <fieldset className="niq-weight-fields">
+            <legend>Seu peso e sua meta</legend>
+            <p>Preencha se quiser acompanhar sua evolução desde o início.</p>
+            <div>
+              <label>Peso atual (kg)
+                <input type="number" inputMode="decimal" min="1" max="1000" step="0.1" placeholder="Ex. 75" value={weight} onChange={(event) => setWeight(event.target.value)} />
+              </label>
+              <label>Meta de peso (kg)
+                <input type="number" inputMode="decimal" min="1" max="1000" step="0.1" placeholder="Ex. 70" value={goalWeight} onChange={(event) => setGoalWeight(event.target.value)} />
+              </label>
+            </div>
+          </fieldset>
+        )}
         {step === 0 && (
           <SetupQuestion
             field="focus"
@@ -471,7 +492,7 @@ export default function NutritionIntakeQuestionnaire({
               Apagar respostas salvas
             </button>
           )}
-          <button className="niq-skip" type="button" onClick={onSkip} disabled={busy}>
+          <button className="niq-skip" type="button" onClick={() => onSkip(firstVisit ? enteredWeights() : undefined)} disabled={busy}>
             {firstVisit ? "Pular por enquanto" : "Fechar"}
           </button>
           {step > 0 && (
@@ -592,7 +613,7 @@ function Choice({
   onChange: () => void;
 }) {
   return (
-    <label className="niq-choice">
+    <label className={checked ? "niq-choice selected" : "niq-choice"}>
       <input type="checkbox" checked={checked} onChange={onChange} />
       <span>{label}</span>
     </label>

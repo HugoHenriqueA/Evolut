@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
 	return {
-		name: "app-mobile",
-		short_name: "app-mobile",
+		name: "Evolut Vida",
+		short_name: "Evolut",
 		description:
-			"my pwa app",
+			"Acompanhe sua alimentação, seus treinos e sua evolução.",
 		start_url: "/",
 		display: "standalone",
-		background_color: "#ffffff",
-		theme_color: "#000000",
+		background_color: "#101810",
+		theme_color: "#101810",
 		icons: [
 			{
 				src: "/favicon/web-app-manifest-192x192.png",

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Clock3, Dumbbell, ListChecks } from "lucide-react";
+import { ArrowRight, ChevronDown, Clock3, Dumbbell, ListChecks } from "lucide-react";
 import { useState } from "react";
 import { exercises, getPlannedWorkouts, type Exercise } from "../data";
 
@@ -112,6 +112,16 @@ export default function WorkoutsScreen({
                           <Clock3 size={14} />~{workout.duration + (includeCardio ? 10 : 0)} min
                         </span>
                       </div>
+                      <details>
+                        <summary>Ver exercícios <ChevronDown size={16} aria-hidden="true" /></summary>
+                        <ul>
+                          {workout.exerciseIds.map((id, index) => {
+                            const exercise = exercises.find((item) => item.id === id);
+                            return <li key={id}><span>{String(index + 1).padStart(2, "0")}</span>{exercise?.name ?? id}</li>;
+                          })}
+                          {includeCardio && <li>{exercises.find((item) => item.id === cardioId)?.name}</li>}
+                        </ul>
+                      </details>
                       <button
                         className="ev-button"
                         onClick={() => onStartWorkout(
@@ -119,17 +129,8 @@ export default function WorkoutsScreen({
                           workout.name,
                         )}
                       >
-                        COMEÇAR TREINO <ArrowRight size={16} />
+                        Começar treino <ArrowRight size={16} />
                       </button>
-                      <details>
-                        <summary>Ver exercícios</summary>
-                        <ul>
-                          {workout.exerciseIds.map((id) => (
-                            <li key={id}>{exercises.find((item) => item.id === id)?.name ?? id}</li>
-                          ))}
-                          {includeCardio && <li>{exercises.find((item) => item.id === cardioId)?.name}</li>}
-                        </ul>
-                      </details>
                     </article>
                   ))}
               </div>

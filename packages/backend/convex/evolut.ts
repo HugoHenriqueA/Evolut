@@ -84,15 +84,41 @@ export const getIntake = query({
 });
 
 export const saveIntake = mutation({
-  args: { answers: v.union(intakeValidator, v.null()) },
+  args: {
+    answers: v.union(intakeValidator, v.null()),
+    weights: v.optional(v.object({
+      weightKg: v.optional(v.number()),
+      goalWeightKg: v.optional(v.number()),
+      day: v.string(),
+    })),
+  },
   returns: v.null(),
-  handler: async (ctx, { answers }) => {
+  handler: async (ctx, { answers, weights }) => {
     const user = await requireUser(ctx);
     const existing = await ctx.db.query("nutritionIntakes")
       .withIndex("by_user", (q) => q.eq("userId", user.id)).unique();
     if (answers === null) {
       if (existing) await ctx.db.delete(existing._id);
       return null;
+    }
+    if (weights) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(weights.day) ||
+        [weights.weightKg, weights.goalWeightKg].some((value) =>
+          value !== undefined && (!Number.isFinite(value) || value < 1 || value > 1000))) {
+        throw new ConvexError("Confira os valores de peso informados.");
+      }
+      const profile = await ensureProfile(ctx, user);
+      const setInitial = weights.weightKg !== undefined && profile.weightKg === 0;
+      await ctx.db.patch(profile._id, {
+        ...(setInitial ? { weightKg: weights.weightKg!, initialWeightKg: weights.weightKg! } : {}),
+        ...(weights.goalWeightKg !== undefined ? { goals: { ...profile.goals, weightKg: weights.goalWeightKg } } : {}),
+        updatedAt: Date.now(),
+      });
+      if (setInitial) {
+        await ctx.db.insert("weightLogs", {
+          userId: user.id, day: weights.day, weightKg: weights.weightKg!, createdAt: Date.now(),
+        });
+      }
     }
     const { setup, ...responses } = answers;
     if (setup && setup.accessNotes.length > 200) {

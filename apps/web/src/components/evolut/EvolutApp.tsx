@@ -57,7 +57,26 @@ export default function EvolutApp() {
   const saveWorkout = useMutation(api.evolut.saveWorkout);
   const addWeight = useMutation(api.evolut.addWeight);
   const saveFood = useMutation(api.evolut.saveFood);
-  const [screen, setScreen] = useState<Screen>("home");
+  const [navigation, setNavigation] = useState<{ screen: Screen; history: Screen[] }>({
+    screen: "home", history: [],
+  });
+  const { screen, history } = navigation;
+  const setScreen = (next: Screen) => {
+    if (next !== "nutrition") setShowIntake(false);
+    setNavigation((current) => current.screen === next ? current : {
+      screen: next, history: [...current.history, current.screen].slice(-20),
+    });
+  };
+  const goBack = () => {
+    if (showIntake) {
+      setShowIntake(false);
+      if (history.at(-1) !== "more") return;
+    }
+    setNavigation((current) => ({
+      screen: current.history.at(-1) ?? "home",
+      history: current.history.slice(0, -1),
+    }));
+  };
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
   const [notice, setNotice] = useState("");
@@ -66,6 +85,10 @@ export default function EvolutApp() {
   const [sessionStarted, setSessionStarted] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [rest, setRest] = useState(0);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [screen, showIntake]);
 
   useEffect(() => {
     if (!session) return;
@@ -221,6 +244,11 @@ export default function EvolutApp() {
       </aside>
       <main className="ev-main">
         <header className="ev-topbar">
+          {(history.length > 0 || showIntake) && (
+            <button className="ev-back" type="button" onClick={goBack} aria-label="Voltar à tela anterior">
+              <ArrowLeft size={17} /> <span>Voltar</span>
+            </button>
+          )}
           <div className="ev-brand ev-mobile-brand">
             <span className="ev-mark" />
             <span>EVOLUT</span>
@@ -300,11 +328,14 @@ export default function EvolutApp() {
                   </button>
                 </section>
               )}
-              {hasFoodRestriction && (
-                <aside className="ev-diary-note">
-                  Você registrou alergias ou restrições. Confira os ingredientes e o rótulo antes de
-                  escolher um alimento.
-                </aside>
+              {hasFoodRestriction && !showIntake && (
+                <details className="ev-food-care">
+                  <summary>Cuidados alimentares</summary>
+                  <p>Seu perfil inclui cuidados com alimentos. Confira os ingredientes e rótulos ao escolher refeições.</p>
+                  <button className="ev-button ev-button-secondary" onClick={() => setShowIntake(true)}>
+                    Revisar preferências
+                  </button>
+                </details>
               )}
               {intake && !showIntake && <MealIdeas intake={intake} />}
               <NutritionScreen

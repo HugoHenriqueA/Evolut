@@ -8,6 +8,10 @@ import PwaRegistration from "@/components/pwa-registration";
 export const metadata: Metadata = {
   title: "Evolut",
   description: "Registre, acompanhe, compare e evolua.",
+  icons: {
+    icon: [{ url: "/favicon/evolut.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "32x32" }],
+    apple: "/favicon/apple-touch-icon.png",
+  },
 };
 
 export default async function RootLayout({

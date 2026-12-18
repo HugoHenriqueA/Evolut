@@ -131,12 +131,14 @@ function FirstVisit() {
   if (intake === undefined) return <LoadingScreen label="Carregando sua conta…" />;
   if (intake?.setup?.status) return <EvolutApp />;
 
-  async function save(answers: NutritionIntakeResponses) {
+  async function save(answers: NutritionIntakeResponses, weights?: { weightKg?: number; goalWeightKg?: number }) {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
-      await saveIntake({ answers });
+      const date = new Date();
+      const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      await saveIntake({ answers, ...(weights ? { weights: { ...weights, day } } : {}) });
     } catch {
       setError("Não foi possível salvar suas preferências. Tente de novo.");
     } finally {
@@ -154,8 +156,8 @@ function FirstVisit() {
         initialResponses={intake ?? undefined}
         busy={busy}
         error={error}
-        onSave={(answers) => void save(answers)}
-        onSkip={() => void save({ ...(intake ?? emptyIntakeResponses), setup: emptyDiarySetup })}
+        onSave={(answers, weights) => void save(answers, weights)}
+        onSkip={(weights) => void save({ ...(intake ?? emptyIntakeResponses), setup: emptyDiarySetup }, weights)}
       />
     </main>
   );

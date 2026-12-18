@@ -1,0 +1,163 @@
+.niq-card .niq-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.niq-card .niq-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid var(--niq-line);
+  border-radius: 999px;
+  background: var(--ev-raised, #1b241e);
+  color: var(--ev-ink, #f3f6f0);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.niq-card .niq-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.niq-card .niq-choice::before {
+  content: "";
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+}
+.niq-card .niq-choice:has(input:checked) {
+  border-color: var(--ev-accent, #b8f23d);
+  background: var(--ev-highlight, #26392a);
+  color: var(--ev-accent, #b8f23d);
+}
+.niq-card .niq-choice:has(input:checked)::before {
+  content: "✓";
+  background: var(--ev-action, #b8f23d);
+  color: var(--ev-on-action, #182714);
+  border-color: transparent;
+}
+.niq-card .niq-choice:focus-within {
+  outline: 2px solid var(--ev-accent, #b8f23d);
+  outline-offset: 3px;
+}
+.niq-weight-fields {
+  border: 1px solid var(--niq-line);
+  border-radius: 16px;
+  padding: 16px;
+  margin: 0 0 20px;
+  min-width: 0;
+}
+.niq-weight-fields legend { font-weight: 700; padding: 0 5px; }
+.niq-weight-fields p { color: var(--niq-muted); margin: 0 0 12px; }
+.niq-weight-fields > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.niq-weight-fields label { display: grid; gap: 6px; font-weight: 600; }
+.niq-weight-fields input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--niq-line);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: var(--ev-field, #101711);
+  color: var(--niq-text);
+  font: inherit;
+}
+.ev-app .ev-topbar .ev-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--ev-line);
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--ev-ink);
+  background: var(--ev-raised);
+  cursor: pointer;
+}
+.ev-app .ev-food-care {
+  border: 1px solid var(--ev-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+}
+.ev-food-care summary { cursor: pointer; font-weight: 650; }
+.ev-food-care p { color: var(--ev-muted); line-height: 1.5; }
+.ev-app .ev-planned-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--ev-surface);
+  border: 1px solid var(--ev-line);
+  border-radius: 20px;
+  padding: 20px;
+}
+.ev-app .ev-planned-card .ev-planned-meta { margin: 0; flex-wrap: wrap; }
+.ev-app .ev-planned-card details {
+  margin: 0;
+  border: 1px solid var(--ev-line);
+  border-radius: 12px;
+  background: var(--ev-raised);
+  color: var(--ev-ink);
+  font-size: 13px;
+}
+.ev-planned-card details summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 13px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.ev-planned-card details[open] summary svg { transform: rotate(180deg); }
+.ev-app .ev-home-consistency header > button {
+  border: 1px solid var(--ev-line);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: var(--ev-highlight);
+  color: var(--ev-accent);
+  font-size: 13px;
+  font-weight: 650;
+}
+.ev-app .ev-planned-card details ul {
+  display: grid;
+  gap: 7px;
+  list-style: none;
+  padding: 0 12px 12px;
+  margin: 0;
+}
+.ev-planned-card details li {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ev-surface);
+}
+.ev-planned-card details li span { color: var(--ev-muted); font-size: 11px; }
+.ev-app .ev-planned-card > .ev-button { margin-top: auto; min-height: 44px; }
+@media (max-width: 560px) {
+  .niq-card .niq-choice { width: auto; border-radius: 999px; }
+  .niq-weight-fields > div { grid-template-columns: 1fr; }
+  .ev-app .ev-topbar .ev-back span { display: none; }
+  .ev-app .ev-topbar { justify-content: space-between; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .niq-card .niq-choice { transition: none; }
+}
