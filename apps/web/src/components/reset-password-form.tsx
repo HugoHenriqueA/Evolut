@@ -41,10 +41,10 @@ export default function ResetPasswordForm() {
 
   return (
     <main className="evolut-auth-screen">
-      <div className="evolut-auth-brand"><span className="brand-mark" /><span className="brand-name">EVOLUT</span></div>
+      <div className="evolut-auth-brand"><span className="brand-mark" /><span className="brand-name">EVOLUT FIT</span></div>
       <section className="evolut-auth-card">
         <div className={styles.formWrap}>
-          <span className={styles.eyebrow}>SUA CONTA EVOLUT</span>
+          <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
           <h1>Nova senha</h1>
           {done ? <p className={styles.intro} role="status">Senha alterada. Você já pode entrar.</p> : token && (
             <form className={styles.form} onSubmit={submit}>

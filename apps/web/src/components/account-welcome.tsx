@@ -17,16 +17,16 @@ export default function AccountWelcome({ name, onContinue }: { name: string; onC
 
   return (
     <main className="evolut-auth-screen">
-      <div className="evolut-auth-brand" aria-label="Evolut">
+      <div className="evolut-auth-brand" aria-label="Evolut Fit">
         <span className="brand-mark" aria-hidden="true" />
-        <span className="brand-name">EVOLUT</span>
+        <span className="brand-name">EVOLUT FIT</span>
       </div>
       <section className={`${styles.welcomeCard} ${styles.welcomeEnter}`}>
         <div className={styles.welcomeArt} aria-hidden="true">
           <span className={styles.welcomeCheck}><Check size={30} strokeWidth={2.5} /></span>
         </div>
         <p className={styles.eyebrow}>CONTA CRIADA COM SUCESSO</p>
-        <h1 ref={heading} tabIndex={-1}>Seja bem-vindo ao Evolut, {name}!</h1>
+        <h1 ref={heading} tabIndex={-1}>Seja bem-vindo ao Evolut Fit, {name}!</h1>
         <p className={styles.intro}>Vamos conhecer suas preferências para preparar sua experiência.</p>
         <button type="button" className={styles.welcomeButton} onClick={onContinue}>
           Ir para as etapas <ArrowRight size={17} aria-hidden="true" />

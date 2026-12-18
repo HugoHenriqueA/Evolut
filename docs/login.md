@@ -1,6 +1,6 @@
-# Login do Evolut
+# Login do Evolut Fit
 
-O cadastro por e-mail e senha usa Better Auth, com contas e sessões no Convex. O e-mail do Gmail também pode ser usado no cadastro direto; a senha deve ser criada para o Evolut.
+O cadastro por e-mail e senha usa Better Auth, com contas e sessões no Convex. O e-mail do Gmail também pode ser usado no cadastro direto; a senha deve ser criada para o Evolut Fit.
 
 Google, Facebook e Apple são opções independentes. Os botões ficam em configuração até que os respectivos dados sejam cadastrados **no ambiente do Convex**. Nunca coloque segredos em variáveis `NEXT_PUBLIC_*` ou no GitHub.
 
@@ -20,4 +20,4 @@ Use um domínio HTTPS estável para cadastrar os retornos. Para produção, conf
 
 ## Recuperação de senha
 
-O cadastro exige oito caracteres, uma letra e um número. Maiúsculas e símbolos são opcionais. Para habilitar links de recuperação, configure no Convex `RESEND_API_KEY` e `AUTH_EMAIL_FROM`, usando um remetente autorizado no Resend. Mantenha a chave em segredo. Sem essas variáveis, a tela informa que a recuperação está indisponível.
+O cadastro exige oito caracteres, uma letra e um número. Maiúsculas e símbolos são opcionais. Para habilitar links de recuperação, configure no Convex `RESEND_API_KEY` e `AUTH_EMAIL_FROM`, usando um remetente autorizado no Resend com o nome de exibição Evolut Fit. Mantenha a chave em segredo. Sem essas variáveis, a tela informa que a recuperação está indisponível.

@@ -17,7 +17,7 @@ type Props = {
 
 function authError(message?: string, code?: string) {
   const detail = `${code ?? ""} ${message ?? ""}`.toLowerCase();
-  if (detail.includes("origin")) return "Este endereço ainda não está autorizado a entrar. Avise o suporte do Evolut.";
+  if (detail.includes("origin")) return "Este endereço ainda não está autorizado a entrar. Avise o suporte do Evolut Fit.";
   if (detail.includes("already") || detail.includes("exists")) return "Já existe uma conta com este e-mail. Tente entrar.";
   if (detail.includes("invalid") || detail.includes("credential")) {
     return "E-mail ou senha incorretos. Confira os dados ou recupere sua senha.";
@@ -131,7 +131,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
 
   if (recovering) return (
     <div className={styles.formWrap}>
-      <span className={styles.eyebrow}>SUA CONTA EVOLUT</span>
+      <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
       <h1>Recuperar acesso</h1>
         <p className={styles.intro}>Informe o e-mail usado no cadastro para solicitar um link de redefinição.</p>
       <form className={styles.form} onSubmit={requestRecovery}>
@@ -153,8 +153,8 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
 
   return (
     <div className={styles.formWrap}>
-      <span className={styles.eyebrow}>SUA CONTA EVOLUT</span>
-      <h1>{isSignUp ? "Crie sua conta" : "Entre no Evolut"}</h1>
+      <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
+      <h1>{isSignUp ? "Crie sua conta" : "Entre no Evolut Fit"}</h1>
       <p className={styles.intro}>
         {isSignUp ? "Comece a acompanhar sua evolução em um só lugar." : "Acesse seus registros e continue sua jornada."}
       </p>
@@ -190,7 +190,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
           {isSignUp ? "Entrar" : "Criar conta"}
         </button>
       </p>
-      <p className={styles.note}>Use uma senha criada para o Evolut. Seu Gmail pode ser usado como e-mail.</p>
+      <p className={styles.note}>Use uma senha criada para o Evolut Fit. Seu Gmail pode ser usado como e-mail.</p>
     </div>
   );
 }

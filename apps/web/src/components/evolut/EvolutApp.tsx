@@ -200,7 +200,7 @@ export default function EvolutApp() {
   if (data === undefined)
     return (
       <main className="ev-loading">
-        <span className="ev-mark" /> <p>Preparando seu Evolut...</p>
+        <span className="ev-mark" /> <p>Preparando seu Evolut Fit...</p>
         <style>{styles}</style>
       </main>
     );
@@ -219,7 +219,7 @@ export default function EvolutApp() {
       <aside className="ev-sidebar">
         <div className="ev-brand">
           <span className="ev-mark" />
-          <span>EVOLUT</span>
+          <span>EVOLUT FIT</span>
         </div>
         <div className="ev-side-label">MENU</div>
         <nav>
@@ -251,7 +251,7 @@ export default function EvolutApp() {
           )}
           <div className="ev-brand ev-mobile-brand">
             <span className="ev-mark" />
-            <span>EVOLUT</span>
+            <span>EVOLUT FIT</span>
           </div>
           <Notifications />
         </header>

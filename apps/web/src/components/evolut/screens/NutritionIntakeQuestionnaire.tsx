@@ -146,7 +146,7 @@ const stages = [
   { title: "O que você quer acompanhar?", hint: "Escolha os atalhos que quer ver no início." },
   {
     title: "Rotina e acessibilidade",
-    hint: "Escolha o que ajuda você a usar o Evolut no dia a dia.",
+    hint: "Escolha o que ajuda você a usar o Evolut Fit no dia a dia.",
   },
   {
     title: "Como você se alimenta?",

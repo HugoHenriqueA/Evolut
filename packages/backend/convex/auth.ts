@@ -23,8 +23,8 @@ function passwordResetConfigured() {
 }
 
 async function sendPasswordResetEmail(email: string, url: string) {
-  const subject = "Recupere sua senha do Evolut Vida";
-  const content = `Para criar uma nova senha do Evolut Vida, abra este link de uso único: ${url}\nSe você não pediu esta alteração, ignore esta mensagem.`;
+  const subject = "Recupere sua senha do Evolut Fit";
+  const content = `Para criar uma nova senha do Evolut Fit, abra este link de uso único: ${url}\nSe você não pediu esta alteração, ignore esta mensagem.`;
   const useResend = Boolean(process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM);
   const response = useResend
     ? await fetch("https://api.resend.com/emails", {
@@ -42,7 +42,7 @@ async function sendPasswordResetEmail(email: string, url: string) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          sender: { name: "Evolut Vida", email: process.env.BREVO_SENDER_EMAIL },
+          sender: { name: "Evolut Fit", email: process.env.BREVO_SENDER_EMAIL },
           to: [{ email }], subject, textContent: content,
         }),
       });

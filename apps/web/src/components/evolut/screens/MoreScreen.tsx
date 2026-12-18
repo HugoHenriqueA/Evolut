@@ -92,10 +92,10 @@ export function MoreScreen({
       <main className="ev-more">
         <section className="ev-more-welcome">
           <span>MAIS</span>
-          <h1>Evolut</h1>
+          <h1>Evolut Fit</h1>
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
-        <section className="ev-more-menu" aria-label="Mais áreas do Evolut">
+        <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
           <MenuItem
             icon={<Target size={19} />}
             title="Metas"
@@ -189,7 +189,7 @@ export function MoreScreen({
       <section className="ev-more-welcome">
         <span>OBJETIVOS</span>
         <h1>Suas metas</h1>
-        <p>Configure os objetivos que o Evolut usará para acompanhar sua evolução.</p>
+        <p>Configure os objetivos que o Evolut Fit usará para acompanhar sua evolução.</p>
       </section>
       <form
         className="ev-more-card"
@@ -229,7 +229,7 @@ export function MoreScreen({
         <Target size={21} />
         <div>
           <small>COMO FUNCIONA</small>
-          <h2>Essas metas alimentam o Evolut</h2>
+          <h2>Essas metas alimentam o Evolut Fit</h2>
           <p>Elas são usadas nos indicadores do seu dia a dia e na evolução do seu progresso.</p>
         </div>
       </section>

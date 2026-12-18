@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
 	return {
-		name: "Evolut Vida",
-		short_name: "Evolut",
+		name: "Evolut Fit",
+		short_name: "Evolut Fit",
 		description:
 			"Acompanhe sua alimentação, seus treinos e sua evolução.",
 		start_url: "/",

@@ -6,7 +6,7 @@ import Providers from "@/components/providers";
 import PwaRegistration from "@/components/pwa-registration";
 
 export const metadata: Metadata = {
-  title: "Evolut",
+  title: "Evolut Fit",
   description: "Registre, acompanhe, compare e evolua.",
   icons: {
     icon: [{ url: "/favicon/evolut.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "32x32" }],

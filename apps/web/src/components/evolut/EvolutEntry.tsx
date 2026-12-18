@@ -67,7 +67,7 @@ export default function EvolutEntry() {
   }, [importLegacy, user]);
 
   if (user === undefined) {
-    return <LoadingScreen label="Carregando seu Evolut..." />;
+    return <LoadingScreen label="Carregando seu Evolut Fit..." />;
   }
 
   if (!user) {
@@ -75,7 +75,7 @@ export default function EvolutEntry() {
       <main className="evolut-auth-screen">
         <div className="evolut-auth-brand">
           <span className="brand-mark" />
-          <span className="brand-name">EVOLUT</span>
+          <span className="brand-name">EVOLUT FIT</span>
         </div>
         <section className="evolut-auth-card">
           {mode === "sign-in" ? (
@@ -149,7 +149,7 @@ function FirstVisit() {
   return (
     <main className="ev-app ev-first-visit">
       <div className="ev-first-visit-brand">
-        <span aria-hidden="true" /> EVOLUT
+        <span aria-hidden="true" /> EVOLUT FIT
       </div>
       <NutritionIntakeQuestionnaire
         firstVisit
