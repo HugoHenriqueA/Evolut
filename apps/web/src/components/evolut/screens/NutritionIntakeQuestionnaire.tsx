@@ -175,6 +175,12 @@ export default function NutritionIntakeQuestionnaire({
     if (previousConditions.some((condition) => condition !== "Prefiro não informar")) return "yes";
     return previousConditions.includes("Prefiro não informar") ? "private" : undefined;
   });
+  const [accessibilityDisclosure, setAccessibilityDisclosure] = useState<DiarySetup["accessibilityDisclosure"]>(() => {
+    if (initialResponses?.setup?.accessibilityDisclosure) return initialResponses.setup.accessibilityDisclosure;
+    const selected = readIntakeChoices(initialResponses).accessibility.selected;
+    if (selected.includes("undisclosed")) return "private";
+    return selected.length ? "yes" : undefined;
+  });
   const [step, setStep] = useState(0);
   const title = useRef<HTMLHeadingElement>(null);
   const setup = responses.setup ?? emptyDiarySetup;
@@ -228,6 +234,9 @@ export default function NutritionIntakeQuestionnaire({
         other: choice.selected.includes("other") ? choice.other.trim() : "",
       };
     }
+    if (accessibilityDisclosure !== "yes") {
+      savedChoices.accessibility = { selected: [], other: "" };
+    }
     onSave({
       ...responses,
       focus: savedChoices.focus.selected.filter((key): key is DiaryFocus =>
@@ -237,6 +246,7 @@ export default function NutritionIntakeQuestionnaire({
         ...setup,
         status: "complete",
         healthDisclosure,
+        accessibilityDisclosure,
         choices: savedChoices,
         accessNotes: "",
         movement: "",
@@ -397,12 +407,31 @@ export default function NutritionIntakeQuestionnaire({
                 )}
               </QuestionGroup>
             )}
-            <SetupQuestion
-              field="accessibility"
-              title="Que apoios ou adaptações você usa ou prefere?"
-              value={choices.accessibility}
-              onChange={(value) => updateChoice("accessibility", value)}
-            />
+            <QuestionGroup title="Você precisa de algum apoio ou adaptação?" description="Esta informação é opcional.">
+              {([ ["yes", "Sim"], ["no", "Não"], ["private", "Prefiro não informar"] ] as const).map(([value, label]) => (
+                <label key={value} className="niq-choice">
+                  <input
+                    type="radio"
+                    name="intake-accessibility-disclosure"
+                    value={value}
+                    checked={accessibilityDisclosure === value}
+                    onChange={() => {
+                      setAccessibilityDisclosure(value);
+                      if (value !== "yes") updateChoice("accessibility", { selected: [], other: "" });
+                    }}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </QuestionGroup>
+            {accessibilityDisclosure === "yes" && (
+              <SetupQuestion
+                field="accessibility"
+                title="Que apoios ou adaptações você usa ou prefere?"
+                value={choices.accessibility}
+                onChange={(value) => updateChoice("accessibility", value)}
+              />
+            )}
             <SetupQuestion
               field="movement"
               title="Como você prefere organizar seus treinos?"
@@ -601,5 +630,6 @@ const styles = `
 .niq-choice input{flex:none}
 .niq-choice>span,.niq-other>span{min-inline-size:0;overflow-wrap:anywhere}
 .niq-other input{width:100%;min-inline-size:0}.niq-choice{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid #344034;border-radius:999px;padding:7px 11px;color:#dce3da;font-size:11px;cursor:pointer}.niq-choice:hover,.niq-choice.selected{border-color:#718d3b;background:#1b2417;color:#d2f58a}.niq-choice input{width:14px;height:14px;margin:0;accent-color:var(--niq-accent)}.niq-other{display:flex;flex-direction:column;gap:5px;margin-top:10px;color:var(--niq-muted);font-size:10px}.niq-other input{max-width:440px;height:37px;border:1px solid #344034;border-radius:8px;background:#0e130f;color:var(--niq-text);padding:0 10px;font:inherit}.niq-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;border-top:1px solid var(--niq-line);padding-top:17px}.niq-actions button{min-height:39px;border-radius:9px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer}.niq-actions button:disabled{opacity:.55;cursor:wait}.niq-skip{border:1px solid #344034;background:transparent;color:#d1d9cf}.niq-save{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--niq-accent);color:#1b2510}.niq-custom-food{margin-top:18px}
+@media(prefers-reduced-motion:no-preference){.ev-first-visit .niq-card{animation:niq-enter .4s ease-out both}@keyframes niq-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
 @media(max-width:560px){.niq-heading h2{font-size:18px}.niq-choices{display:grid;grid-template-columns:minmax(0,1fr)}.niq-choice{width:100%;border-radius:12px;padding:9px 11px}.niq-actions{justify-content:stretch;flex-direction:column-reverse}.niq-save{justify-content:center}.niq-actions button{width:100%}}
 `;

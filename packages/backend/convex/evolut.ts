@@ -110,9 +110,20 @@ export const saveIntake = mutation({
       }
     }
     const disclosure = answers.setup?.healthDisclosure;
-    const savedAnswers = disclosure === "no" || disclosure === "private"
+    let savedAnswers = disclosure === "no" || disclosure === "private"
       ? { ...answers, healthConditions: [], otherCondition: "" }
       : answers;
+    if (savedAnswers.setup && ["no", "private"].includes(savedAnswers.setup.accessibilityDisclosure ?? "")) {
+      const setup = savedAnswers.setup;
+      savedAnswers = {
+        ...savedAnswers,
+        setup: {
+          ...setup,
+          accessNotes: "",
+          ...(setup.choices ? { choices: { ...setup.choices, accessibility: { selected: [], other: "" } } } : {}),
+        },
+      };
+    }
     if (existing) await ctx.db.patch(existing._id, { answers: savedAnswers });
     else await ctx.db.insert("nutritionIntakes", { userId: user.id, answers: savedAnswers });
     return null;

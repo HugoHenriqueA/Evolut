@@ -108,3 +108,36 @@
 @media (max-width: 480px) {
   :global(.evolut-auth-card) { padding: 24px 20px; }
 }
+
+.welcomeCard {
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  padding: clamp(24px, 6vw, 36px);
+  overflow: hidden;
+  text-align: center;
+  border: 1px solid #354035;
+  border-radius: 24px;
+  background: linear-gradient(155deg, #202b1b, #151b16 55%);
+  box-shadow: 0 20px 60px #0005;
+}
+.welcomeCard h1 { margin: 8px 0 12px; font-size: clamp(26px, 6vw, 34px); line-height: 1.15; letter-spacing: -.04em; }
+.welcomeCard h1:focus { outline: none; }
+.welcomeArt {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 20px;
+  border: 1px solid #536b31;
+  border-radius: 50%;
+  background: radial-gradient(circle, #354a21 0 38%, #26351c 39% 58%, #1d2819 59%);
+}
+.welcomeCheck { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: #16200d; background: #b8f23d; }
+.welcomeButton { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 10px; background: #b8f23d; color: #16200d; font: inherit; font-weight: 800; cursor: pointer; }
+.welcomeButton:focus-visible { outline: 2px solid #b8f23d; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .welcomeEnter { animation: welcomeEnter .45s ease-out both; }
+  .welcomeCheck { animation: welcomeCheck .55s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes welcomeEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes welcomeCheck { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: scale(1); } }
+}

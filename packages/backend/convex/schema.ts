@@ -28,6 +28,7 @@ export const intakeValidator = v.object({
     movement: v.union(v.literal(""), v.literal("home"), v.literal("gym"), v.literal("adaptations")),
     accessNotes: v.string(),
     healthDisclosure: v.optional(v.union(v.literal("yes"), v.literal("no"), v.literal("private"))),
+    accessibilityDisclosure: v.optional(v.union(v.literal("yes"), v.literal("no"), v.literal("private"))),
     choices: v.optional(v.object({
       focus: intakeChoices,
       accessibility: intakeChoices,

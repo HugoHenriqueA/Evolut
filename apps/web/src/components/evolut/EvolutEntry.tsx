@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
+import type { SignupState } from "@/components/auth-form";
+import AccountWelcome from "@/components/account-welcome";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
 import EvolutApp from "./EvolutApp";
 import NutritionIntakeQuestionnaire, {
@@ -20,6 +22,7 @@ export default function EvolutEntry() {
   const importLegacy = useMutation(api.evolut.importLegacy);
   const importStarted = useRef(false);
   const [mode, setMode] = useState<AuthMode>("sign-in");
+  const [signupState, setSignupState] = useState<SignupState>("idle");
   const [importState, setImportState] = useState<"checking" | "ready" | "error">("checking");
 
   useEffect(() => {
@@ -78,11 +81,16 @@ export default function EvolutEntry() {
           {mode === "sign-in" ? (
             <SignInForm onSwitchToSignUp={() => setMode("sign-up")} />
           ) : (
-            <SignUpForm onSwitchToSignIn={() => setMode("sign-in")} />
+            <SignUpForm onSwitchToSignIn={() => setMode("sign-in")} onSignupState={setSignupState} />
           )}
         </section>
       </main>
     );
+  }
+
+  if (signupState === "pending") return <LoadingScreen label="Finalizando seu cadastro…" />;
+  if (signupState === "welcome") {
+    return <AccountWelcome name={user.name} onContinue={() => setSignupState("idle")} />;
   }
 
   if (importState === "checking") {

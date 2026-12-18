@@ -7,9 +7,12 @@ import { api } from "@app-mobile/backend/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 import styles from "./auth-form.module.css";
 
+export type SignupState = "idle" | "pending" | "welcome";
+
 type Props = {
   mode: "sign-in" | "sign-up";
   onSwitch: () => void;
+  onSignupState?: (state: SignupState) => void;
 };
 
 function authError(message?: string, code?: string) {
@@ -22,7 +25,7 @@ function authError(message?: string, code?: string) {
   return "Não foi possível continuar. Tente novamente em instantes.";
 }
 
-export default function AuthForm({ mode, onSwitch }: Props) {
+export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
   const router = useRouter();
   const available = useQuery(api.auth.getLoginProviders);
   const [name, setName] = useState("");
@@ -47,10 +50,13 @@ export default function AuthForm({ mode, onSwitch }: Props) {
     }
     try {
       const credentials = { email: email.trim().toLowerCase(), password };
+      if (isSignUp) onSignupState?.("pending");
       let result = isSignUp
         ? await authClient.signUp.email({ ...credentials, name: name.trim() })
         : await authClient.signIn.email(credentials);
+      const created = isSignUp && !result.error;
       if (isSignUp && result.error && /already|exists/i.test(`${result.error.code} ${result.error.message}`)) {
+        onSignupState?.("idle");
         result = await authClient.signIn.email(credentials);
         if (result.error) {
           setError("");
@@ -62,12 +68,18 @@ export default function AuthForm({ mode, onSwitch }: Props) {
         }
       }
       if (result.error) {
+        if (isSignUp) onSignupState?.("idle");
         setError(authError(result.error.message, result.error.code));
+        return;
+      }
+      if (created) {
+        onSignupState?.("welcome");
         return;
       }
       router.replace("/");
       router.refresh();
     } catch {
+      if (isSignUp) onSignupState?.("idle");
       setError("Não foi possível conectar. Confira sua internet e tente novamente.");
     } finally {
       setBusy(false);
