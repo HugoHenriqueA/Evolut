@@ -5,6 +5,7 @@ import type { NextConfig } from "next";
 import { withPwa } from "./pwa.config";
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: process.env.EVOLUT_DEV_ORIGINS?.split(","),
 	typedRoutes: true,
 	reactCompiler: true,
 };

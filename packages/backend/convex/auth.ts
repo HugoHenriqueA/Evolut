@@ -12,6 +12,7 @@ const clientUrl = process.env.CLIENT_URL;
 const trustedOrigins = [
   ...(process.env.NODE_ENV === "production" ? [] : ["http://localhost:3001"]),
   ...(clientUrl ? [new URL(clientUrl).origin] : []),
+  ...(process.env.DEV_CLIENT_ORIGINS?.split(",").map((url) => new URL(url.trim()).origin) ?? []),
   ...(process.env.APPLE_CLIENT_ID && process.env.APPLE_CLIENT_SECRET ? ["https://appleid.apple.com"] : []),
 ];
 

@@ -18,6 +18,35 @@ export const profileValidator = v.object({
   updatedAt: v.number(),
 });
 
+const intakeChoices = v.object({ selected: v.array(v.string()), other: v.string() });
+
+export const intakeValidator = v.object({
+  setup: v.optional(v.object({
+    status: v.union(v.literal("complete"), v.literal("skipped")),
+    budget: v.union(v.literal(""), v.literal("economic"), v.literal("flexible")),
+    meals: v.union(v.literal(""), v.literal("home"), v.literal("quick"), v.literal("outside")),
+    movement: v.union(v.literal(""), v.literal("home"), v.literal("gym"), v.literal("adaptations")),
+    accessNotes: v.string(),
+    healthDisclosure: v.optional(v.union(v.literal("yes"), v.literal("no"), v.literal("private"))),
+    choices: v.optional(v.object({
+      focus: intakeChoices,
+      accessibility: intakeChoices,
+      movement: intakeChoices,
+      meals: intakeChoices,
+      budget: intakeChoices,
+    })),
+  })),
+  focus: v.optional(v.array(v.union(v.literal("nutrition"), v.literal("water"), v.literal("workouts")))),
+  preferences: v.array(v.string()),
+  restrictions: v.array(v.string()),
+  allergies: v.array(v.string()),
+  healthConditions: v.array(v.string()),
+  otherPreference: v.string(),
+  otherRestriction: v.string(),
+  otherAllergy: v.string(),
+  otherCondition: v.string(),
+});
+
 export const foodValidator = v.object({
   foodKey: v.string(),
   name: v.string(),
@@ -42,6 +71,10 @@ export const workoutExerciseValidator = v.object({
 });
 
 export const schema = defineSchema({
+  nutritionIntakes: defineTable({
+    userId: v.string(),
+    answers: intakeValidator,
+  }).index("by_user", ["userId"]),
   profiles: defineTable({
     userId: v.string(),
     name: v.string(),

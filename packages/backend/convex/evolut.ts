@@ -5,6 +5,7 @@ import { authComponent } from "./auth";
 import {
   foodValidator,
   goalsValidator,
+  intakeValidator,
   profileValidator,
   workoutExerciseValidator,
 } from "./schema";
@@ -71,6 +72,53 @@ async function requireUser(ctx: QueryCtx | MutationCtx) {
   return { id: String(user._id), name: user.name || "Usuário" };
 }
 
+export const getIntake = query({
+  args: {},
+  returns: v.union(intakeValidator, v.null()),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const intake = await ctx.db.query("nutritionIntakes")
+      .withIndex("by_user", (q) => q.eq("userId", user.id)).unique();
+    return intake?.answers ?? null;
+  },
+});
+
+export const saveIntake = mutation({
+  args: { answers: v.union(intakeValidator, v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { answers }) => {
+    const user = await requireUser(ctx);
+    const existing = await ctx.db.query("nutritionIntakes")
+      .withIndex("by_user", (q) => q.eq("userId", user.id)).unique();
+    if (answers === null) {
+      if (existing) await ctx.db.delete(existing._id);
+      return null;
+    }
+    const { setup, ...responses } = answers;
+    if (setup && setup.accessNotes.length > 200) {
+      throw new ConvexError("As observações de acessibilidade ultrapassam o limite de tamanho.");
+    }
+    if (setup?.choices && Object.values(setup.choices).some(({ selected, other }) =>
+      other.length > 200 || selected.length > 20 || selected.some((choice) => choice.length > 80),
+    )) {
+      throw new ConvexError("Uma das opções ultrapassa o limite de tamanho.");
+    }
+    for (const value of Object.values(responses)) {
+      if (typeof value === "string" ? value.length > 200 :
+        value.length > 20 || value.some((item) => item.length > 80)) {
+        throw new ConvexError("Uma das respostas ultrapassa o limite de tamanho.");
+      }
+    }
+    const disclosure = answers.setup?.healthDisclosure;
+    const savedAnswers = disclosure === "no" || disclosure === "private"
+      ? { ...answers, healthConditions: [], otherCondition: "" }
+      : answers;
+    if (existing) await ctx.db.patch(existing._id, { answers: savedAnswers });
+    else await ctx.db.insert("nutritionIntakes", { userId: user.id, answers: savedAnswers });
+    return null;
+  },
+});
+
 function defaultProfile(name: string) {
   return {
     name,
@@ -124,6 +172,31 @@ function publicProfile(
   };
 }
 
+function publicMeal({ _id, day, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams }: Doc<"meals">) {
+  return { id: _id, day, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams };
+}
+
+async function mealsOnDay(ctx: QueryCtx, userId: string, day: string) {
+  const meals = await ctx.db.query("meals")
+    .withIndex("by_user_day_time", (q) => q.eq("userId", userId).eq("day", day))
+    .order("asc")
+    .take(200);
+  return meals.map(publicMeal);
+}
+
+export const getMealsOnDay = query({
+  args: { day: v.string() },
+  returns: v.array(mealValidator),
+  handler: async (ctx, { day }) => {
+    const user = await requireUser(ctx);
+    const date = new Date(`${day}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day) {
+      throw new ConvexError("Selecione uma data válida.");
+    }
+    return mealsOnDay(ctx, user.id, day);
+  },
+});
+
 export const getDashboard = query({
   args: { day: v.string(), month: v.string() },
   returns: v.object({
@@ -144,7 +217,7 @@ export const getDashboard = query({
     const recentStart = historyStart(day);
     const [hydration, meals, workouts, monthlyWorkouts, weightLogs, foodCatalog] = await Promise.all([
       ctx.db.query("hydrationEntries").withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day)).order("asc").take(200),
-      ctx.db.query("meals").withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day)).order("asc").take(200),
+      mealsOnDay(ctx, user.id, day),
       ctx.db.query("workoutSessions").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", recentStart).lte("day", day)).order("desc").take(50),
       ctx.db.query("workoutSessions").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", dayStart).lt("day", nextMonthStart)).take(200),
       ctx.db.query("weightLogs").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", recentStart).lte("day", day)).order("desc").take(100),
@@ -155,7 +228,7 @@ export const getDashboard = query({
       profile: profile ? publicProfile(profile, user.name) : defaultProfile(user.name),
       hydrationEntries: hydration.map(({ _id, day: entryDay, amountMl, createdAt }) => ({ id: _id, day: entryDay, amountMl, createdAt })),
       hydrationTotalMl: hydration.reduce((total, entry) => total + entry.amountMl, 0),
-      meals: meals.map(({ _id, day: mealDay, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams }) => ({ id: _id, day: mealDay, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams })),
+      meals,
       workouts: workouts.map(({ _id, day: workoutDay, workoutId, name, startedAt, endedAt, exercises, completed, durationSeconds }) => ({ id: _id, day: workoutDay, workoutId, name, startedAt, endedAt, exercises, completed, durationSeconds })),
       weightLogs: weightLogs.map(({ _id, day: logDay, weightKg, createdAt }) => ({ id: _id, day: logDay, weightKg, createdAt })),
       foodCatalog: foodCatalog.map(({ _id, foodKey, name, brand, quantityGrams, calories, proteinGrams, carbsGrams, fatGrams, updatedAt }) => ({ id: _id, foodKey, name, brand, quantityGrams, calories, proteinGrams, carbsGrams, fatGrams, updatedAt })),
@@ -251,6 +324,10 @@ export const addMeal = mutation({
   handler: async (ctx, meal) => {
     const user = await requireUser(ctx);
     if (!Number.isFinite(meal.grams) || meal.grams <= 0) throw new ConvexError("Quantidade inválida.");
+    if (!meal.name.trim() || meal.name.length > 200 || !meal.mealType.trim() ||
+      [meal.calories, meal.proteinGrams, meal.carbsGrams, meal.fatGrams].some((value) => !Number.isFinite(value) || value < 0)) {
+      throw new ConvexError("Confira o nome, a refeição e os valores nutricionais.");
+    }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(meal.day)) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
     const eatenAt = meal.eatenAt ?? Date.now();
     const food = {
@@ -374,8 +451,12 @@ function legacyDate(value: unknown, fallback: number) {
   return Number.isFinite(date) ? date : fallback;
 }
 
-function dayFromTimestamp(timestamp: number) {
-  return new Date(timestamp).toISOString().slice(0, 10);
+function dayFromTimestamp(timestamp: number, timeZone = "UTC") {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(timestamp);
+  } catch {
+    return new Date(timestamp).toISOString().slice(0, 10);
+  }
 }
 
 function legacyFood(item: unknown, index: number) {
@@ -387,17 +468,17 @@ function legacyFood(item: unknown, index: number) {
     name,
     brand: String(raw.marca ?? raw.brand ?? "") || undefined,
     quantityGrams: finite(raw.quantidade ?? raw.grams, 100),
-    calories: finite(raw.calorias ?? raw.kcal ?? raw.energia_kcal),
-    proteinGrams: finite(raw.proteina ?? raw.protein ?? raw.proteinGrams),
-    carbsGrams: finite(raw.carboidratos ?? raw.carbs ?? raw.carbsGrams),
-    fatGrams: finite(raw.gorduras ?? raw.fat ?? raw.fatGrams),
+    calories: finite(raw.kcal100 ?? raw.calorias ?? raw.kcal ?? raw.energia_kcal),
+    proteinGrams: finite(raw.prot100 ?? raw.proteina ?? raw.protein ?? raw.proteinGrams),
+    carbsGrams: finite(raw.carb100 ?? raw.carboidratos ?? raw.carbs ?? raw.carbsGrams),
+    fatGrams: finite(raw.fat100 ?? raw.gorduras ?? raw.fat ?? raw.fatGrams),
   };
 }
 
 export const importLegacy = mutation({
-  args: { payload: legacyPayloadValidator, importKey: v.string() },
+  args: { payload: legacyPayloadValidator, importKey: v.string(), timeZone: v.optional(v.string()) },
   returns: v.object({ imported: v.boolean(), counts: v.object({ hydration: v.number(), meals: v.number(), workouts: v.number(), weights: v.number(), foods: v.number() }) }),
-  handler: async (ctx, { payload, importKey }) => {
+  handler: async (ctx, { payload, importKey, timeZone = "UTC" }) => {
     if (!importKey.trim()) throw new ConvexError("importKey é obrigatório.");
     const user = await requireUser(ctx);
     const existing = await findProfile(ctx, user.id);
@@ -460,7 +541,7 @@ export const importLegacy = mutation({
         fatGrams: finite(meal.gorduras ?? meal.fatGrams),
       };
       await ctx.db.insert("meals", {
-        userId: user.id, day: dayFromTimestamp(eatenAt), mealType: String(meal.refeicao ?? meal.mealType ?? "lanche"), eatenAt,
+        userId: user.id, day: dayFromTimestamp(eatenAt, timeZone), mealType: String(meal.refeicao ?? meal.mealType ?? "lanche"), eatenAt,
         foods: [food], calories: food.calories, proteinGrams: food.proteinGrams, carbsGrams: food.carbsGrams, fatGrams: food.fatGrams,
         legacyId: String(meal.id ?? `legacy-meal-${index}`),
       });
@@ -485,7 +566,7 @@ export const importLegacy = mutation({
       }
       const durationMs = finite(workout.duracao);
       await ctx.db.insert("workoutSessions", {
-        userId: user.id, day: dayFromTimestamp(startedAt), workoutId: String(workout.treinoId ?? workout.id ?? `legacy-workout-${index}`),
+        userId: user.id, day: dayFromTimestamp(startedAt, timeZone), workoutId: String(workout.treinoId ?? workout.id ?? `legacy-workout-${index}`),
         name: String(workout.treinoNome ?? workout.name ?? "Treino"), startedAt,
         endedAt: durationMs > 0 ? startedAt + durationMs : undefined,
         durationSeconds: durationMs > 0 ? Math.round(durationMs / 1000) : undefined,
@@ -515,7 +596,7 @@ export const importLegacy = mutation({
       const log = asRecord(rawWeightLogs[index]);
       const weightKg = finite(log.peso ?? log.weightKg);
       if (weightKg > 0) {
-        await ctx.db.insert("weightLogs", { userId: user.id, day: dayFromTimestamp(legacyDate(log.data, now + index)), weightKg, createdAt: now + index, legacyId: String(log.id ?? `legacy-weight-${index}`) });
+        await ctx.db.insert("weightLogs", { userId: user.id, day: dayFromTimestamp(legacyDate(log.data, now + index), timeZone), weightKg, createdAt: now + index, legacyId: String(log.id ?? `legacy-weight-${index}`) });
         weightCount++;
       }
     }

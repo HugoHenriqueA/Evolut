@@ -7,6 +7,11 @@ import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
 import EvolutApp from "./EvolutApp";
+import NutritionIntakeQuestionnaire, {
+  emptyDiarySetup,
+  emptyIntakeResponses,
+  type NutritionIntakeResponses,
+} from "./screens/NutritionIntakeQuestionnaire";
 
 type AuthMode = "sign-in" | "sign-up";
 
@@ -15,9 +20,7 @@ export default function EvolutEntry() {
   const importLegacy = useMutation(api.evolut.importLegacy);
   const importStarted = useRef(false);
   const [mode, setMode] = useState<AuthMode>("sign-in");
-  const [importState, setImportState] = useState<"checking" | "ready" | "error">(
-    "checking",
-  );
+  const [importState, setImportState] = useState<"checking" | "ready" | "error">("checking");
 
   useEffect(() => {
     if (user === undefined) return;
@@ -32,6 +35,13 @@ export default function EvolutEntry() {
       setImportState("ready");
       return;
     }
+    const legacyAlreadyClaimed = Object.keys(window.localStorage).some((key) =>
+      key.startsWith("evolut_imported_"),
+    );
+    if (legacyAlreadyClaimed) {
+      setImportState("ready");
+      return;
+    }
 
     const legacyData = readLegacyEvolutData();
     if (!legacyData) {
@@ -42,7 +52,7 @@ export default function EvolutEntry() {
     importStarted.current = true;
     setImportState("checking");
 
-    void importLegacy(legacyData)
+    void importLegacy({ ...legacyData, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       .then(() => {
         window.localStorage.setItem(marker, legacyData.importKey);
         setImportState("ready");
@@ -101,7 +111,46 @@ export default function EvolutEntry() {
     );
   }
 
-  return <EvolutApp />;
+  return <FirstVisit key={user._id} />;
+}
+
+function FirstVisit() {
+  const intake = useQuery(api.evolut.getIntake);
+  const saveIntake = useMutation(api.evolut.saveIntake);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  if (intake === undefined) return <LoadingScreen label="Carregando sua conta…" />;
+  if (intake?.setup?.status) return <EvolutApp />;
+
+  async function save(answers: NutritionIntakeResponses) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await saveIntake({ answers });
+    } catch {
+      setError("Não foi possível salvar suas preferências. Tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="ev-app ev-first-visit">
+      <div className="ev-first-visit-brand">
+        <span aria-hidden="true" /> EVOLUT
+      </div>
+      <NutritionIntakeQuestionnaire
+        firstVisit
+        initialResponses={intake ?? undefined}
+        busy={busy}
+        error={error}
+        onSave={(answers) => void save(answers)}
+        onSkip={() => void save({ ...(intake ?? emptyIntakeResponses), setup: emptyDiarySetup })}
+      />
+    </main>
+  );
 }
 
 function LoadingScreen({ label }: { label: string }) {

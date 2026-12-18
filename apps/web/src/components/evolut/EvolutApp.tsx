@@ -1,16 +1,35 @@
-﻿"use client";
+"use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { Activity, ArrowLeft, Droplets, Dumbbell, Home, Plus, Settings2, TrendingUp, Utensils } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Activity,
+  ArrowLeft,
+  Droplets,
+  Dumbbell,
+  Home,
+  Plus,
+  Settings2,
+  TrendingUp,
+  Utensils,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
-import { exercises, type Exercise } from "./data";
+import { exercises, plannedWorkouts, type Exercise } from "./data";
 import { HomeScreen } from "./screens/HomeScreen";
 import WorkoutsScreen from "./screens/WorkoutsScreen";
 import NutritionScreen from "./screens/NutritionScreen";
+import MealIdeas from "./screens/MealIdeas";
 import EvolutionScreen from "./screens/EvolutionScreen";
 import { MoreScreen } from "./screens/MoreScreen";
+
+import Notifications from "./screens/Notifications";
+import NutritionIntakeQuestionnaire, {
+  emptyDiarySetup,
+  emptyIntakeResponses,
+  readIntakeChoices,
+} from "./screens/NutritionIntakeQuestionnaire";
+import "./evolut-theme.css";
 
 type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more";
 type SetEntry = { repetitions: number; weightKg: number; completed: boolean };
@@ -19,13 +38,16 @@ const today = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
-const monthNow = () => today().slice(0, 7);
+
 const number = (value: string) => Number(value.replace(",", ".")) || 0;
 
 export default function EvolutApp() {
-  const [day] = useState(today);
-  const [month] = useState(monthNow);
+  const [day, setDay] = useState(today);
+  const month = day.slice(0, 7);
   const data = useQuery(api.evolut.getDashboard, { day, month });
+  const intake = useQuery(api.evolut.getIntake);
+  const saveIntake = useMutation(api.evolut.saveIntake);
+  const [showIntake, setShowIntake] = useState(false);
   const updateProfile = useMutation(api.evolut.updateProfile);
   const updateGoals = useMutation(api.evolut.updateGoals);
   const addHydration = useMutation(api.evolut.addHydration);
@@ -37,6 +59,7 @@ export default function EvolutApp() {
   const saveFood = useMutation(api.evolut.saveFood);
   const [screen, setScreen] = useState<Screen>("home");
   const [busy, setBusy] = useState(false);
+  const writing = useRef(false);
   const [notice, setNotice] = useState("");
   const [session, setSession] = useState<SessionExercise[] | null>(null);
   const [sessionName, setSessionName] = useState("Treino do dia");
@@ -46,7 +69,10 @@ export default function EvolutApp() {
 
   useEffect(() => {
     if (!session) return;
-    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - sessionStarted) / 1000)), 1000);
+    const timer = window.setInterval(
+      () => setSeconds(Math.floor((Date.now() - sessionStarted) / 1000)),
+      1000,
+    );
     return () => window.clearInterval(timer);
   }, [session, sessionStarted]);
   useEffect(() => {
@@ -60,74 +86,502 @@ export default function EvolutApp() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  useEffect(() => {
+    const refreshDay = () => setDay(today());
+    const interval = window.setInterval(refreshDay, 15_000);
+    window.addEventListener("focus", refreshDay);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshDay);
+    };
+  }, []);
+
   const profile = data?.profile;
+  const { movement, accessibility } = readIntakeChoices(intake);
+  const wantsAdaptations =
+    movement.selected.includes("adaptations") ||
+    accessibility.selected.some((choice) => choice !== "undisclosed");
+  const prefersHome = movement.selected.includes("home") && !movement.selected.includes("gym");
+  const workoutPreference = wantsAdaptations
+    ? "adaptations"
+    : prefersHome
+      ? "home"
+      : movement.selected.includes("gym") && !movement.selected.includes("home")
+        ? "gym"
+        : "";
+  const hasFoodRestriction = [...(intake?.allergies ?? []), ...(intake?.restrictions ?? [])].some(
+    (choice) => choice !== "Nenhuma" && choice !== "Prefiro não informar",
+  );
   const mutate = async (action: () => Promise<unknown>, success?: string) => {
+    if (writing.current) return false;
+    writing.current = true;
     setBusy(true);
-    try { await action(); if (success) setNotice(success); }
-    catch (error) { setNotice(error instanceof Error ? error.message : "Não foi possível salvar. Tente novamente."); }
-    finally { setBusy(false); }
+    try {
+      await action();
+      if (success) setNotice(success);
+      return true;
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Não foi possível salvar. Tente novamente.",
+      );
+      return false;
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
   };
-  const beginWorkout = (selection?: Exercise | string[]) => {
-    const plannedIds = ["supino-reto", "supino-inclinado", "crucifixo-maquina", "triceps-pulley"];
-    const selected = Array.isArray(selection)
-      ? exercises.filter((exercise) => selection.includes(exercise.id))
-      : selection
+  const beginWorkout = (selection?: Exercise | string[], name?: string) => {
+    const ids = Array.isArray(selection) ? selection : plannedWorkouts[0].exerciseIds;
+    const selected =
+      selection && !Array.isArray(selection)
         ? [selection]
-        : exercises.filter((exercise) => plannedIds.includes(exercise.id));
-    setSession(selected.map((item) => ({ exercise: item, sets: Array.from({ length: item.defaultSets }, () => ({ repetitions: item.minRepetitions, weightKg: 0, completed: false })) })));
-    setSessionName(Array.isArray(selection) ? "Treino planejado" : selection ? `Treino de ${selection.muscleGroup.toLowerCase()}` : "Peito + Tríceps");
-    setSessionStarted(Date.now()); setSeconds(0); setRest(0);
+        : ids.flatMap((id) => exercises.find((exercise) => exercise.id === id) ?? []);
+    setSession(
+      selected.map((item) => ({
+        exercise: item,
+        sets: Array.from({ length: item.defaultSets }, () => ({
+          repetitions: item.minRepetitions,
+          weightKg: 0,
+          completed: false,
+        })),
+      })),
+    );
+    setSessionName(
+      name ?? (selection && !Array.isArray(selection) ? selection.name : plannedWorkouts[0].name),
+    );
+    setSessionStarted(Date.now());
+    setSeconds(0);
+    setRest(0);
   };
   const finishWorkout = async () => {
     if (!session) return;
     await mutate(async () => {
-      await saveWorkout({ name: sessionName || "Treino", day, startedAt: sessionStarted, endedAt: Date.now(), durationSeconds: seconds, completed: true, exercises: session.map(({ exercise, sets }) => ({ exerciseId: exercise.id, name: exercise.name, sets })) });
-      setSession(null); setScreen("workouts");
+      await saveWorkout({
+        name: sessionName || "Treino",
+        day,
+        startedAt: sessionStarted,
+        endedAt: Date.now(),
+        durationSeconds: seconds,
+        completed: true,
+        exercises: session.map(({ exercise, sets }) => ({
+          exerciseId: exercise.id,
+          name: exercise.name,
+          sets,
+        })),
+      });
+      setSession(null);
+      setScreen("workouts");
     }, "Treino salvo no seu histórico.");
   };
 
-  if (data === undefined) return <main className="ev-loading"><span className="ev-mark"/> <p>Preparando seu Evolut...</p><style>{styles}</style></main>;
+  if (data === undefined)
+    return (
+      <main className="ev-loading">
+        <span className="ev-mark" /> <p>Preparando seu Evolut...</p>
+        <style>{styles}</style>
+      </main>
+    );
 
   const nav: { key: Screen; label: string; icon: typeof Home }[] = [
-    { key: "home", label: "Início", icon: Home }, { key: "workouts", label: "Treinos", icon: Dumbbell }, { key: "nutrition", label: "Nutrição", icon: Utensils }, { key: "evolution", label: "Evolução", icon: TrendingUp }, { key: "more", label: "Mais", icon: Settings2 },
+    { key: "home", label: "Início", icon: Home },
+    { key: "workouts", label: "Treinos", icon: Dumbbell },
+    { key: "nutrition", label: "Nutrição", icon: Utensils },
+    { key: "evolution", label: "Evolução", icon: TrendingUp },
+    { key: "more", label: "Mais", icon: Settings2 },
   ];
 
-  return <div className="ev-app">
-    <style>{styles}</style>
-    <aside className="ev-sidebar">
-      <div className="ev-brand"><span className="ev-mark"/><span>EVOLUT</span></div>
-      <div className="ev-side-label">MENU</div>
-      <nav>{nav.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => setScreen(key)} className={screen === key ? "ev-nav active" : "ev-nav"}><Icon size={19}/>{label}</button>)}</nav>
-      <div className="ev-side-user"><span className="ev-avatar">{(profile?.name || "E").slice(0, 1).toUpperCase()}</span><span><b>{profile?.name || "Seu perfil"}</b><small>Seu espaço de saúde</small></span></div>
-    </aside>
-    <main className="ev-main">
-      <header className="ev-topbar"><div className="ev-brand ev-mobile-brand"><span className="ev-mark"/><span>EVOLUT</span></div><span className="ev-date">{new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</span><button className="ev-icon-button" aria-label="Metas e perfil" onClick={() => setScreen("more")}><Settings2 size={19}/></button></header>
-      <div className="ev-content">
-        {screen === "home" && <HomeScreen data={data} onNavigate={setScreen} onWater={(amountMl) => void mutate(() => addHydration({ amountMl, day }), `+${amountMl} ml de água`)} onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")} onStart={() => beginWorkout()} />}
-        {screen === "workouts" && <WorkoutsScreen workoutsThisMonth={data.workoutsThisMonth} monthlyGoal={data.profile.goals.workoutsPerMonth} recentWorkouts={data.workouts} onStartWorkout={(exerciseIds) => beginWorkout(exerciseIds)} onStartExercise={(exercise) => beginWorkout(exercise)} />}
-        {screen === "nutrition" && <NutritionScreen day={day} meals={data.meals} foodCatalog={data.foodCatalog} calorieGoal={data.profile.goals.calories} proteinGoal={data.profile.goals.proteinGrams} busy={busy} onAddMeal={(meal) => void mutate(() => addMeal(meal), "Refeição adicionada.")} onDeleteMeal={(mealId) => void mutate(() => deleteMeal({ mealId }), "Refeição removida.")} onSaveFood={(food) => void mutate(() => saveFood(food), "Alimento salvo no seu catálogo.")} />}
-        {screen === "evolution" && <EvolutionScreen profile={data.profile} weightLogs={data.weightLogs} busy={busy} onSave={(weightKg) => void mutate(() => addWeight({ weightKg, day }), "Peso registrado.")} />}
-        {screen === "more" && <MoreScreen profile={data.profile} busy={busy} onProfile={(patch) => void mutate(() => updateProfile(patch), "Perfil atualizado.")} onGoals={(next) => void mutate(() => updateGoals({ goals: next }), "Metas atualizadas.")} />}
-      </div>
-    </main>
-    <nav className="ev-bottom-nav">{nav.map(({ key, label, icon: Icon }) => <button key={key} onClick={() => setScreen(key)} className={screen === key ? "active" : ""}><Icon size={20}/><span>{label}</span></button>)}</nav>
-    {session && <SessionDialog name={sessionName} setName={setSessionName} exercises={session} seconds={seconds} rest={rest} setRest={setRest} onClose={() => setSession(null)} onChange={setSession} onFinish={() => void finishWorkout()} />}
-    {notice && <div className="ev-toast" role="status">{notice}</div>}
-  </div>;
+  return (
+    <div className="ev-app">
+      <style>{styles}</style>
+      <aside className="ev-sidebar">
+        <div className="ev-brand">
+          <span className="ev-mark" />
+          <span>EVOLUT</span>
+        </div>
+        <div className="ev-side-label">MENU</div>
+        <nav>
+          {nav.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => setScreen(key)}
+              className={screen === key ? "ev-nav active" : "ev-nav"}
+            >
+              <Icon size={19} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="ev-side-user">
+          <span className="ev-avatar">{(profile?.name || "E").slice(0, 1).toUpperCase()}</span>
+          <span>
+            <b>{profile?.name || "Seu perfil"}</b>
+            <small>Seu espaço de saúde</small>
+          </span>
+        </div>
+      </aside>
+      <main className="ev-main">
+        <header className="ev-topbar">
+          <div className="ev-brand ev-mobile-brand">
+            <span className="ev-mark" />
+            <span>EVOLUT</span>
+          </div>
+          <Notifications />
+        </header>
+        <div className="ev-content">
+          {screen === "home" && (
+            <HomeScreen
+              data={data}
+              busy={busy}
+              focus={intake?.focus}
+              onNavigate={setScreen}
+              onWater={(amountMl) =>
+                mutate(() => addHydration({ amountMl, day }), `+${amountMl} ml de água`)
+              }
+              onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")}
+              onStart={() => {
+                if (prefersHome || wantsAdaptations) setScreen("workouts");
+                else beginWorkout();
+              }}
+              showWorkoutOptions={prefersHome || wantsAdaptations}
+            />
+          )}
+          {screen === "workouts" && (
+            <WorkoutsScreen
+              workoutsThisMonth={data.workoutsThisMonth}
+              monthlyGoal={data.profile.goals.workoutsPerMonth}
+              recentWorkouts={data.workouts}
+              movement={workoutPreference}
+              onStartWorkout={beginWorkout}
+              onStartExercise={(exercise) => beginWorkout(exercise)}
+            />
+          )}
+          {screen === "nutrition" && (
+            <>
+              {showIntake ? (
+                <NutritionIntakeQuestionnaire
+                  initialResponses={intake ?? undefined}
+                  busy={busy}
+                  onSave={async (answers) => {
+                    if (await mutate(() => saveIntake({ answers }), "Preferências salvas."))
+                      setShowIntake(false);
+                  }}
+                  onSkip={() => setShowIntake(false)}
+                  onClear={
+                    intake
+                      ? async () => {
+                          if (
+                            await mutate(
+                              () =>
+                                saveIntake({
+                                  answers: { ...emptyIntakeResponses, setup: emptyDiarySetup },
+                                }),
+                              "Respostas removidas.",
+                            )
+                          )
+                            setShowIntake(false);
+                        }
+                      : undefined
+                  }
+                />
+              ) : (
+                <section className="ev-intake-entry">
+                  <div>
+                    <strong>Suas preferências</strong>
+                    <p>Ajuste suas preferências de alimentação, rotina e acessibilidade.</p>
+                  </div>
+                  <button
+                    className="ev-button ev-button-secondary"
+                    disabled={intake === undefined}
+                    onClick={() => setShowIntake(true)}
+                  >
+                    {intake?.setup?.status === "complete"
+                      ? "Revisar respostas"
+                      : "Abrir questionário"}
+                  </button>
+                </section>
+              )}
+              {hasFoodRestriction && (
+                <aside className="ev-diary-note">
+                  Você registrou alergias ou restrições. Confira os ingredientes e o rótulo antes de
+                  escolher um alimento.
+                </aside>
+              )}
+              {intake && !showIntake && <MealIdeas intake={intake} />}
+              <NutritionScreen
+                day={day}
+                meals={data.meals}
+                foodCatalog={data.foodCatalog}
+                calorieGoal={data.profile.goals.calories}
+                proteinGoal={data.profile.goals.proteinGrams}
+                busy={busy}
+                onAddMeal={(meal) => mutate(() => addMeal(meal), "Refeição adicionada.")}
+                onDeleteMeal={(mealId) =>
+                  void mutate(() => deleteMeal({ mealId }), "Refeição removida.")
+                }
+                onSaveFood={(food) =>
+                  void mutate(() => saveFood(food), "Alimento salvo no seu catálogo.")
+                }
+              />
+            </>
+          )}
+          {screen === "evolution" && (
+            <EvolutionScreen
+              profile={data.profile}
+              weightLogs={data.weightLogs}
+              busy={busy}
+              onSave={(weightKg) =>
+                void mutate(() => addWeight({ weightKg, day }), "Peso registrado.")
+              }
+            />
+          )}
+          {screen === "more" && (
+            <MoreScreen
+              profile={data.profile}
+              busy={busy}
+              onPreferences={() => {
+                setShowIntake(true);
+                setScreen("nutrition");
+              }}
+              onProfile={(patch) => void mutate(() => updateProfile(patch), "Perfil atualizado.")}
+              onGoals={(next) =>
+                void mutate(() => updateGoals({ goals: next }), "Metas atualizadas.")
+              }
+            />
+          )}
+        </div>
+      </main>
+      <nav className="ev-bottom-nav">
+        {nav.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            onClick={() => setScreen(key)}
+            className={screen === key ? "active" : ""}
+          >
+            <Icon size={20} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      {session && (
+        <SessionDialog
+          name={sessionName}
+          setName={setSessionName}
+          exercises={session}
+          seconds={seconds}
+          rest={rest}
+          setRest={setRest}
+          onClose={() => setSession(null)}
+          onChange={setSession}
+          busy={busy}
+          onFinish={() => void finishWorkout()}
+        />
+      )}
+      {notice && (
+        <div className="ev-toast" role="status">
+          {notice}
+        </div>
+      )}
+    </div>
+  );
 }
 
-function Card({ children, className = "" }: { children: ReactNode; className?: string }) { return <section className={`ev-card ${className}`}>{children}</section>; }
-function Meter({ value, target, color = "lime" }: { value: number; target: number; color?: string }) { return <div className="ev-meter"><span className={color} style={{ width: `${target > 0 ? Math.min(100, (value / target) * 100) : 0}%` }}/></div>; }
+function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <section className={`ev-card ${className}`}>{children}</section>;
+}
+function Meter({
+  value,
+  target,
+  color = "lime",
+}: {
+  value: number;
+  target: number;
+  color?: string;
+}) {
+  return (
+    <div className="ev-meter">
+      <span
+        className={color}
+        style={{ width: `${target > 0 ? Math.min(100, (value / target) * 100) : 0}%` }}
+      />
+    </div>
+  );
+}
 
-function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="ev-field"><span>{label}</span>{children}</label>; }
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="ev-field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
 
-function SessionDialog({ name, setName, exercises: session, seconds, rest, setRest, onClose, onChange, onFinish }: { name: string; setName: (name: string) => void; exercises: SessionExercise[]; seconds: number; rest: number; setRest: (seconds: number) => void; onClose: () => void; onChange: (session: SessionExercise[]) => void; onFinish: () => void }) {
-  const completed = session.reduce((sum, item) => sum + item.sets.filter((set) => set.completed).length, 0);
+function SessionDialog({
+  name,
+  setName,
+  exercises: session,
+  seconds,
+  rest,
+  setRest,
+  onClose,
+  onChange,
+  onFinish,
+  busy,
+}: {
+  name: string;
+  setName: (name: string) => void;
+  exercises: SessionExercise[];
+  seconds: number;
+  rest: number;
+  setRest: (seconds: number) => void;
+  onClose: () => void;
+  onChange: (session: SessionExercise[]) => void;
+  onFinish: () => void;
+  busy: boolean;
+}) {
+  const completed = session.reduce(
+    (sum, item) => sum + item.sets.filter((set) => set.completed).length,
+    0,
+  );
   const count = session.reduce((sum, item) => sum + item.sets.length, 0);
-  const time = `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
-  const updateSet = (exerciseIndex: number, setIndex: number, patch: Partial<SetEntry>) => onChange(session.map((item, index) => index !== exerciseIndex ? item : { ...item, sets: item.sets.map((set, row) => row === setIndex ? { ...set, ...patch } : set) }));
-  const addSet = (index: number) => onChange(session.map((item, i) => i !== index ? item : { ...item, sets: [...item.sets, { repetitions: item.exercise.minRepetitions, weightKg: 0, completed: false }] }));
-  return <div className="ev-modal-backdrop"><section className="ev-session-modal" role="dialog" aria-modal="true" aria-labelledby="session-title"><header className="ev-session-header"><button className="ev-icon-button" onClick={onClose} aria-label="Fechar treino"><ArrowLeft size={19}/></button><div><div className="ev-eyebrow">SESSÃO EM ANDAMENTO</div><h2 id="session-title">Seu treino</h2></div><span className="ev-session-time"><Activity size={15}/>{time}</span></header><div className="ev-session-body"><Field label="Nome do treino"><input value={name} onChange={(e) => setName(e.target.value)}/></Field><div className="ev-session-progress"><span>{completed} de {count} séries concluídas</span><Meter value={completed} target={count}/></div>{session.map((item, exerciseIndex) => <Card className="ev-session-exercise" key={item.exercise.id}><div className="ev-row-title"><div><h3>{item.exercise.name}</h3><small>{item.exercise.muscleGroup} · descanso {item.exercise.restSeconds}s</small></div><span className="ev-count-pill">{item.sets.length} séries</span></div><div className="ev-set-header"><span>SÉRIE</span><span>CARGA (KG)</span><span>REPS</span><span>FEITO</span></div>{item.sets.map((set, setIndex) => <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}><b>{setIndex + 1}</b><input aria-label="Carga em kg" type="number" min="0" step="0.5" value={set.weightKg || ""} onChange={(e) => updateSet(exerciseIndex, setIndex, { weightKg: number(e.target.value) })}/><input aria-label="Repetições" type="number" min="1" value={set.repetitions} onChange={(e) => updateSet(exerciseIndex, setIndex, { repetitions: number(e.target.value) })}/><input aria-label="Série concluída" type="checkbox" checked={set.completed} onChange={(e) => { updateSet(exerciseIndex, setIndex, { completed: e.target.checked }); if (e.target.checked) setRest(item.exercise.restSeconds); }}/></div>)}<button className="ev-text-button" onClick={() => addSet(exerciseIndex)}><Plus size={15}/> Adicionar série</button></Card>)}{rest > 0 && <div className="ev-rest-banner"><Droplets size={17}/> Descanso <b>{Math.floor(rest / 60).toString().padStart(2, "0")}:{(rest % 60).toString().padStart(2, "0")}</b><button onClick={() => setRest(0)}>Pular</button></div>}</div><footer className="ev-session-footer"><span>{completed}/{count} séries · {time}</span><button className="ev-button" onClick={onFinish}><Activity size={17}/> Finalizar e salvar</button></footer></section></div>;
+  const time = `${Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
+  const updateSet = (exerciseIndex: number, setIndex: number, patch: Partial<SetEntry>) =>
+    onChange(
+      session.map((item, index) =>
+        index !== exerciseIndex
+          ? item
+          : {
+              ...item,
+              sets: item.sets.map((set, row) => (row === setIndex ? { ...set, ...patch } : set)),
+            },
+      ),
+    );
+  const addSet = (index: number) =>
+    onChange(
+      session.map((item, i) =>
+        i !== index
+          ? item
+          : {
+              ...item,
+              sets: [
+                ...item.sets,
+                { repetitions: item.exercise.minRepetitions, weightKg: 0, completed: false },
+              ],
+            },
+      ),
+    );
+  return (
+    <div className="ev-modal-backdrop">
+      <section
+        className="ev-session-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="session-title"
+      >
+        <header className="ev-session-header">
+          <button className="ev-icon-button" onClick={onClose} aria-label="Fechar treino">
+            <ArrowLeft size={19} />
+          </button>
+          <div>
+            <div className="ev-eyebrow">SESSÃO EM ANDAMENTO</div>
+            <h2 id="session-title">Seu treino</h2>
+          </div>
+          <span className="ev-session-time">
+            <Activity size={15} />
+            {time}
+          </span>
+        </header>
+        <div className="ev-session-body">
+          <Field label="Nome do treino">
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <div className="ev-session-progress">
+            <span>
+              {completed} de {count} séries concluídas
+            </span>
+            <Meter value={completed} target={count} />
+          </div>
+          {session.map((item, exerciseIndex) => (
+            <Card className="ev-session-exercise" key={item.exercise.id}>
+              <div className="ev-row-title">
+                <div>
+                  <h3>{item.exercise.name}</h3>
+                  <small>
+                    {item.exercise.muscleGroup} · descanso {item.exercise.restSeconds}s
+                  </small>
+                </div>
+                <span className="ev-count-pill">{item.sets.length} séries</span>
+              </div>
+              <div className="ev-set-header">
+                <span>SÉRIE</span>
+                <span>CARGA (KG)</span>
+                <span>REPS</span>
+                <span>FEITO</span>
+              </div>
+              {item.sets.map((set, setIndex) => (
+                <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}>
+                  <b>{setIndex + 1}</b>
+                  <input
+                    aria-label="Carga em kg"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={set.weightKg || ""}
+                    onChange={(e) =>
+                      updateSet(exerciseIndex, setIndex, { weightKg: number(e.target.value) })
+                    }
+                  />
+                  <input
+                    aria-label="Repetições"
+                    type="number"
+                    min="1"
+                    value={set.repetitions}
+                    onChange={(e) =>
+                      updateSet(exerciseIndex, setIndex, { repetitions: number(e.target.value) })
+                    }
+                  />
+                  <input
+                    aria-label="Série concluída"
+                    type="checkbox"
+                    checked={set.completed}
+                    onChange={(e) => {
+                      updateSet(exerciseIndex, setIndex, { completed: e.target.checked });
+                      if (e.target.checked) setRest(item.exercise.restSeconds);
+                    }}
+                  />
+                </div>
+              ))}
+              <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
+                <Plus size={15} /> Adicionar série
+              </button>
+            </Card>
+          ))}
+          {rest > 0 && (
+            <div className="ev-rest-banner">
+              <Droplets size={17} /> Descanso{" "}
+              <b>
+                {Math.floor(rest / 60)
+                  .toString()
+                  .padStart(2, "0")}
+                :{(rest % 60).toString().padStart(2, "0")}
+              </b>
+              <button onClick={() => setRest(0)}>Pular</button>
+            </div>
+          )}
+        </div>
+        <footer className="ev-session-footer">
+          <span>
+            {completed}/{count} séries · {time}
+          </span>
+          <button className="ev-button" onClick={onFinish} disabled={busy || completed === 0}>
+            <Activity size={17} /> Finalizar e salvar
+          </button>
+        </footer>
+      </section>
+    </div>
+  );
 }
 
 const styles = `

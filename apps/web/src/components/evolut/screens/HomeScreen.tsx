@@ -1,10 +1,41 @@
-﻿"use client";
+"use client";
 
-import { Activity, ArrowRight, Clock3, Droplets, Dumbbell, Flame, ListChecks, TrendingDown } from "lucide-react";
-import { useState } from "react";
+import {
+  Activity,
+  ArrowRight,
+  Clock3,
+  Cloud,
+  CloudDrizzle,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  CloudSnow,
+  CloudSun,
+  Droplets,
+  Dumbbell,
+  Flame,
+  ListChecks,
+  MapPin,
+  Moon,
+  Sun,
+  TrendingDown,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { diaryFocus, type DiaryFocus } from "./NutritionIntakeQuestionnaire";
 
 export type HomeScreenData = {
-  profile: { name: string; weightKg: number; initialWeightKg: number; goals: { weightKg: number; waterMl: number; calories: number; proteinGrams: number; workoutsPerMonth: number } };
+  profile: {
+    name: string;
+    weightKg: number;
+    initialWeightKg: number;
+    goals: {
+      weightKg: number;
+      waterMl: number;
+      calories: number;
+      proteinGrams: number;
+      workoutsPerMonth: number;
+    };
+  };
   hydrationTotalMl: number;
   meals: Array<{ calories: number; proteinGrams: number }>;
   workoutsThisMonth: number;
@@ -12,52 +43,509 @@ export type HomeScreenData = {
   weightLogs: Array<{ id: string; day: string; weightKg: number; createdAt: number }>;
 };
 
-export function HomeScreen({ data, onNavigate, onWater, onUndo, onStart }: {
+type WeatherContext = {
+  city: string;
+  temperature: number;
+  description: string;
+  code: number;
+  isDay: boolean;
+  timeZone?: string;
+};
+let weatherCache: { timestamp: number; value: WeatherContext } | undefined;
+type City = {
+  id: number;
+  name: string;
+  admin1?: string;
+  country?: string;
+  latitude: number;
+  longitude: number;
+  timezone?: string;
+};
+
+export function greeting(date: Date, timeZone?: string) {
+  const hour = Number(
+    new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hourCycle: "h23", timeZone }).format(date),
+  );
+  if (hour >= 5 && hour < 12) return "Bom dia";
+  if (hour >= 12 && hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+function weatherDescription(code: number) {
+  if (code === 0) return "Céu limpo";
+  if ([1, 2].includes(code)) return "Parcialmente nublado";
+  if (code === 3) return "Nublado";
+  if ([45, 48].includes(code)) return "Neblina";
+  if ([51, 53, 55, 56, 57].includes(code)) return "Garoa";
+  if ([61, 63, 65, 66, 67].includes(code)) return "Chuva";
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "Neve";
+  if ([80, 81, 82].includes(code)) return "Pancadas de chuva";
+  if ([95, 96, 99].includes(code)) return "Tempestade";
+  return "Condição do tempo";
+}
+
+function locate(): Promise<{ latitude: number; longitude: number }> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error("Geolocalização indisponível"));
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+      reject,
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 15 * 60 * 1000 },
+    );
+  });
+}
+
+async function loadWeather(selected?: City): Promise<WeatherContext> {
+  if (!selected && weatherCache && Date.now() - weatherCache.timestamp < 15 * 60 * 1000)
+    return weatherCache.value;
+  const { latitude, longitude } = selected ?? (await locate());
+  const geocodeUrl = new URL("https://api.bigdatacloud.net/data/reverse-geocode-client");
+  geocodeUrl.searchParams.set("latitude", latitude.toFixed(2));
+  geocodeUrl.searchParams.set("longitude", longitude.toFixed(2));
+  geocodeUrl.searchParams.set("localityLanguage", "pt");
+  const forecastUrl = new URL("https://api.open-meteo.com/v1/forecast");
+  forecastUrl.searchParams.set("latitude", latitude.toFixed(2));
+  forecastUrl.searchParams.set("longitude", longitude.toFixed(2));
+  forecastUrl.searchParams.set("current", "temperature_2m,weather_code,is_day");
+  forecastUrl.searchParams.set("temperature_unit", "celsius");
+  forecastUrl.searchParams.set("timezone", "auto");
+  type Locality = {
+    city?: string;
+    locality?: string;
+    principalSubdivisionCode?: string;
+    countryCode?: string;
+    countryName?: string;
+  };
+  const [geo, forecast] = await Promise.all([
+    selected
+      ? Promise.resolve<Locality>({})
+      : fetch(geocodeUrl, { signal: AbortSignal.timeout(7000) })
+          .then(async (response): Promise<Locality> =>
+            response.ok ? ((await response.json()) as Locality) : {},
+          )
+          .catch((): Locality => ({})),
+    fetch(forecastUrl, { signal: AbortSignal.timeout(7000) }).then((response) => response.json()),
+  ]);
+  const current = forecast.current;
+  if (!current || typeof current.temperature_2m !== "number") throw new Error("Clima indisponível");
+  let state = String(geo.principalSubdivisionCode ?? "");
+  if (state.startsWith("BR-")) state = state.slice(3);
+  const city = selected
+    ? [selected.name, selected.admin1, selected.country].filter(Boolean).join(", ")
+    : [geo.city || geo.locality, geo.countryCode === "BR" ? state : geo.countryName]
+        .filter(Boolean)
+        .join(", ") || "Sua região";
+  const value = {
+    city,
+    temperature: Math.round(current.temperature_2m),
+    description: weatherDescription(Number(current.weather_code)),
+    code: Number(current.weather_code),
+    isDay: Boolean(current.is_day),
+    timeZone: typeof forecast.timezone === "string" ? forecast.timezone : selected?.timezone,
+  };
+  weatherCache = { timestamp: Date.now(), value };
+  return value;
+}
+
+function WeatherIcon({ code, isDay }: { code: number; isDay: boolean }) {
+  if (code === 0) return isDay ? <Sun size={15} /> : <Moon size={15} />;
+  if ([1, 2].includes(code)) return <CloudSun size={15} />;
+  if ([45, 48].includes(code)) return <CloudFog size={15} />;
+  if ([51, 53, 55, 56, 57].includes(code)) return <CloudDrizzle size={15} />;
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return <CloudRain size={15} />;
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return <CloudSnow size={15} />;
+  if ([95, 96, 99].includes(code)) return <CloudLightning size={15} />;
+  return <Cloud size={15} />;
+}
+
+export function HomeScreen({
+  data,
+  busy,
+  focus,
+  onNavigate,
+  onWater,
+  onUndo,
+  onStart,
+  showWorkoutOptions = false,
+}: {
   data: HomeScreenData;
+  busy: boolean;
+  focus?: DiaryFocus[];
   onNavigate: (screen: "nutrition" | "evolution" | "workouts" | "more") => void;
-  onWater: (amountMl: number) => void;
+  onWater: (amountMl: number) => Promise<boolean>;
   onUndo: () => void;
   onStart: () => void;
+  showWorkoutOptions?: boolean;
 }) {
   const [custom, setCustom] = useState("");
+  const [weather, setWeather] = useState<WeatherContext | null>(weatherCache?.value ?? null);
+  const [weatherStatus, setWeatherStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [searching, setSearching] = useState(false);
+  const [cityName, setCityName] = useState("");
+  const [cities, setCities] = useState<City[]>([]);
+  const [cityMessage, setCityMessage] = useState("");
+  const [now, setNow] = useState(() => new Date());
   const calories = data.meals.reduce((sum, meal) => sum + meal.calories, 0);
   const protein = data.meals.reduce((sum, meal) => sum + meal.proteinGrams, 0);
   const { profile } = data;
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    if (!weatherCache && navigator.permissions) {
+      void navigator.permissions
+        .query({ name: "geolocation" })
+        .then(async ({ state }) => {
+          if (active && state === "granted") {
+            const value = await loadWeather();
+            if (active) setWeather(value);
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function showWeather(city?: City) {
+    setWeatherStatus("loading");
+    try {
+      setWeather(await loadWeather(city));
+      setWeatherStatus("idle");
+      setSearching(false);
+    } catch {
+      setWeatherStatus("error");
+    }
+  }
+  async function searchCities() {
+    setCities([]);
+    setCityMessage("Buscando cidades…");
+    try {
+      const query = new URLSearchParams({ name: cityName.trim(), count: "5", language: "pt" });
+      const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${query}`, {
+        signal: AbortSignal.timeout(7000),
+      });
+      if (!response.ok) throw new Error("Busca indisponível");
+      const { results = [] } = (await response.json()) as { results?: City[] };
+      setCities(results);
+      setCityMessage(results.length ? "" : "Nenhuma cidade encontrada. Tente outro nome.");
+    } catch {
+      setCityMessage("A busca por cidades está indisponível. Tente novamente.");
+    }
+  }
   const waterTarget = profile.goals.waterMl;
-  const waterPercent = waterTarget > 0 ? Math.min(100, Math.round(data.hydrationTotalMl / waterTarget * 100)) : 0;
-  const weightDelta = profile.weightKg && profile.initialWeightKg ? profile.weightKg - profile.initialWeightKg : 0;
-  const number = (value: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value || 0);
+  const waterPercent =
+    waterTarget > 0 ? Math.min(100, Math.round((data.hydrationTotalMl / waterTarget) * 100)) : 0;
+  const weightDelta =
+    profile.weightKg && profile.initialWeightKg ? profile.weightKg - profile.initialWeightKg : 0;
+  const number = (value: number) =>
+    new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value || 0);
 
-  return <div className="ev-home-original">
-    <section className="ev-home-welcome"><span>SEU MOMENTO</span><h1>Bom dia, {profile.name.split(" ")[0] || "atleta"}</h1><p>Pequenos passos constroem grandes mudanças.</p></section>
-    <section className="ev-home-weight">
-      <div className="ev-home-card-head"><div><span className="ev-home-label">PESO ATUAL</span><strong className="ev-home-weight-value">{profile.weightKg ? number(profile.weightKg) : "—"}<small> kg</small></strong></div><span className={weightDelta <= 0 ? "ev-home-trend positive" : "ev-home-trend"}><TrendingDown size={16}/>{weightDelta ? `${weightDelta > 0 ? "+" : ""}${number(weightDelta)} kg` : "Comece hoje"}</span></div>
-      <div className="ev-home-goal"><span>Meta</span><b>{profile.goals.weightKg ? `${number(profile.goals.weightKg)} kg` : "a definir"}</b><span className="ev-home-goal-percent">{profile.weightKg && profile.goals.weightKg ? `${Math.max(0, Math.min(100, Math.round((1 - Math.abs(profile.weightKg - profile.goals.weightKg) / Math.max(profile.weightKg, profile.goals.weightKg)) * 100)))}%` : "—"}</span></div>
-      <div className="ev-home-progress"><span style={{ width: `${profile.weightKg && profile.goals.weightKg ? Math.max(0, Math.min(100, (1 - Math.abs(profile.weightKg - profile.goals.weightKg) / Math.max(profile.weightKg, profile.goals.weightKg)) * 100)) : 0}%` }}/></div>
-      <button onClick={() => onNavigate("evolution")}>Acompanhar evolução →</button>
-    </section>
-    <section className="ev-home-section"><div className="ev-home-section-head"><div><span>HOJE</span><h2>Nutrição</h2></div><button onClick={() => onNavigate("nutrition")}>Ver detalhes →</button></div>
-      <div className="ev-home-nutrition">
-        <article><span><Flame size={17}/></span><small>CALORIAS</small><strong>{number(calories)} <i>/ {number(profile.goals.calories)}</i></strong><div className="ev-home-progress"><span style={{ width: `${profile.goals.calories ? Math.min(100, calories / profile.goals.calories * 100) : 0}%` }}/></div></article>
-        <article><span><Activity size={17}/></span><small>PROTEÍNA</small><strong>{number(protein)} <i>/ {number(profile.goals.proteinGrams)} g</i></strong><div className="ev-home-progress"><span style={{ width: `${profile.goals.proteinGrams ? Math.min(100, protein / profile.goals.proteinGrams * 100) : 0}%` }}/></div></article>
-      </div>
-    </section>
-    <section className="ev-home-hydration"><header><div className="ev-home-hydration-title"><span><Droplets size={18}/></span><div><small>HIDRATAÇÃO</small><h3>{number(data.hydrationTotalMl)} ml</h3></div></div><b>{waterPercent}%</b></header><div className="ev-home-progress"><span style={{ width: `${waterPercent}%` }}/></div>
-      <div className="ev-home-water-shortcuts">{[200, 300, 500].map((amount) => <button key={amount} onClick={() => onWater(amount)}>+{amount} ml</button>)}</div>
-      <label htmlFor="ev-water-custom">Outro valor</label><div className="ev-home-custom"><input id="ev-water-custom" type="number" min="1" max="10000" step="1" inputMode="decimal" placeholder="473" value={custom} onChange={(event) => setCustom(event.target.value)}/><span>ml</span><button disabled={!Number(custom)} onClick={() => { onWater(Number(custom)); setCustom(""); }}>ADICIONAR</button></div>
-      <footer><button onClick={onUndo}>Desfazer último</button><small>Meta diária: {number(waterTarget)} ml</small></footer>
-    </section>
-    <section className="ev-home-workout"><header><div><span className="ev-home-label">PRÓXIMO TREINO</span><h2>Peito + Tríceps</h2></div><DumbbellIcon/></header><div className="ev-home-workout-meta"><span><ListChecks size={15}/> 5 exercícios</span><span><Clock3 size={15}/> ~45 min</span></div><button onClick={onStart}>COMEÇAR TREINO <ArrowRight size={16}/></button></section>
-    <section className="ev-home-evolution"><header><div><span>EVOLUÇÃO</span><h2>Peso</h2></div><button onClick={() => onNavigate("evolution")}>30 dias ↓</button></header><div className="ev-home-weight-history">{data.weightLogs.length ? [...data.weightLogs].slice(0, 6).reverse().map((log) => <span key={log.id}><b>{number(log.weightKg)}</b><i style={{ height: `${28 + Math.min(72, log.weightKg)}%` }}/><small>{new Date(`${log.day}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}</small></span>) : <p>Seus registros de peso aparecerão aqui.</p>}</div></section>
-    <section className="ev-home-consistency"><header><div><span>CONSISTÊNCIA</span><h2>Este mês</h2></div><button onClick={() => onNavigate("workouts")}>Ver treinos →</button></header><strong>{data.workoutsThisMonth}<small> treinos concluídos</small></strong><p>Meta mensal: {number(profile.goals.workoutsPerMonth)} sessões</p></section>
-    <style>{homeStyles}</style>
-  </div>;
+  return (
+    <div className="ev-home-original">
+      <section className="ev-home-welcome">
+        <span>SEU MOMENTO</span>
+        <h1>
+          {greeting(now, weather?.timeZone)}, {profile.name.split(" ")[0] || "atleta"}
+        </h1>
+        <p aria-live="polite">
+          {weather ? (
+            <>
+              <MapPin size={13} />
+              {weather.city}
+              <i>·</i>
+              <b>{weather.temperature}°C</b>
+              <WeatherIcon code={weather.code} isDay={weather.isDay} />
+              <span>{weather.description}</span>
+            </>
+          ) : weatherStatus === "loading" ? (
+            "Buscando localização e clima…"
+          ) : (
+            <button type="button" className="ev-location-button" onClick={() => void showWeather()}>
+              <MapPin size={15} />
+              {weatherStatus === "error"
+                ? "Clima indisponível · tentar novamente"
+                : "Mostrar clima da minha cidade"}
+            </button>
+          )}
+        </p>
+        <button
+          className="ev-location-button"
+          type="button"
+          onClick={() => setSearching(!searching)}
+        >
+          {searching ? "Fechar busca" : "Escolher cidade"}
+        </button>
+        {searching && (
+          <div className="ev-city-picker">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void searchCities();
+              }}
+            >
+              <input
+                aria-label="Nome da cidade"
+                required
+                minLength={2}
+                maxLength={80}
+                value={cityName}
+                onChange={(event) => setCityName(event.target.value)}
+                placeholder="Ex.: São Paulo"
+              />
+              <button className="ev-button ev-button-secondary" type="submit">
+                Buscar
+              </button>
+            </form>
+            {cityMessage && <p role="status">{cityMessage}</p>}
+            {weatherStatus === "error" && <p role="status">Não foi possível carregar o clima.</p>}
+            {cities.map((city) => (
+              <button
+                className="ev-food-result"
+                key={city.id}
+                type="button"
+                disabled={weatherStatus === "loading"}
+                onClick={() => void showWeather(city)}
+              >
+                {[city.name, city.admin1, city.country].filter(Boolean).join(", ")}
+              </button>
+            ))}
+          </div>
+        )}
+        <small>
+          {new Intl.DateTimeFormat("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            timeZone: weather?.timeZone,
+          }).format(now)}
+        </small>
+      </section>
+      {!!focus?.length && (
+        <section className="ev-diary-shortcuts" aria-label="Atalhos do diário">
+          {focus.map((key) => (
+            <button
+              key={key}
+              className="ev-button ev-button-secondary"
+              onClick={() => {
+                if (key === "water") document.getElementById("ev-hydration")?.focus();
+                else onNavigate(key);
+              }}
+            >
+              {diaryFocus[key]}
+            </button>
+          ))}
+        </section>
+      )}
+      <section className="ev-home-weight">
+        <div className="ev-home-card-head">
+          <div>
+            <span className="ev-home-label">PESO ATUAL</span>
+            <strong className="ev-home-weight-value">
+              {profile.weightKg ? number(profile.weightKg) : "—"}
+              <small> kg</small>
+            </strong>
+          </div>
+          <span className={weightDelta <= 0 ? "ev-home-trend positive" : "ev-home-trend"}>
+            <TrendingDown size={16} />
+            {weightDelta ? `${weightDelta > 0 ? "+" : ""}${number(weightDelta)} kg` : "Comece hoje"}
+          </span>
+        </div>
+        <div className="ev-home-goal">
+          <span>Meta</span>
+          <b>{profile.goals.weightKg ? `${number(profile.goals.weightKg)} kg` : "a definir"}</b>
+          <span className="ev-home-goal-percent">
+            {profile.weightKg && profile.goals.weightKg
+              ? `${Math.max(0, Math.min(100, Math.round((1 - Math.abs(profile.weightKg - profile.goals.weightKg) / Math.max(profile.weightKg, profile.goals.weightKg)) * 100)))}%`
+              : "—"}
+          </span>
+        </div>
+        <div className="ev-home-progress">
+          <span
+            style={{
+              width: `${profile.weightKg && profile.goals.weightKg ? Math.max(0, Math.min(100, (1 - Math.abs(profile.weightKg - profile.goals.weightKg) / Math.max(profile.weightKg, profile.goals.weightKg)) * 100)) : 0}%`,
+            }}
+          />
+        </div>
+        <button onClick={() => onNavigate("evolution")}>Acompanhar evolução →</button>
+      </section>
+      <section className="ev-home-section">
+        <div className="ev-home-section-head">
+          <div>
+            <span>HOJE</span>
+            <h2>Nutrição</h2>
+          </div>
+          <button onClick={() => onNavigate("nutrition")}>Ver detalhes →</button>
+        </div>
+        <div className="ev-home-nutrition">
+          <article>
+            <span>
+              <Flame size={17} />
+            </span>
+            <small>CALORIAS</small>
+            <strong>
+              {number(calories)} <i>/ {number(profile.goals.calories)}</i>
+            </strong>
+            <div className="ev-home-progress">
+              <span
+                style={{
+                  width: `${profile.goals.calories ? Math.min(100, (calories / profile.goals.calories) * 100) : 0}%`,
+                }}
+              />
+            </div>
+          </article>
+          <article>
+            <span>
+              <Activity size={17} />
+            </span>
+            <small>PROTEÍNA</small>
+            <strong>
+              {number(protein)} <i>/ {number(profile.goals.proteinGrams)} g</i>
+            </strong>
+            <div className="ev-home-progress">
+              <span
+                style={{
+                  width: `${profile.goals.proteinGrams ? Math.min(100, (protein / profile.goals.proteinGrams) * 100) : 0}%`,
+                }}
+              />
+            </div>
+          </article>
+        </div>
+      </section>
+      <section className="ev-home-hydration" id="ev-hydration" tabIndex={-1}>
+        <header>
+          <div className="ev-home-hydration-title">
+            <span>
+              <Droplets size={18} />
+            </span>
+            <div>
+              <small>HIDRATAÇÃO</small>
+              <h3>{number(data.hydrationTotalMl)} ml</h3>
+            </div>
+          </div>
+          <b>{waterPercent}%</b>
+        </header>
+        <div className="ev-home-progress">
+          <span style={{ width: `${waterPercent}%` }} />
+        </div>
+        <div className="ev-home-water-shortcuts">
+          {[200, 300, 500].map((amount) => (
+            <button key={amount} disabled={busy} onClick={() => void onWater(amount)}>
+              +{amount} ml
+            </button>
+          ))}
+        </div>
+        <label htmlFor="ev-water-custom">Outro valor</label>
+        <div className="ev-home-custom">
+          <input
+            id="ev-water-custom"
+            type="number"
+            min="1"
+            max="10000"
+            step="1"
+            inputMode="decimal"
+            placeholder="473"
+            value={custom}
+            onChange={(event) => setCustom(event.target.value)}
+          />
+          <span>ml</span>
+          <button
+            disabled={busy || !(Number(custom) > 0 && Number(custom) <= 10000)}
+            onClick={async () => {
+              if (await onWater(Number(custom))) setCustom("");
+            }}
+          >
+            ADICIONAR
+          </button>
+        </div>
+        <footer>
+          <button disabled={busy || data.hydrationTotalMl <= 0} onClick={onUndo}>
+            Desfazer último
+          </button>
+          <small>Meta diária: {number(waterTarget)} ml</small>
+        </footer>
+      </section>
+      <section className="ev-home-workout">
+        <header>
+          <div>
+            <span className="ev-home-label">PRÓXIMO TREINO</span>
+            <h2>{showWorkoutOptions ? "Opções de treino" : "Peito + Tríceps"}</h2>
+          </div>
+          <DumbbellIcon />
+        </header>
+        {!showWorkoutOptions && (
+          <div className="ev-home-workout-meta">
+            <span>
+              <ListChecks size={15} /> 4 exercícios
+            </span>
+            <span>
+              <Clock3 size={15} /> ~45 min
+            </span>
+          </div>
+        )}
+        <button onClick={onStart}>
+          {showWorkoutOptions ? "VER OPÇÕES DE TREINO" : "COMEÇAR TREINO"} <ArrowRight size={16} />
+        </button>
+      </section>
+      <section className="ev-home-evolution">
+        <header>
+          <div>
+            <span>EVOLUÇÃO</span>
+            <h2>Peso</h2>
+          </div>
+          <button onClick={() => onNavigate("evolution")}>30 dias ↓</button>
+        </header>
+        <div className="ev-home-weight-history">
+          {data.weightLogs.length ? (
+            [...data.weightLogs]
+              .slice(0, 6)
+              .reverse()
+              .map((log) => (
+                <span key={log.id}>
+                  <b>{number(log.weightKg)}</b>
+                  <i style={{ height: `${28 + Math.min(72, log.weightKg)}%` }} />
+                  <small>
+                    {new Date(`${log.day}T12:00:00`).toLocaleDateString("pt-BR", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </small>
+                </span>
+              ))
+          ) : (
+            <p>Seus registros de peso aparecerão aqui.</p>
+          )}
+        </div>
+      </section>
+      <section className="ev-home-consistency">
+        <header>
+          <div>
+            <span>CONSISTÊNCIA</span>
+            <h2>Este mês</h2>
+          </div>
+          <button onClick={() => onNavigate("workouts")}>Ver treinos →</button>
+        </header>
+        <strong>
+          {data.workoutsThisMonth}
+          <small> treinos concluídos</small>
+        </strong>
+        <p>Meta mensal: {number(profile.goals.workoutsPerMonth)} sessões</p>
+      </section>
+      <style>{homeStyles}</style>
+    </div>
+  );
 }
 
 function DumbbellIcon() {
-  return <span className="ev-home-dumbbell"><Dumbbell size={20}/></span>;
+  return (
+    <span className="ev-home-dumbbell">
+      <Dumbbell size={20} />
+    </span>
+  );
 }
 
 const homeStyles = `
-.ev-home-original{display:grid;gap:18px;max-width:1020px;margin:0 auto}.ev-home-welcome{padding:2px 2px 4px}.ev-home-welcome>span,.ev-home-section-head>div>span,.ev-home-evolution header>div>span,.ev-home-consistency header>div>span{font-size:10px;letter-spacing:.16em;color:#a7c94b;font-weight:700}.ev-home-welcome h1{margin:8px 0 5px;font-size:32px;letter-spacing:-.04em}.ev-home-welcome p{margin:0;color:#899389;font-size:13px}.ev-home-weight,.ev-home-hydration,.ev-home-workout,.ev-home-evolution,.ev-home-consistency{border:1px solid #29322a;border-radius:16px;background:#121713;padding:20px}.ev-home-card-head,.ev-home-goal,.ev-home-section-head,.ev-home-hydration header,.ev-home-workout header,.ev-home-evolution header,.ev-home-consistency header{display:flex;align-items:center;justify-content:space-between}.ev-home-label,.ev-home-hydration-title small{display:block;font-size:10px;letter-spacing:.14em;color:#929d91;font-weight:700}.ev-home-weight-value{display:block;font-size:38px;margin-top:8px;letter-spacing:-.05em}.ev-home-weight-value small{font-size:14px;color:#929d91}.ev-home-trend{display:flex;align-items:center;gap:5px;color:#ffbd63;font-size:12px}.ev-home-trend.positive{color:#c3f05d}.ev-home-goal{margin:16px 0 7px;justify-content:flex-start;gap:8px;color:#a0aaa0;font-size:12px}.ev-home-goal b{color:#f1f4ee}.ev-home-goal-percent{margin-left:auto;color:#c3f05d}.ev-home-progress{height:7px;border-radius:9px;background:#273029;overflow:hidden}.ev-home-progress>span{display:block;height:100%;border-radius:inherit;background:#b8f23d}.ev-home-weight>button,.ev-home-section-head>button,.ev-home-evolution header>button,.ev-home-consistency header>button,.ev-home-consistency footer>button{border:0;background:none;color:#c1f259;font-size:11px;cursor:pointer}.ev-home-weight>button{padding:13px 0 0}.ev-home-section{display:grid;gap:12px}.ev-home-section-head h2,.ev-home-evolution h2,.ev-home-consistency h2{margin:4px 0 0;font-size:18px}.ev-home-nutrition{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ev-home-nutrition article{display:grid;gap:8px;padding:15px;border:1px solid #29322a;border-radius:14px;background:#121713}.ev-home-nutrition article>span,.ev-home-hydration-title>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#252e1d;color:#c1f259}.ev-home-nutrition small{font-size:9px;letter-spacing:.13em;color:#9aa499}.ev-home-nutrition strong{font-size:21px}.ev-home-nutrition strong i{font-size:12px;font-style:normal;color:#899389;font-weight:500}.ev-home-hydration header{margin-bottom:14px}.ev-home-hydration-title{display:flex;align-items:center;gap:10px}.ev-home-hydration-title h3{margin:4px 0 0;font-size:23px}.ev-home-hydration header>b{font-size:18px;color:#c1f259}.ev-home-water-shortcuts{display:flex;gap:9px;margin:15px 0}.ev-home-water-shortcuts button{padding:9px 14px;border:1px solid #354033;border-radius:9px;background:#1b231b;color:#d8e0d5;font-size:11px;cursor:pointer}.ev-home-hydration label{display:block;margin:7px 0;color:#a4aea3;font-size:10px}.ev-home-custom{display:flex;align-items:center;gap:8px}.ev-home-custom input{min-width:0;flex:1;height:38px;padding:0 11px;border:1px solid #303a31;border-radius:8px;background:#0f1410;color:#f4f6f2}.ev-home-custom>span{margin-left:-30px;color:#8c958c;font-size:10px}.ev-home-custom button,.ev-home-workout>button{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:0;border-radius:9px;background:#b8f23d;color:#18200e;font-size:10px;font-weight:800;cursor:pointer}.ev-home-custom button:disabled{opacity:.45}.ev-home-hydration footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.ev-home-hydration footer button{border:0;background:none;color:#a4aea3;font-size:10px;cursor:pointer}.ev-home-hydration footer small{font-size:10px;color:#838e83}.ev-home-workout header h2{margin:6px 0 0;font-size:20px}.ev-home-dumbbell{display:grid;place-items:center;width:40px;height:40px;background:#242d1c;color:#c1f259;border-radius:12px}.ev-home-workout-meta{display:flex;gap:18px;margin:12px 0 16px;color:#a2aca2;font-size:11px}.ev-home-workout-meta span{display:flex;align-items:center;gap:6px}.ev-home-workout>button{width:100%}.ev-home-evolution header{margin-bottom:14px}.ev-home-weight-history{height:130px;display:flex;align-items:end;justify-content:center;gap:22px;border-bottom:1px solid #29322a}.ev-home-weight-history>span{display:flex;align-items:center;flex-direction:column;gap:6px;min-width:35px}.ev-home-weight-history b{font-size:10px}.ev-home-weight-history i{display:block;width:20px;min-height:12px;max-height:88px;border-radius:5px 5px 0 0;background:linear-gradient(#b8f23d,#638a27)}.ev-home-weight-history small{font-size:9px;color:#899389;white-space:nowrap}.ev-home-weight-history p{margin:auto;color:#879287;font-size:11px}.ev-home-consistency>strong{display:block;margin:17px 0 4px;font-size:32px}.ev-home-consistency>strong small{font-size:12px;color:#9aa499;font-weight:500}.ev-home-consistency p{margin:0;color:#899389;font-size:11px}@media(min-width:760px){.ev-home-original{grid-template-columns:1fr 1fr}.ev-home-welcome,.ev-home-section{grid-column:1/-1}.ev-home-weight,.ev-home-hydration,.ev-home-workout,.ev-home-evolution,.ev-home-consistency{min-height:200px}.ev-home-weight-history{height:105px}}@media(max-width:430px){.ev-home-welcome h1{font-size:27px}.ev-home-weight,.ev-home-hydration,.ev-home-workout,.ev-home-evolution,.ev-home-consistency{padding:16px}.ev-home-nutrition{gap:8px}.ev-home-nutrition article{padding:12px}.ev-home-nutrition strong{font-size:17px}.ev-home-water-shortcuts{gap:6px}.ev-home-water-shortcuts button{padding:9px 10px}.ev-home-custom button{font-size:9px;padding:10px}}
+.ev-home-original{display:grid;gap:18px;max-width:1020px;margin:0 auto}.ev-home-welcome{padding:2px 2px 4px}.ev-home-welcome>span,.ev-home-section-head>div>span,.ev-home-evolution header>div>span,.ev-home-consistency header>div>span{font-size:10px;letter-spacing:.16em;color:#a7c94b;font-weight:700}.ev-home-welcome h1{margin:8px 0 5px;font-size:32px;letter-spacing:-.04em}.ev-home-welcome p{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;color:#a5aea5;font-size:12px}.ev-home-welcome p b{color:#f3f6ee}.ev-home-welcome p i{color:#58645a;font-style:normal}.ev-home-welcome>small{display:block;margin-top:7px;color:#778277;font-size:10px;text-transform:capitalize}.ev-home-weight,.ev-home-hydration,.ev-home-workout,.ev-home-evolution,.ev-home-consistency{border:1px solid #29322a;border-radius:16px;background:#121713;padding:20px}.ev-home-card-head,.ev-home-goal,.ev-home-section-head,.ev-home-hydration header,.ev-home-workout header,.ev-home-evolution header,.ev-home-consistency header{display:flex;align-items:center;justify-content:space-between}.ev-home-label,.ev-home-hydration-title small{display:block;font-size:10px;letter-spacing:.14em;color:#929d91;font-weight:700}.ev-home-weight-value{display:block;font-size:38px;margin-top:8px;letter-spacing:-.05em}.ev-home-weight-value small{font-size:14px;color:#929d91}.ev-home-trend{display:flex;align-items:center;gap:5px;color:#ffbd63;font-size:12px}.ev-home-trend.positive{color:#c3f05d}.ev-home-goal{margin:16px 0 7px;justify-content:flex-start;gap:8px;color:#a0aaa0;font-size:12px}.ev-home-goal b{color:#f1f4ee}.ev-home-goal-percent{margin-left:auto;color:#c3f05d}.ev-home-progress{height:7px;border-radius:9px;background:#273029;overflow:hidden}.ev-home-progress>span{display:block;height:100%;border-radius:inherit;background:#b8f23d}.ev-home-weight>button,.ev-home-section-head>button,.ev-home-evolution header>button,.ev-home-consistency header>button,.ev-home-consistency footer>button{border:0;background:none;color:#c1f259;font-size:11px;cursor:pointer}.ev-home-weight>button{padding:13px 0 0}.ev-home-section{display:grid;gap:12px}.ev-home-section-head h2,.ev-home-evolution h2,.ev-home-consistency h2{margin:4px 0 0;font-size:18px}.ev-home-nutrition{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ev-home-nutrition article{display:grid;gap:8px;padding:15px;border:1px solid #29322a;border-radius:14px;background:#121713}.ev-home-nutrition article>span,.ev-home-hydration-title>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#252e1d;color:#c1f259}.ev-home-nutrition small{font-size:9px;letter-spacing:.13em;color:#9aa499}.ev-home-nutrition strong{font-size:21px}.ev-home-nutrition strong i{font-size:12px;font-style:normal;color:#899389;font-weight:500}.ev-home-hydration header{margin-bottom:14px}.ev-home-hydration-title{display:flex;align-items:center;gap:10px}.ev-home-hydration-title h3{margin:4px 0 0;font-size:23px}.ev-home-hydration header>b{font-size:18px;color:#c1f259}.ev-home-water-shortcuts{display:flex;gap:9px;margin:15px 0}.ev-home-water-shortcuts button{padding:9px 14px;border:1px solid #354033;border-radius:9px;background:#1b231b;color:#d8e0d5;font-size:11px;cursor:pointer}.ev-home-hydration label{display:block;margin:7px 0;color:#a4aea3;font-size:10px}.ev-home-custom{display:flex;align-items:center;gap:8px}.ev-home-custom input{min-width:0;flex:1;height:38px;padding:0 11px;border:1px solid #303a31;border-radius:8px;background:#0f1410;color:#f4f6f2}.ev-home-custom>span{margin-left:-30px;color:#8c958c;font-size:10px}.ev-home-custom button,.ev-home-workout>button{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:0;border-radius:9px;background:#b8f23d;color:#18200e;font-size:10px;font-weight:800;cursor:pointer}.ev-home-custom button:disabled{opacity:.45}.ev-home-hydration footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.ev-home-hydration footer button{border:0;background:none;color:#a4aea3;font-size:10px;cursor:pointer}.ev-home-hydration footer small{font-size:10px;color:#838e83}.ev-home-workout header h2{margin:6px 0 0;font-size:20px}.ev-home-dumbbell{display:grid;place-items:center;width:40px;height:40px;background:#242d1c;color:#c1f259;border-radius:12px}.ev-home-workout-meta{display:flex;gap:18px;margin:12px 0 16px;color:#a2aca2;font-size:11px}.ev-home-workout-meta span{display:flex;align-items:center;gap:6px}.ev-home-workout>button{width:100%}.ev-home-evolution header{margin-bottom:14px}.ev-home-weight-history{height:130px;display:flex;align-items:end;justify-content:center;gap:22px;border-bottom:1px solid #29322a}.ev-home-weight-history>span{display:flex;align-items:center;flex-direction:column;gap:6px;min-width:35px}.ev-home-weight-history b{font-size:10px}.ev-home-weight-history i{display:block;width:20px;min-height:12px;max-height:88px;border-radius:5px 5px 0 0;background:linear-gradient(#b8f23d,#638a27)}.ev-home-weight-history small{font-size:9px;color:#899389;white-space:nowrap}.ev-home-weight-history p{margin:auto;color:#879287;font-size:11px}.ev-home-consistency>strong{display:block;margin:17px 0 4px;font-size:32px}.ev-home-consistency>strong small{font-size:12px;color:#9aa499;font-weight:500}.ev-home-consistency p{margin:0;color:#899389;font-size:11px}@media(min-width:760px){.ev-home-original{grid-template-columns:1fr 1fr}.ev-home-welcome,.ev-home-section{grid-column:1/-1}.ev-home-weight,.ev-home-hydration,.ev-home-workout,.ev-home-evolution,.ev-home-consistency{min-height:200px}.ev-home-weight-history{height:105px}}@media(max-width:430px){.ev-home-welcome h1{font-size:27px}.ev-home-weight,.ev-home-hydration,.ev-home-workout,.ev-home-evolution,.ev-home-consistency{padding:16px}.ev-home-nutrition{gap:8px}.ev-home-nutrition article{padding:12px}.ev-home-nutrition strong{font-size:17px}.ev-home-water-shortcuts{gap:6px}.ev-home-water-shortcuts button{padding:9px 10px}.ev-home-custom button{font-size:9px;padding:10px}}
 `;

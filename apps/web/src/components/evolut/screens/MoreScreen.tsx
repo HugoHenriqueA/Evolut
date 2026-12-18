@@ -1,12 +1,33 @@
 ﻿"use client";
 
 import { ChevronRight, History, Ruler, Settings, Target, Trophy } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
 
-type Goals = { weightKg: number; waterMl: number; calories: number; proteinGrams: number; workoutsPerMonth: number };
-type Profile = { name: string; weightKg: number; initialWeightKg: number; heightCm: number; goals: Goals };
+type Goals = {
+  weightKg: number;
+  waterMl: number;
+  calories: number;
+  proteinGrams: number;
+  workoutsPerMonth: number;
+};
+type Profile = {
+  name: string;
+  weightKg: number;
+  initialWeightKg: number;
+  heightCm: number;
+  goals: Goals;
+};
 type MoreAction = "goals" | "settings" | "records" | "history" | "body";
-const initialGoalFields: Array<{ key: keyof Goals; label: string; unit: string; min: number; max: number; step: number }> = [
+const initialGoalFields: Array<{
+  key: keyof Goals;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+}> = [
   { key: "weightKg", label: "Meta de peso", unit: "kg", min: 30, max: 300, step: 0.1 },
   { key: "waterMl", label: "Meta de água diária", unit: "ml", min: 500, max: 10000, step: 100 },
   { key: "calories", label: "Meta de calorias", unit: "kcal", min: 800, max: 10000, step: 50 },
@@ -14,22 +35,38 @@ const initialGoalFields: Array<{ key: keyof Goals; label: string; unit: string; 
   { key: "workoutsPerMonth", label: "Treinos por mês", unit: "treinos", min: 0, max: 31, step: 1 },
 ];
 
-export function MoreScreen({ profile, busy, onProfile, onGoals }: {
+export function MoreScreen({
+  profile,
+  busy,
+  onPreferences,
+  onProfile,
+  onGoals,
+}: {
   profile: Profile;
   busy: boolean;
-  onProfile: (patch: { name?: string; weightKg?: number; initialWeightKg?: number; heightCm?: number }) => void;
+  onPreferences: () => void;
+  onProfile: (patch: {
+    name?: string;
+    weightKg?: number;
+    initialWeightKg?: number;
+    heightCm?: number;
+  }) => void;
   onGoals: (goals: Goals) => void;
 }) {
-  const [page, setPage] = useState<"hub" | "goals">("hub");
+  const [page, setPage] = useState<"hub" | "goals" | "settings">("hub");
+  const { theme, setTheme } = useTheme();
   const [name, setName] = useState(profile.name);
   const [weight, setWeight] = useState(String(profile.weightKg || ""));
   const [initialWeight, setInitialWeight] = useState(String(profile.initialWeightKg || ""));
   const [height, setHeight] = useState(String(profile.heightCm || ""));
   const [goals, setGoals] = useState<Goals>(profile.goals);
   const [feedback, setFeedback] = useState("");
-  const fmt = (value: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value || 0);
+  const [signingOut, setSigningOut] = useState(false);
+  const fmt = (value: number) =>
+    new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value || 0);
 
   const openAction = (action: MoreAction) => {
+    if (action === "settings") setPage("settings");
     if (action === "goals") {
       setGoals(profile.goals);
       setPage("goals");
@@ -37,44 +74,265 @@ export function MoreScreen({ profile, busy, onProfile, onGoals }: {
     }
   };
 
-  if (page === "hub") return <main className="ev-more">
-    <section className="ev-more-welcome"><span>MAIS</span><h1>Evolut</h1><p>Acesse outras áreas do aplicativo.</p></section>
-    <section className="ev-more-menu" aria-label="Mais áreas do Evolut">
-      <MenuItem icon={<Target size={19}/>} title="Metas" description="Peso, água, calorias, proteína e treinos" onClick={() => openAction("goals")}/>
-      <MenuItem icon={<Settings size={19}/>} title="Configurações" description="Preferências do aplicativo" disabled onClick={() => openAction("settings")}/>
-      <MenuItem icon={<Trophy size={19}/>} title="Recordes" description="Melhores resultados nos treinos" disabled onClick={() => openAction("records")}/>
-      <MenuItem icon={<History size={19}/>} title="Histórico" description="Seus registros e atividades" disabled onClick={() => openAction("history")}/>
-      <MenuItem icon={<Ruler size={19}/>} title="Dados corporais" description="Peso, medidas e evolução" disabled onClick={() => openAction("body")}/>
-    </section>
-    <section className="ev-more-account"><span className="ev-more-avatar">{profile.name.slice(0, 1).toUpperCase()}</span><div><small>PERFIL</small><strong>{profile.name}</strong><span>{profile.heightCm ? `${fmt(profile.heightCm)} cm` : "Altura não informada"} · {profile.weightKg ? `${fmt(profile.weightKg)} kg` : "Peso não informado"}</span></div></section>
-    <style>{styles}</style>
-  </main>;
+  async function signOut() {
+    setSigningOut(true);
+    setFeedback("");
+    try {
+      const result = await authClient.signOut();
+      if (result.error) throw result.error;
+      window.location.reload();
+    } catch {
+      setSigningOut(false);
+      setFeedback("Não foi possível sair da conta. Tente novamente.");
+    }
+  }
 
-  return <main className="ev-more">
-    <button className="ev-more-back" onClick={() => setPage("hub")}>‹ Voltar</button>
-    <section className="ev-more-welcome"><span>OBJETIVOS</span><h1>Suas metas</h1><p>Configure os objetivos que o Evolut usará para acompanhar sua evolução.</p></section>
-    <form className="ev-more-card" onSubmit={(event) => { event.preventDefault(); onGoals(goals); setFeedback("Metas atualizadas."); }}>
-      {initialGoalFields.map(({ key, label, unit, min, max, step }) => <label className="ev-more-field" key={key}><span>{label}</span><div><input type="number" min={min} max={max} step={step} inputMode="decimal" value={goals[key]} onChange={(event) => setGoals((current) => ({ ...current, [key]: Number(event.target.value) || 0 }))}/><i>{unit}</i></div></label>)}
-      <button className="ev-more-submit" type="submit" disabled={busy}>SALVAR ALTERAÇÕES <Target size={17}/></button><p className="ev-more-feedback" aria-live="polite">{feedback}</p>
-    </form>
-    <section className="ev-more-info"><Target size={21}/><div><small>COMO FUNCIONA</small><h2>Essas metas alimentam o Evolut</h2><p>Elas são usadas nos indicadores do seu dia a dia e na evolução do seu progresso.</p></div></section>
-    <form className="ev-more-card ev-more-profile" onSubmit={(event) => { event.preventDefault(); onProfile({ name: name.trim(), weightKg: Number(weight) || 0, initialWeightKg: Number(initialWeight) || 0, heightCm: Number(height) || 0 }); setFeedback("Perfil atualizado."); }}>
-      <div><small>PERFIL</small><h2>Seus dados pessoais</h2></div>
-      <label className="ev-more-field"><span>Nome</span><div><input value={name} onChange={(event) => setName(event.target.value)} /></div></label>
-      <label className="ev-more-field"><span>Peso atual</span><div><input type="number" min="0" step="0.1" value={weight} onChange={(event) => setWeight(event.target.value)}/><i>kg</i></div></label>
-      <label className="ev-more-field"><span>Peso inicial</span><div><input type="number" min="0" step="0.1" value={initialWeight} onChange={(event) => setInitialWeight(event.target.value)}/><i>kg</i></div></label>
-      <label className="ev-more-field"><span>Altura</span><div><input type="number" min="0" value={height} onChange={(event) => setHeight(event.target.value)}/><i>cm</i></div></label>
-      <button className="ev-more-submit" type="submit" disabled={busy}>SALVAR PERFIL <ChevronRight size={17}/></button>
-    </form>
-    <style>{styles}</style>
-  </main>;
+  if (page === "hub")
+    return (
+      <main className="ev-more">
+        <section className="ev-more-welcome">
+          <span>MAIS</span>
+          <h1>Evolut</h1>
+          <p>Acesse outras áreas do aplicativo.</p>
+        </section>
+        <section className="ev-more-menu" aria-label="Mais áreas do Evolut">
+          <MenuItem
+            icon={<Target size={19} />}
+            title="Metas"
+            description="Peso, água, calorias, proteína e treinos"
+            onClick={() => openAction("goals")}
+          />
+          <MenuItem
+            icon={<Settings size={19} />}
+            title="Configurações"
+            description="Preferências do aplicativo"
+            onClick={() => openAction("settings")}
+          />
+          <MenuItem
+            icon={<Trophy size={19} />}
+            title="Recordes"
+            description="Melhores resultados nos treinos"
+            disabled
+            onClick={() => openAction("records")}
+          />
+          <MenuItem
+            icon={<History size={19} />}
+            title="Histórico"
+            description="Seus registros e atividades"
+            disabled
+            onClick={() => openAction("history")}
+          />
+          <MenuItem
+            icon={<Ruler size={19} />}
+            title="Dados corporais"
+            description="Peso, medidas e evolução"
+            disabled
+            onClick={() => openAction("body")}
+          />
+        </section>
+        <section className="ev-more-account">
+          <span className="ev-more-avatar">{profile.name.slice(0, 1).toUpperCase()}</span>
+          <div>
+            <small>PERFIL</small>
+            <strong>{profile.name}</strong>
+            <span>
+              {profile.heightCm ? `${fmt(profile.heightCm)} cm` : "Altura não informada"} ·{" "}
+              {profile.weightKg ? `${fmt(profile.weightKg)} kg` : "Peso não informado"}
+            </span>
+          </div>
+        </section>
+        <style>{styles}</style>
+      </main>
+    );
+
+  if (page === "settings") {
+    return (
+      <div className="ev-more">
+        <button type="button" className="ev-more-back" onClick={() => setPage("hub")}>
+          ‹ Voltar
+        </button>
+        <section className="ev-more-welcome">
+          <h1>Configurações</h1>
+        </section>
+        <section className="ev-more-card">
+          <label className="ev-field">
+            <span>Aparência</span>
+            <select value={theme ?? "system"} onChange={(event) => setTheme(event.target.value)}>
+              <option value="system">Usar tema do aparelho</option>
+              <option value="light">Claro</option>
+              <option value="dark">Escuro</option>
+            </select>
+          </label>
+          <button type="button" className="ev-button ev-button-secondary" onClick={onPreferences}>
+            Perfil de alimentação e rotina
+          </button>
+          <button
+            type="button"
+            className="ev-button ev-button-secondary"
+            onClick={() => void signOut()}
+            disabled={signingOut}
+          >
+            Sair da conta
+          </button>
+          {feedback && <p role="status">{feedback}</p>}
+        </section>
+        <style>{styles}</style>
+      </div>
+    );
+  }
+
+  return (
+    <main className="ev-more">
+      <button className="ev-more-back" onClick={() => setPage("hub")}>
+        ‹ Voltar
+      </button>
+      <section className="ev-more-welcome">
+        <span>OBJETIVOS</span>
+        <h1>Suas metas</h1>
+        <p>Configure os objetivos que o Evolut usará para acompanhar sua evolução.</p>
+      </section>
+      <form
+        className="ev-more-card"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onGoals(goals);
+          setFeedback("Metas atualizadas.");
+        }}
+      >
+        {initialGoalFields.map(({ key, label, unit, min, max, step }) => (
+          <label className="ev-more-field" key={key}>
+            <span>{label}</span>
+            <div>
+              <input
+                type="number"
+                min={min}
+                max={max}
+                step={step}
+                inputMode="decimal"
+                value={goals[key]}
+                onChange={(event) =>
+                  setGoals((current) => ({ ...current, [key]: Number(event.target.value) || 0 }))
+                }
+              />
+              <i>{unit}</i>
+            </div>
+          </label>
+        ))}
+        <button className="ev-more-submit" type="submit" disabled={busy}>
+          SALVAR ALTERAÇÕES <Target size={17} />
+        </button>
+        <p className="ev-more-feedback" aria-live="polite">
+          {feedback}
+        </p>
+      </form>
+      <section className="ev-more-info">
+        <Target size={21} />
+        <div>
+          <small>COMO FUNCIONA</small>
+          <h2>Essas metas alimentam o Evolut</h2>
+          <p>Elas são usadas nos indicadores do seu dia a dia e na evolução do seu progresso.</p>
+        </div>
+      </section>
+      <form
+        className="ev-more-card ev-more-profile"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onProfile({
+            name: name.trim(),
+            weightKg: Number(weight) || 0,
+            initialWeightKg: Number(initialWeight) || 0,
+            heightCm: Number(height) || 0,
+          });
+          setFeedback("Perfil atualizado.");
+        }}
+      >
+        <div>
+          <small>PERFIL</small>
+          <h2>Seus dados pessoais</h2>
+        </div>
+        <label className="ev-more-field">
+          <span>Nome</span>
+          <div>
+            <input value={name} onChange={(event) => setName(event.target.value)} />
+          </div>
+        </label>
+        <label className="ev-more-field">
+          <span>Peso atual</span>
+          <div>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              value={weight}
+              onChange={(event) => setWeight(event.target.value)}
+            />
+            <i>kg</i>
+          </div>
+        </label>
+        <label className="ev-more-field">
+          <span>Peso inicial</span>
+          <div>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              value={initialWeight}
+              onChange={(event) => setInitialWeight(event.target.value)}
+            />
+            <i>kg</i>
+          </div>
+        </label>
+        <label className="ev-more-field">
+          <span>Altura</span>
+          <div>
+            <input
+              type="number"
+              min="0"
+              value={height}
+              onChange={(event) => setHeight(event.target.value)}
+            />
+            <i>cm</i>
+          </div>
+        </label>
+        <button className="ev-more-submit" type="submit" disabled={busy}>
+          SALVAR PERFIL <ChevronRight size={17} />
+        </button>
+      </form>
+      <style>{styles}</style>
+    </main>
+  );
 }
 
-function MenuItem({ icon, title, description, disabled, onClick }: { icon: React.ReactNode; title: string; description: string; disabled?: boolean; onClick: () => void }) {
-  return <button className="ev-more-item" type="button" disabled={disabled} onClick={onClick} aria-disabled={disabled}>
-    <span className="ev-more-icon">{icon}</span><span className="ev-more-copy"><strong>{title}</strong><small>{description}</small></span><ChevronRight className="ev-more-arrow" size={18}/>
-    {disabled && <small className="ev-more-unavailable">Indisponível</small>}
-  </button>;
+function MenuItem({
+  icon,
+  title,
+  description,
+  disabled,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      className="ev-more-item"
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-disabled={disabled}
+    >
+      <span className="ev-more-icon">{icon}</span>
+      <span className="ev-more-copy">
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+      <ChevronRight className="ev-more-arrow" size={18} />
+      {disabled && <small className="ev-more-unavailable">Indisponível</small>}
+    </button>
+  );
 }
 
 const styles = `

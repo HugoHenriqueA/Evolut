@@ -1,0 +1,485 @@
+.ev-app {
+  --ev-canvas: #0a0d0b;
+  --ev-surface: #121713;
+  --ev-raised: #181e19;
+  --ev-field: #0f1b15;
+  --ev-line: #252d26;
+  --ev-ink: #f4f6f2;
+  --ev-muted: #a9beb0;
+  --ev-accent: #b8f23d;
+  --ev-action: #b8f23d;
+  --ev-on-action: #182714;
+  --ev-highlight: #26392a;
+  color-scheme: dark;
+}
+
+.light .ev-app {
+  --ev-canvas: #f3f7f3;
+  --ev-surface: #fff;
+  --ev-raised: #eaf2eb;
+  --ev-field: #f6f9f6;
+  --ev-line: #cedbcf;
+  --ev-ink: #162a20;
+  --ev-muted: #4c6254;
+  --ev-accent: #326123;
+  --ev-action: #286342;
+  --ev-on-action: #fff;
+  --ev-highlight: #e0efda;
+  color-scheme: light;
+}
+
+.ev-app.ev-app {
+  background: var(--ev-canvas);
+  color: var(--ev-ink);
+}
+.ev-app :is(.ev-sidebar, .ev-topbar, .ev-bottom-nav) {
+  background: var(--ev-surface);
+  border-color: var(--ev-line);
+}
+.ev-app
+  :is(
+    .ev-card,
+    .ev-session-modal,
+    .ev-utility-panel,
+    .ev-more-menu,
+    .ev-more-card,
+    .ev-more-info,
+    .ev-more-account,
+    .niq-card,
+    .ev-home-nutrition article,
+    .ev-home-hydration,
+    .ev-home-weight,
+    .ev-home-workout,
+    .ev-home-evolution,
+    .ev-home-consistency,
+    .ev-intake-entry
+  ) {
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+  border-color: var(--ev-line);
+}
+.ev-app .ev-intake-entry {
+  border: 1px solid var(--ev-line);
+  border-radius: 18px;
+  padding: clamp(17px, 3vw, 30px);
+}
+.ev-app .ev-home-welcome {
+  padding: 0;
+  margin-bottom: 10px;
+}
+.ev-app .ev-home-welcome h1 {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+.ev-app .ev-topbar {
+  height: 72px;
+  padding-inline: 20px;
+  background: var(--ev-canvas);
+  justify-content: flex-end;
+}
+.ev-app .ev-brand .ev-mark {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ev-action);
+}
+.ev-app .ev-brand .ev-mark::after {
+  content: none;
+}
+.ev-app .ev-bell {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+  border: 1px solid var(--ev-line);
+}
+.ev-app .ev-bell:hover {
+  color: var(--ev-accent);
+  border-color: var(--ev-accent);
+}
+.ev-app .ev-notifications {
+  position: relative;
+}
+.ev-app .ev-utility-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 9;
+  width: min(300px, calc(100vw - 40px));
+  padding: 16px;
+  border: 1px solid var(--ev-line);
+  border-radius: 14px;
+  box-shadow: 0 14px 40px #0003;
+}
+.ev-app .ev-utility-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ev-app .ev-utility-panel h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.ev-app .ev-utility-panel p {
+  margin-top: 14px;
+  color: var(--ev-muted);
+}
+@media (max-width: 760px) {
+  .ev-app .ev-topbar {
+    justify-content: space-between;
+  }
+  .ev-app .ev-topbar .ev-mobile-brand {
+    font-size: 18px;
+    letter-spacing: 1.5px;
+    gap: 10px;
+  }
+}
+.ev-app
+  :is(
+    .ev-subtle,
+    .ev-date,
+    .ev-card p,
+    .ev-card-title,
+    .ev-between,
+    .ev-workouts-welcome p,
+    .ev-heading p,
+    .ev-more-welcome p,
+    .ev-more-copy small,
+    .ev-home-welcome p,
+    .ev-home-welcome small,
+    .ev-intake-entry p,
+    .ev-nav,
+    .ev-bottom-nav button,
+    .ev-utility-item p,
+    .ev-utility-footnote,
+    .ev-home-goal,
+    .ev-home-label,
+    .ev-home-workout-meta,
+    .ev-home-hydration label,
+    .ev-home-hydration-title small,
+    .ev-home-hydration footer small,
+    .ev-home-nutrition small,
+    .ev-home-nutrition strong i,
+    .ev-home-weight-history p,
+    .ev-home-consistency p,
+    .ev-home-consistency > strong small,
+    .ev-field > span,
+    .ev-meal-row small,
+    .ev-food-result small,
+    .ev-more-field > span,
+    .ev-more-info p,
+    .ev-more-field i,
+    .ev-more-account div > span
+  ) {
+  color: var(--ev-muted);
+}
+.ev-app
+  :is(
+    .ev-eyebrow,
+    .ev-home-welcome > span,
+    .ev-home-section-head > div > span,
+    .ev-home-evolution header > div > span,
+    .ev-home-consistency header > div > span,
+    .ev-more-welcome > span,
+    .ev-more-info small,
+    .ev-more-account small,
+    .ev-more-profile > div small,
+    .ev-status,
+    .ev-count-pill,
+    .ev-session-time,
+    .ev-home-goal-percent,
+    .ev-home-hydration header > b
+  ) {
+  color: var(--ev-accent);
+}
+.ev-app
+  :is(
+    .ev-iconbox,
+    .ev-icon-button,
+    .ev-more-icon,
+    .ev-home-dumbbell,
+    .ev-home-hydration-title > span,
+    .ev-home-nutrition article > span,
+    .ev-home-water-shortcuts button,
+    .ev-avatar,
+    .ev-more-avatar
+  ) {
+  background: var(--ev-highlight);
+  color: var(--ev-accent);
+  border-color: var(--ev-line);
+}
+.ev-app :is(input, select, textarea, .ev-search, .ev-more-field > div) {
+  background: var(--ev-field);
+  color: var(--ev-ink);
+  border-color: var(--ev-line);
+}
+.ev-app :is(.ev-search input, .ev-more-field input) {
+  background: transparent;
+}
+.ev-app select option {
+  background: var(--ev-field);
+  color: var(--ev-ink);
+}
+.ev-app
+  :is(.ev-button, .ev-home-custom button, .ev-home-workout > button, .ev-more-submit, .niq-save) {
+  background: var(--ev-action);
+  color: var(--ev-on-action);
+  border-color: transparent;
+  min-height: 44px;
+}
+.ev-app
+  :is(
+    .ev-button,
+    .ev-home-custom button,
+    .ev-home-workout > button,
+    .ev-more-submit,
+    .niq-save
+  ):hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+.ev-app
+  :is(
+    .ev-button-secondary,
+    .ev-nav.active,
+    .ev-bottom-nav button.active,
+    .ev-food-result.selected,
+    .ev-food-result:hover,
+    .ev-set-row.done,
+    .ev-rest-banner,
+    .ev-more-item:not(:disabled):hover
+  ) {
+  background: var(--ev-highlight);
+  color: var(--ev-accent);
+}
+.ev-app
+  :is(
+    .ev-brand,
+    .ev-side-user b,
+    .ev-home-goal b,
+    .ev-more-info h2,
+    .ev-more-profile h2,
+    .ev-more-item,
+    .ev-food-result,
+    .ev-empty b,
+    .ev-chart-number
+  ) {
+  color: var(--ev-ink);
+}
+.ev-app
+  :is(
+    .ev-link,
+    .ev-text-button,
+    .ev-location-button,
+    .ev-home-weight > button,
+    .ev-home-section-head > button,
+    .ev-home-evolution header > button,
+    .ev-home-consistency header > button,
+    .ev-more-back,
+    .ev-home-hydration footer button
+  ) {
+  color: var(--ev-accent);
+}
+.ev-app
+  :is(
+    .ev-session-header,
+    .ev-session-footer,
+    .ev-set-row,
+    .ev-list-row,
+    .ev-meal-row,
+    .ev-more-item,
+    .ev-food-result
+  ) {
+  border-color: var(--ev-line);
+}
+.ev-app :is(.ev-meter, .ev-home-progress, .ev-utility-meter) {
+  background: var(--ev-raised);
+}
+.ev-app :is(.ev-meter .lime, .ev-home-progress > span, .ev-utility-meter > span, .ev-utility-dot) {
+  background: var(--ev-action);
+}
+.ev-app .ev-utility-dot {
+  box-shadow: 0 0 0 2px var(--ev-surface);
+}
+.ev-app .ev-intake-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.ev-app .ev-intake-entry p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.ev-app .ev-location-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  font-weight: 650;
+}
+.ev-app .ev-city-picker form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.ev-app .ev-city-picker input {
+  border: 1px solid var(--ev-line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 44px;
+  width: min(225px, 100%);
+}
+.ev-app .ev-city-picker {
+  max-width: 420px;
+  margin-bottom: 8px;
+}
+.ev-app.ev-first-visit {
+  min-height: 100dvh;
+  padding: clamp(18px, 5vw, 54px) 16px;
+}
+.ev-app.ev-first-visit > * {
+  max-width: 620px;
+  margin-inline: auto;
+}
+.ev-first-visit-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  font:
+    800 18px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 1.5px;
+}
+.ev-first-visit-brand span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ev-action);
+}
+.ev-app .ev-meal-ideas {
+  margin-bottom: 16px;
+}
+.ev-app .ev-meal-ideas summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.ev-app .ev-meal-ideas ul {
+  padding-left: 20px;
+  margin-top: 10px;
+  list-style: disc;
+  color: var(--ev-muted);
+}
+.ev-app .ev-meal-ideas li + li {
+  margin-top: 6px;
+}
+.ev-app .niq-select {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.ev-app .niq-select select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--ev-line);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.ev-app .niq-select > span,
+.ev-app .niq-other > span {
+  font-size: 13px;
+}
+.ev-app .niq-choice {
+  min-height: 44px;
+  font-size: 13px;
+}
+.ev-app .niq-choices > .niq-other {
+  flex-basis: 100%;
+}
+.ev-app .niq-choice:focus-within {
+  outline: 2px solid var(--ev-accent);
+  outline-offset: 2px;
+}
+.ev-app .niq-heading h2:focus {
+  outline: none;
+}
+.ev-app .niq-error {
+  margin-block: 12px;
+  color: var(--ev-ink);
+  font-weight: 650;
+}
+.ev-app .ev-diary-date {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ev-app .ev-diary-date input {
+  min-height: 44px;
+}
+.ev-app .ev-diary-shortcuts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ev-app .ev-utility-button {
+  width: 40px;
+  height: 40px;
+}
+.ev-app :is(button, a, input, select, summary, textarea):focus-visible {
+  outline: 2px solid var(--ev-accent);
+  outline-offset: 3px;
+}
+.ev-app .ev-workout-group {
+  margin-top: 18px;
+}
+.ev-app .ev-workout-group > h3 {
+  margin-bottom: 10px;
+}
+.ev-app .niq-card {
+  --niq-accent: var(--ev-accent);
+  --niq-text: var(--ev-ink);
+  --niq-muted: var(--ev-muted);
+  --niq-border: var(--ev-line);
+}
+.ev-app :is(.niq-notice, .niq-icon, .niq-choice, .niq-other input, .niq-skip) {
+  background: var(--ev-raised);
+  color: var(--ev-ink);
+  border-color: var(--ev-line);
+}
+.ev-app .niq-choice:has(input:checked) {
+  background: var(--ev-highlight);
+  border-color: var(--ev-accent);
+}
+.ev-app .ev-diary-note {
+  margin-block: 12px;
+  padding: 12px;
+  background: var(--ev-highlight);
+  border-radius: 10px;
+}
+
+@media (max-width: 550px) {
+  .ev-app .ev-intake-entry {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .ev-app .ev-date {
+    display: none;
+  }
+  .ev-app .ev-bottom-nav button {
+    min-height: 43px;
+    font-size: 10px;
+  }
+}
