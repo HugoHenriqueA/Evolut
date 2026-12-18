@@ -119,17 +119,19 @@ export default function EvolutEntry() {
     );
   }
 
-  return <FirstVisit key={user._id} />;
+  return <FirstVisit key={user._id} welcomeName={user.emailVerified ? user.name : undefined} />;
 }
 
-function FirstVisit() {
+function FirstVisit({ welcomeName }: { welcomeName?: string }) {
   const intake = useQuery(api.evolut.getIntake);
   const saveIntake = useMutation(api.evolut.saveIntake);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [welcomed, setWelcomed] = useState(false);
 
   if (intake === undefined) return <LoadingScreen label="Carregando sua conta…" />;
   if (intake?.setup?.status) return <EvolutApp />;
+  if (welcomeName && !welcomed) return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
 
   async function save(answers: NutritionIntakeResponses, weights?: { weightKg?: number; goalWeightKg?: number }) {
     if (busy) return;

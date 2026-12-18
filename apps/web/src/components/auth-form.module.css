@@ -130,6 +130,7 @@
   cursor: pointer;
 }
 .primary:disabled { opacity: .65; cursor: wait; }
+a.primary { display: grid; place-items: center; margin-top: 18px; padding: 10px 14px; text-align: center; }
 .error { margin: 0; color: var(--auth-error); font-size: 13px; line-height: 1.45; }
 .switch { margin: 20px 0 0; text-align: center; color: var(--auth-muted); font-size: 14px; }
 .switch button { padding: 3px; border: 0; background: none; color: var(--auth-accent); font: inherit; font-weight: 700; cursor: pointer; }

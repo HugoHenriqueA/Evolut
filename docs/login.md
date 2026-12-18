@@ -21,3 +21,11 @@ Use um domínio HTTPS estável para cadastrar os retornos. Para produção, conf
 ## Recuperação de senha
 
 O cadastro exige oito caracteres, uma letra e um número. Maiúsculas e símbolos são opcionais. Para habilitar links de recuperação, configure no Convex `RESEND_API_KEY` e `AUTH_EMAIL_FROM`, usando um remetente autorizado no Resend com o nome de exibição Evolut Fit. Mantenha a chave em segredo. Sem essas variáveis, a tela informa que a recuperação está indisponível.
+
+## Confirmação de e-mail
+
+O cadastro aceita qualquer provedor de e-mail. Com a confirmação ativa, a conta recebe um link válido por uma hora e só ganha acesso aos dados depois que a pessoa confirma o endereço e entra com sua senha. Contas antigas ainda sem confirmação podem solicitar um novo link ao entrar.
+
+Para habilitar no Convex, confirme primeiro que `CLIENT_URL` aponta para `https://evolutvida.fit` e que o remetente usado na recuperação está funcionando. A confirmação reutiliza `RESEND_API_KEY` e `AUTH_EMAIL_FROM`, ou `BREVO_API_KEY` e `BREVO_SENDER_EMAIL`. Ative `AUTH_REQUIRE_VERIFIED_EMAIL=true` depois de publicar a tela de confirmação e validar o envio.
+
+O link abre a tela de confirmação em `evolutvida.fit` e pede um clique antes de validar o endereço. O reenvio usa o limite persistente do Better Auth. Use o [checklist de lançamento](./checklist-lancamento.md) para acompanhar os testes restantes.

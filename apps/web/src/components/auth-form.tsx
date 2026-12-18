@@ -16,6 +16,7 @@ type Props = {
 };
 
 function authError(message?: string, code?: string) {
+  if (code === "VERIFICATION_UNAVAILABLE") return "O envio de confirmação está indisponível. Tente novamente mais tarde.";
   const detail = `${code ?? ""} ${message ?? ""}`.toLowerCase();
   if (detail.includes("origin")) return "Este endereço ainda não está autorizado a entrar. Avise o suporte do Evolut Fit.";
   if (detail.includes("already") || detail.includes("exists")) return "Já existe uma conta com este e-mail. Tente entrar.";
@@ -35,6 +36,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recovering, setRecovering] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState("");
   const isSignUp = mode === "sign-up";
 
@@ -69,10 +71,19 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
       }
       if (result.error) {
         if (isSignUp) onSignupState?.("idle");
+        if (result.error.code === "EMAIL_NOT_VERIFIED") {
+          openConfirmation(false);
+          return;
+        }
         setError(authError(result.error.message, result.error.code));
         return;
       }
       if (created) {
+        if (!result.data?.token) {
+          onSignupState?.("idle");
+          openConfirmation(true);
+          return;
+        }
         onSignupState?.("welcome");
         return;
       }
@@ -93,6 +104,57 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
     setVisible(false);
     onSwitch();
   }
+
+  function openConfirmation(afterSignup: boolean) {
+    setPassword("");
+    setVisible(false);
+    setConfirming(true);
+    setNotice(afterSignup ? "Se o endereço puder ser confirmado, você receberá um link. Confira também a pasta de spam." : "Confirme seu endereço pelo link recebido. Se precisar, solicite outro abaixo.");
+  }
+
+  function closeConfirmation() {
+    setConfirming(false);
+    setNotice("");
+    setError("");
+    if (isSignUp) onSwitch();
+  }
+
+  async function resendConfirmation() {
+    if (busy || !available?.verificationEmail) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await authClient.sendVerificationEmail({ email: email.trim().toLowerCase() });
+      if (result.error?.status === 429) {
+        setError("Aguarde um minuto antes de solicitar outro link.");
+      } else if (result.error && result.error.code !== "EMAIL_ALREADY_VERIFIED") {
+        setError("Não foi possível solicitar o link. Tente novamente em instantes.");
+      } else {
+        setNotice("Se o endereço ainda precisar de confirmação, você receberá um link. Confira também a pasta de spam.");
+      }
+    } catch {
+      setError("Não foi possível conectar. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (confirming) return (
+    <div className={styles.formWrap}>
+      <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
+      <h1>Confirme seu e-mail</h1>
+      <p className={styles.intro}><strong>{email.trim()}</strong></p>
+      {notice && <p className={styles.intro} role="status">{notice}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <button className={styles.primary} disabled={busy || !available?.verificationEmail} type="button" onClick={() => void resendConfirmation()}>
+        {busy ? "Aguarde…" : "Reenviar link de confirmação"}
+      </button>
+      {available && !available.verificationEmail && <p className={styles.note}>O reenvio está indisponível no momento.</p>}
+      <p className={styles.switch}><button type="button" disabled={busy} onClick={closeConfirmation}>Voltar ao login</button></p>
+      {isSignUp && <p className={styles.switch}><button type="button" disabled={busy} onClick={() => { setConfirming(false); setNotice(""); setError(""); }}>Corrigir endereço</button></p>}
+    </div>
+  );
 
   function openRecovery() {
     setError("");
@@ -190,7 +252,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
           {isSignUp ? "Entrar" : "Criar conta"}
         </button>
       </p>
-      <p className={styles.note}>Use uma senha criada para o Evolut Fit. Seu Gmail pode ser usado como e-mail.</p>
+      <p className={styles.note}>Use um e-mail ao qual você tenha acesso e uma senha criada para o Evolut Fit.</p>
     </div>
   );
 }

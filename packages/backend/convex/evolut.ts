@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { authComponent } from "./auth";
+import { getAppUser } from "./auth";
 import {
   foodValidator,
   goalsValidator,
@@ -67,7 +67,7 @@ const foodCatalogValidator = v.object({
 });
 
 async function requireUser(ctx: QueryCtx | MutationCtx) {
-  const user = await authComponent.safeGetAuthUser(ctx);
+  const user = await getAppUser(ctx);
   if (!user) throw new ConvexError("UNAUTHENTICATED");
   return { id: String(user._id), name: user.name || "Usuário" };
 }

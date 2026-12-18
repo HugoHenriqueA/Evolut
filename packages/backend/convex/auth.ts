@@ -1,5 +1,6 @@
 import { createClient, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
+import { v } from "convex/values";
 import { components } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
@@ -9,22 +10,22 @@ import authConfig from "./auth.config";
 
 const siteUrl = process.env.SITE_URL!;
 const clientUrl = process.env.CLIENT_URL;
+const requireVerifiedEmail = process.env.AUTH_REQUIRE_VERIFIED_EMAIL === "true";
+const verificationExpirySeconds = 60 * 60;
 const trustedOrigins = [
   ...(process.env.NODE_ENV === "production" ? [] : ["http://localhost:3001"]),
   ...(clientUrl ? [new URL(clientUrl).origin] : []),
   ...(process.env.DEV_CLIENT_ORIGINS?.split(",").map((url) => new URL(url.trim()).origin) ?? []),
 ];
 
-function passwordResetConfigured() {
+function authEmailConfigured() {
   return Boolean(
     (process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM) ||
     (process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL),
   );
 }
 
-async function sendPasswordResetEmail(email: string, url: string) {
-  const subject = "Recupere sua senha do Evolut Fit";
-  const content = `Para criar uma nova senha do Evolut Fit, abra este link de uso único: ${url}\nSe você não pediu esta alteração, ignore esta mensagem.`;
+async function sendAuthEmail(email: string, subject: string, content: string) {
   const useResend = Boolean(process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM);
   const response = useResend
     ? await fetch("https://api.resend.com/emails", {
@@ -46,7 +47,31 @@ async function sendPasswordResetEmail(email: string, url: string) {
           to: [{ email }], subject, textContent: content,
         }),
       });
-  if (!response.ok) throw new Error("Não foi possível enviar o e-mail de recuperação.");
+  if (!response.ok) throw new Error("O provedor recusou o envio do e-mail de autenticação.");
+}
+
+function sendPasswordResetEmail(email: string, url: string) {
+  return sendAuthEmail(email, "Recupere sua senha do Evolut Fit", [
+    "Para criar uma nova senha do Evolut Fit, abra este link de uso único.",
+    url,
+    "Se você não pediu esta alteração, ignore esta mensagem.",
+  ].join("\n\n"));
+}
+
+async function sendVerificationEmail(email: string, token: string) {
+  if (!clientUrl) return;
+  const link = new URL("/confirmar-email", clientUrl);
+  link.searchParams.set("token", token);
+  try {
+    await sendAuthEmail(email, "Confirme seu e-mail no Evolut Fit", [
+      "Abra o link abaixo e confirme o endereço usado para criar sua conta no Evolut Fit.",
+      link.href,
+      "O link expira em 1 hora. Se você não solicitou a confirmação, ignore este e-mail.",
+    ].join("\n\n"));
+  } catch {
+    // Keep resend responses generic and leave the address unverified if delivery fails.
+    console.warn("Falha no envio do e-mail de confirmação.");
+  }
 }
 
 function validNewPassword(password: unknown) {
@@ -56,14 +81,34 @@ function validNewPassword(password: unknown) {
 
 export const authComponent = createClient<DataModel>(components.betterAuth);
 
+export async function getAppUser(ctx: GenericCtx<DataModel>) {
+  const user = await authComponent.safeGetAuthUser(ctx);
+  return requireVerifiedEmail && !user?.emailVerified ? null : user;
+}
+
 function createAuth(ctx: GenericCtx<DataModel>) {
+  const emailAvailable = authEmailConfigured();
+  const verificationAvailable = requireVerifiedEmail && emailAvailable && Boolean(clientUrl);
   return betterAuth({
     baseURL: siteUrl,
     trustedOrigins,
     database: authComponent.adapter(ctx),
+    ...(requireVerifiedEmail ? {
+      rateLimit: {
+        enabled: true,
+        storage: "database",
+        customRules: { "/send-verification-email": { window: 60, max: 3 } },
+      },
+    } : {}),
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== "/sign-up/email" && ctx.path !== "/reset-password") return;
+        if (ctx.path === "/sign-up/email" && requireVerifiedEmail && !verificationAvailable) {
+          throw new APIError("SERVICE_UNAVAILABLE", {
+            code: "VERIFICATION_UNAVAILABLE",
+            message: "O envio de confirmação está indisponível. Tente novamente mais tarde.",
+          });
+        }
         const password = ctx.path === "/sign-up/email" ? ctx.body?.password : ctx.body?.newPassword;
         if (!validNewPassword(password)) {
           throw new APIError("BAD_REQUEST", {
@@ -73,13 +118,23 @@ function createAuth(ctx: GenericCtx<DataModel>) {
         }
       }),
     },
+    ...(verificationAvailable ? {
+      emailVerification: {
+        autoSignInAfterVerification: false,
+        expiresIn: verificationExpirySeconds,
+        sendOnSignIn: false,
+        sendOnSignUp: true,
+        sendVerificationEmail: ({ user, token }: { user: { email: string }; token: string }) =>
+          sendVerificationEmail(user.email, token),
+      },
+    } : {}),
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
-      requireEmailVerification: false,
+      requireEmailVerification: requireVerifiedEmail,
       revokeSessionsOnPasswordReset: true,
-      ...(passwordResetConfigured() ? {
+      ...(emailAvailable ? {
         sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
           await sendPasswordResetEmail(user.email, url);
         },
@@ -99,9 +154,11 @@ export { createAuth };
 // Expose availability only. Provider credentials stay on the server.
 export const getLoginProviders = query({
   args: {},
+  returns: v.object({ passwordReset: v.boolean(), verificationEmail: v.boolean() }),
   handler: async () => {
     return {
-      passwordReset: passwordResetConfigured(),
+      passwordReset: authEmailConfigured(),
+      verificationEmail: requireVerifiedEmail && authEmailConfigured() && Boolean(clientUrl),
     };
   },
 });
@@ -109,6 +166,6 @@ export const getLoginProviders = query({
 export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
-    return await authComponent.safeGetAuthUser(ctx);
+    return await getAppUser(ctx);
   },
 });
