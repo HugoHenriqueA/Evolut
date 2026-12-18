@@ -1,0 +1,109 @@
+:global(.evolut-auth-screen) {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 28px 18px;
+  background: radial-gradient(ellipse at 50% 0%, #25311b 0%, #101510 45%, #0a0e0b 100%);
+  color: #f2f5ee;
+  font-family: Arial, sans-serif;
+}
+
+:global(.evolut-auth-brand) { display: flex; align-items: center; gap: 10px; }
+:global(.evolut-auth-brand .brand-mark) {
+  width: 27px;
+  height: 27px;
+  display: block;
+  border-radius: 8px;
+  background: #b8f23d;
+  transform: rotate(-12deg);
+}
+:global(.evolut-auth-brand .brand-name) { font-size: 22px; font-weight: 800; letter-spacing: .13em; }
+:global(.evolut-auth-card) {
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  padding: 30px;
+  background: #151b16;
+  border: 1px solid #303a2e;
+  border-radius: 22px;
+  box-shadow: 0 20px 60px #0005;
+}
+
+.formWrap { display: grid; }
+.eyebrow { color: #b8f23d; font-size: 10px; font-weight: 700; letter-spacing: .16em; }
+.formWrap h1 { margin: 9px 0 6px; font-size: clamp(27px, 6vw, 34px); line-height: 1.12; letter-spacing: -.045em; }
+.intro { margin: 0 0 22px; color: #a5afa3; font-size: 14px; line-height: 1.5; }
+.social { display: grid; gap: 8px; }
+.social button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #354035;
+  border-radius: 10px;
+  background: #1b231b;
+  color: #f2f5ee;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.social button:disabled { cursor: default; color: #a5afa3; }
+.social small { font-size: 10px; font-weight: 400; }
+.divider { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: #899586; font-size: 12px; }
+.divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: #303a2e; }
+.form, .field { display: grid; }
+.form { gap: 15px; }
+.field { gap: 7px; color: #e4eae0; font-size: 13px; font-weight: 600; }
+.field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 11px 13px;
+  color: #f2f5ee;
+  background: #0d120e;
+  border: 1px solid #354035;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 400;
+}
+.field input::placeholder { color: #839080; }
+.field input:focus-visible, .formWrap button:focus-visible { outline: 2px solid #b8f23d; outline-offset: 2px; }
+.password { display: flex; position: relative; }
+.password input { padding-right: 76px; }
+.password button {
+  position: absolute;
+  right: 7px;
+  top: 5px;
+  bottom: 5px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #aab6a7;
+  font-size: 12px;
+  cursor: pointer;
+}
+.primary {
+  min-height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: #b8f23d;
+  color: #16200d;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+}
+.primary:disabled { opacity: .65; cursor: wait; }
+.error { margin: 0; color: #ffb6a8; font-size: 13px; line-height: 1.45; }
+.switch { margin: 20px 0 0; text-align: center; color: #b1b9ae; font-size: 14px; }
+.switch button { padding: 3px; border: 0; background: none; color: #b8f23d; font: inherit; font-weight: 700; cursor: pointer; }
+.note { margin: 17px 0 0; padding-top: 15px; border-top: 1px solid #303a2e; color: #899586; text-align: center; font-size: 12px; line-height: 1.5; }
+
+@media (max-width: 480px) {
+  :global(.evolut-auth-card) { padding: 24px 20px; }
+}
