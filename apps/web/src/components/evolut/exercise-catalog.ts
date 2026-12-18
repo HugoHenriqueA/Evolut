@@ -1,0 +1,67 @@
+import type { Exercise } from "./data";
+
+type Entry = [string, string, string, string, string];
+
+const strength: Entry[] = [
+  ["flexao-peito", "Flexão de peito", "Peito", "Peso corporal", "Com as mãos apoiadas, flexione os cotovelos e empurre o chão. Apoie os joelhos se necessário."],
+  ["flexao-parede", "Flexão na parede", "Peito", "Peso corporal", "Apoie as mãos na parede e aproxime o peito antes de empurrar."],
+  ["flexao-joelhos", "Flexão com joelhos apoiados", "Peito", "Peso corporal", "Apoie os joelhos no chão e flexione os braços com controle."],
+  ["flexao-inclinada", "Flexão inclinada", "Peito", "Peso corporal", "Apoie as mãos em uma superfície firme e empurre com controle."],
+  ["triceps-frances", "Tríceps francês", "Tríceps", "Halteres", "Com o braço elevado, flexione e estenda o cotovelo em amplitude confortável."],
+  ["triceps-corda", "Tríceps com corda", "Tríceps", "Polia", "Estenda os cotovelos puxando a corda para baixo e retorne devagar."],
+  ["triceps-testa", "Tríceps testa", "Tríceps", "Halteres", "Deitado, flexione os cotovelos e estenda os braços com controle."],
+  ["triceps-parede", "Flexão fechada na parede", "Tríceps", "Peso corporal", "Apoie as mãos próximas na parede e flexione os cotovelos."],
+  ["triceps-inclinada", "Flexão fechada inclinada", "Tríceps", "Peso corporal", "Em apoio firme, mantenha os cotovelos próximos ao corpo ao flexionar."],
+  ["triceps-joelhos", "Flexão fechada com joelhos", "Tríceps", "Peso corporal", "Com os joelhos apoiados, flexione os braços mantendo os cotovelos próximos."],
+  ["triceps-extensao-manual", "Extensão de cotovelo manual", "Tríceps", "Peso corporal", "Estenda o cotovelo enquanto a outra mão oferece resistência leve."],
+  ["remada-halter", "Remada com halter", "Costas", "Halteres", "Com apoio firme, puxe o halter em direção ao quadril e retorne."],
+  ["pulldown", "Pulldown com braços estendidos", "Costas", "Polia", "Puxe o cabo até perto das coxas mantendo os braços quase estendidos."],
+  ["remada-isometrica", "Remada isométrica com toalha", "Costas", "Peso corporal", "Sentado, passe uma toalha pelos pés e puxe suavemente contra a resistência dos pés."],
+  ["remada-auto", "Remada com resistência manual", "Costas", "Peso corporal", "Segure um punho com a outra mão e faça o movimento de remada contra resistência leve."],
+  ["remada-toalha", "Remada com toalha sentada", "Costas", "Peso corporal", "Sentado, envolva os pés com uma toalha e puxe os cotovelos para trás com controle."],
+  ["remada-manual", "Remada unilateral manual", "Costas", "Peso corporal", "Use a mão livre para oferecer resistência suave ao puxar o outro cotovelo para trás."],
+  ["rosca-alternada", "Rosca alternada", "Bíceps", "Halteres", "Alterne a flexão dos cotovelos mantendo os braços próximos ao tronco."],
+  ["rosca-concentrada", "Rosca concentrada", "Bíceps", "Halteres", "Sentado, apoie o braço na coxa e flexione o cotovelo devagar."],
+  ["rosca-manual", "Rosca com resistência manual", "Bíceps", "Peso corporal", "Flexione um cotovelo enquanto a outra mão oferece resistência leve."],
+  ["rosca-manual-lenta", "Rosca manual lenta", "Bíceps", "Peso corporal", "Resista com a outra mão durante a subida e a descida do antebraço."],
+  ["rosca-toalha", "Rosca com toalha", "Bíceps", "Peso corporal", "Pise em uma toalha e flexione o cotovelo puxando a ponta com resistência confortável."],
+  ["rosca-isometrica", "Rosca com resistência alternada", "Bíceps", "Peso corporal", "Flexione e estenda o cotovelo lentamente contra a resistência da outra mão."],
+  ["desenvolvimento", "Desenvolvimento com halteres", "Ombros", "Halteres", "Empurre os halteres para cima em amplitude confortável e retorne."],
+  ["elevacao-frontal", "Elevação frontal", "Ombros", "Halteres", "Eleve os braços à frente até uma altura confortável e desça devagar."],
+  ["voador-inverso", "Voador inverso", "Ombros", "Máquina", "Abra os braços para trás de forma controlada na máquina."],
+  ["ombro-parede", "Deslizamento na parede", "Ombros", "Peso corporal", "Deslize as mãos para cima na parede dentro de uma amplitude confortável."],
+  ["ombro-frontal-livre", "Elevação frontal sem carga", "Ombros", "Peso corporal", "Eleve os braços à frente e retorne lentamente."],
+  ["ombro-lateral-livre", "Elevação lateral sem carga", "Ombros", "Peso corporal", "Eleve os braços lateralmente e retorne com controle."],
+  ["ombro-isometrico", "Rotação externa manual", "Ombros", "Peso corporal", "Com o cotovelo junto ao corpo, gire o antebraço contra resistência suave da outra mão."],
+  ["afundo", "Afundo alternado", "Pernas", "Halteres", "Dê um passo confortável, flexione os joelhos e retorne com controle."],
+  ["agachamento-livre", "Agachamento sem carga", "Pernas", "Peso corporal", "Flexione quadris e joelhos e retorne mantendo apoio firme."],
+  ["sentar-levantar", "Sentar e levantar", "Pernas", "Peso corporal", "Sente e levante de uma cadeira firme com controle."],
+  ["afundo-apoiado", "Afundo com apoio", "Pernas", "Peso corporal", "Use um apoio firme e flexione os joelhos em amplitude confortável."],
+  ["agachamento-parede", "Agachamento na parede", "Pernas", "Peso corporal", "Apoie as costas na parede e deslize até uma posição confortável."],
+  ["panturrilha-sentada", "Panturrilha sentada", "Panturrilhas", "Peso corporal", "Sentado, eleve e abaixe os calcanhares com controle."],
+  ["panturrilha-leg", "Panturrilha no leg press", "Panturrilhas", "Máquina", "Com a plataforma segura, movimente os tornozelos em amplitude confortável."],
+  ["panturrilha-unilateral", "Panturrilha unilateral", "Panturrilhas", "Peso corporal", "Com apoio firme, eleve um calcanhar e retorne devagar."],
+  ["panturrilha-pausada", "Panturrilha com pausa", "Panturrilhas", "Peso corporal", "Eleve os calcanhares, faça uma breve pausa e desça com controle."],
+  ["flexora-sentada", "Flexora sentada", "Posteriores", "Máquina", "Ajuste o apoio e flexione os joelhos contra a resistência."],
+  ["flexao-joelho-bola", "Flexão de joelhos na bola", "Posteriores", "Bola", "Com os calcanhares na bola, flexione os joelhos e retorne devagar."],
+  ["ponte-calcanhares", "Ponte com calcanhares", "Posteriores", "Peso corporal", "Deitado, pressione os calcanhares no chão e eleve o quadril."],
+  ["flexao-joelho-livre", "Flexão de joelhos em pé", "Posteriores", "Peso corporal", "Com apoio firme, dobre um joelho levando o calcanhar para trás."],
+  ["dobradica-livre", "Dobradiça de quadril", "Posteriores", "Peso corporal", "Leve o quadril para trás com os joelhos levemente flexionados e retorne."],
+  ["flexao-joelho-deitado", "Flexão de joelho deitado", "Posteriores", "Peso corporal", "Deitado de barriga para baixo, flexione o joelho e retorne com controle."],
+  ["abducao", "Abdução de quadril", "Glúteos", "Peso corporal", "Deitado de lado, eleve a perna de cima e retorne devagar."],
+  ["coice", "Extensão de quadril em quatro apoios", "Glúteos", "Peso corporal", "Em quatro apoios, leve uma perna para trás em amplitude confortável."],
+  ["ponte-unilateral", "Ponte unilateral", "Glúteos", "Peso corporal", "Deitado, eleve o quadril com apoio de um pé e retorne devagar."],
+  ["abducao-em-pe", "Abdução em pé", "Glúteos", "Peso corporal", "Com apoio firme, leve uma perna para o lado e retorne."],
+  ["extensao-em-pe", "Extensão de quadril em pé", "Glúteos", "Peso corporal", "Com apoio firme, leve uma perna para trás sem inclinar o tronco."],
+];
+
+export const additionalExercises: Exercise[] = strength.map(([id, name, muscleGroup, equipment, instructions]) => ({
+  id, name, muscleGroup, equipment, instructions,
+  defaultSets: 2, minRepetitions: 8, maxRepetitions: 12, restSeconds: 75,
+  tip: "Use uma amplitude confortável e interrompa se sentir dor.",
+}));
+
+export const cardioExercises: Exercise[] = [
+  { id: "caminhada", name: "Caminhada", muscleGroup: "Cardio", equipment: "Peso corporal", kind: "cardio", defaultSets: 1, minRepetitions: 10, maxRepetitions: 20, restSeconds: 0, instructions: "Caminhe em ritmo confortável, ajustando a duração.", tip: "Escolha um percurso seguro." },
+  { id: "bicicleta", name: "Bicicleta ergométrica", muscleGroup: "Cardio", equipment: "Máquina", kind: "cardio", defaultSets: 1, minRepetitions: 10, maxRepetitions: 20, restSeconds: 0, instructions: "Pedale em ritmo confortável e ajuste a resistência.", tip: "Ajuste o banco antes de começar." },
+];

@@ -32,6 +32,55 @@
   background: var(--ev-canvas);
   color: var(--ev-ink);
 }
+
+.ev-app .ev-home-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: stretch;
+}
+.ev-app .ev-water-input {
+  position: relative;
+  min-width: 0;
+}
+.ev-app .ev-water-input input {
+  box-sizing: border-box;
+  width: 100%;
+  padding-right: 32px;
+}
+.ev-app .ev-water-input > span {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.ev-app .ev-home-custom button {
+  position: static;
+  margin: 0;
+}
+.ev-workout-options {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  margin: 14px 0;
+}
+.ev-cardio-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  color: var(--ev-ink);
+}
+.ev-cardio-option input {
+  accent-color: var(--ev-action);
+}
+@media (max-width: 360px) {
+  .ev-app .ev-home-custom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .ev-app :is(.ev-sidebar, .ev-topbar, .ev-bottom-nav) {
   background: var(--ev-surface);
   border-color: var(--ev-line);

@@ -108,7 +108,7 @@ export default function EvolutApp() {
       ? "home"
       : movement.selected.includes("gym") && !movement.selected.includes("home")
         ? "gym"
-        : "";
+        : movement.selected.includes("outdoors") ? "outdoors" : "";
   const hasFoodRestriction = [...(intake?.allergies ?? []), ...(intake?.restrictions ?? [])].some(
     (choice) => choice !== "Nenhuma" && choice !== "Prefiro não informar",
   );
@@ -139,7 +139,7 @@ export default function EvolutApp() {
     setSession(
       selected.map((item) => ({
         exercise: item,
-        sets: Array.from({ length: item.defaultSets }, () => ({
+        sets: Array.from({ length: Array.isArray(selection) || !selection ? Math.min(movement.selected.includes("starting") ? 1 : 2, item.defaultSets) : item.defaultSets }, () => ({
           repetitions: item.minRepetitions,
           weightKg: 0,
           completed: false,
@@ -239,10 +239,10 @@ export default function EvolutApp() {
               }
               onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")}
               onStart={() => {
-                if (prefersHome || wantsAdaptations) setScreen("workouts");
+                if (prefersHome || wantsAdaptations || workoutPreference === "outdoors") setScreen("workouts");
                 else beginWorkout();
               }}
-              showWorkoutOptions={prefersHome || wantsAdaptations}
+              showWorkoutOptions={prefersHome || wantsAdaptations || workoutPreference === "outdoors"}
             />
           )}
           {screen === "workouts" && (
@@ -509,21 +509,21 @@ function SessionDialog({
                 <div>
                   <h3>{item.exercise.name}</h3>
                   <small>
-                    {item.exercise.muscleGroup} · descanso {item.exercise.restSeconds}s
+                    {item.exercise.kind === "cardio" ? "Cardio · duração em minutos" : `${item.exercise.muscleGroup} · descanso ${item.exercise.restSeconds}s`}
                   </small>
                 </div>
-                <span className="ev-count-pill">{item.sets.length} séries</span>
+                <span className="ev-count-pill">{item.exercise.kind === "cardio" ? "Cardio" : `${item.sets.length} séries`}</span>
               </div>
               <div className="ev-set-header">
-                <span>SÉRIE</span>
-                <span>CARGA (KG)</span>
-                <span>REPS</span>
+                <span>{item.exercise.kind === "cardio" ? "ATIV." : "SÉRIE"}</span>
+                <span>{item.exercise.kind === "cardio" ? "TEMPO" : "CARGA (KG)"}</span>
+                <span>{item.exercise.kind === "cardio" ? "MINUTOS" : "REPS"}</span>
                 <span>FEITO</span>
               </div>
               {item.sets.map((set, setIndex) => (
                 <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}>
                   <b>{setIndex + 1}</b>
-                  <input
+                  {item.exercise.kind === "cardio" ? <span>—</span> : <input
                     aria-label="Carga em kg"
                     type="number"
                     min="0"
@@ -532,9 +532,9 @@ function SessionDialog({
                     onChange={(e) =>
                       updateSet(exerciseIndex, setIndex, { weightKg: number(e.target.value) })
                     }
-                  />
+                  />}
                   <input
-                    aria-label="Repetições"
+                    aria-label={item.exercise.kind === "cardio" ? "Duração em minutos" : "Repetições"}
                     type="number"
                     min="1"
                     value={set.repetitions}
@@ -548,14 +548,19 @@ function SessionDialog({
                     checked={set.completed}
                     onChange={(e) => {
                       updateSet(exerciseIndex, setIndex, { completed: e.target.checked });
-                      if (e.target.checked) setRest(item.exercise.restSeconds);
+                      if (e.target.checked && item.exercise.restSeconds > 0) setRest(item.exercise.restSeconds);
                     }}
                   />
                 </div>
               ))}
-              <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
+              {item.exercise.kind !== "cardio" && <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
                 <Plus size={15} /> Adicionar série
-              </button>
+              </button>}
+              {session.length > 1 && (
+                <button className="ev-text-button" onClick={() => onChange(session.filter((_, index) => index !== exerciseIndex))}>
+                  Retirar exercício
+                </button>
+              )}
             </Card>
           ))}
           {rest > 0 && (

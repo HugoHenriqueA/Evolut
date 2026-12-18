@@ -9,6 +9,7 @@
   restSeconds: number;
   instructions: string;
   tip: string;
+  kind?: "cardio";
 };
 
 export const plannedWorkouts = [
@@ -16,40 +17,40 @@ export const plannedWorkouts = [
     id: "peito-triceps",
     group: "Superiores",
     name: "Peito + Tríceps",
-    duration: 45,
-    exerciseIds: ["supino-reto", "supino-inclinado", "crucifixo-maquina", "triceps-pulley"],
+    duration: 65,
+    exerciseIds: ["supino-reto", "supino-inclinado", "crucifixo-maquina", "flexao-peito", "triceps-pulley", "triceps-frances", "triceps-corda", "triceps-testa"],
   },
   {
     id: "costas-biceps",
     group: "Superiores",
     name: "Costas + Bíceps",
-    duration: 45,
-    exerciseIds: ["puxada-frontal", "remada-baixa", "rosca-direta", "rosca-martelo"],
+    duration: 65,
+    exerciseIds: ["puxada-frontal", "remada-baixa", "remada-halter", "pulldown", "rosca-direta", "rosca-martelo", "rosca-alternada", "rosca-concentrada"],
   },
   {
     id: "ombros",
     group: "Superiores",
     name: "Ombros",
-    duration: 25,
-    exerciseIds: ["elevacao-lateral", "remada-alta"],
+    duration: 35,
+    exerciseIds: ["elevacao-lateral", "desenvolvimento", "elevacao-frontal", "voador-inverso"],
   },
   {
     id: "pernas",
     group: "Inferiores",
     name: "Quadríceps + Panturrilhas",
-    duration: 45,
-    exerciseIds: ["agachamento", "leg-press", "cadeira-extensora", "panturrilha"],
+    duration: 65,
+    exerciseIds: ["agachamento", "leg-press", "cadeira-extensora", "afundo", "panturrilha", "panturrilha-sentada", "panturrilha-leg", "panturrilha-unilateral"],
   },
   {
     id: "posteriores",
     group: "Inferiores",
     name: "Posteriores + Glúteos",
-    duration: 40,
-    exerciseIds: ["terra-romeno", "mesa-flexora", "elevacao-pelvica"],
+    duration: 65,
+    exerciseIds: ["terra-romeno", "mesa-flexora", "flexora-sentada", "flexao-joelho-bola", "elevacao-pelvica", "abducao", "coice", "ponte-unilateral"],
   },
 ];
 
-export const exercises: Exercise[] = [
+const strengthExercises: Exercise[] = [
   {
     id: "panturrilha",
     name: "Elevação de panturrilha",
@@ -261,3 +262,25 @@ export const exercises: Exercise[] = [
     tip: "Faça o movimento de maneira controlada.",
   },
 ];
+import { additionalExercises, cardioExercises } from "./exercise-catalog";
+
+
+export const exercises: Exercise[] = [...strengthExercises, ...additionalExercises, ...cardioExercises];
+
+const homeExerciseIds: Record<string, string[]> = {
+  "peito-triceps": ["flexao-parede", "flexao-inclinada", "flexao-joelhos", "flexao-peito", "triceps-parede", "triceps-inclinada", "triceps-joelhos", "triceps-extensao-manual"],
+  "costas-biceps": ["remada-isometrica", "remada-auto", "remada-toalha", "remada-manual", "rosca-manual", "rosca-manual-lenta", "rosca-toalha", "rosca-isometrica"],
+  ombros: ["ombro-parede", "ombro-frontal-livre", "ombro-lateral-livre", "ombro-isometrico"],
+  pernas: ["agachamento-livre", "sentar-levantar", "afundo-apoiado", "agachamento-parede", "panturrilha", "panturrilha-sentada", "panturrilha-unilateral", "panturrilha-pausada"],
+  posteriores: ["ponte-calcanhares", "flexao-joelho-livre", "dobradica-livre", "flexao-joelho-deitado", "elevacao-pelvica", "abducao", "coice", "ponte-unilateral"],
+};
+
+export function getPlannedWorkouts(location?: string) {
+  return location === "home" || location === "outdoors"
+    ? plannedWorkouts.map((workout) => ({
+        ...workout,
+        duration: Math.round(workout.duration * 0.8),
+        exerciseIds: homeExerciseIds[workout.id] ?? workout.exerciseIds,
+      }))
+    : plannedWorkouts;
+}

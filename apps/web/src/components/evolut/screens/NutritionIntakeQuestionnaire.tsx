@@ -89,6 +89,8 @@ export type NutritionIntakeQuestionnaireProps = {
 
 const preferenceOptions = [
   "Sem preferência",
+  "Onívora (consumo carnes)",
+  "Carnívora",
   "Vegetariana",
   "Vegana",
   "Pescetariana",
@@ -205,9 +207,10 @@ export default function NutritionIntakeQuestionnaire({
       if (exclusive.includes(option)) {
         return { ...previous, [key]: values.includes(option) ? [] : [option] };
       }
+      const diets = ["Onívora (consumo carnes)", "Carnívora", "Vegetariana", "Vegana", "Pescetariana"];
       const next = values.includes(option)
         ? values.filter((value) => value !== option)
-        : [...values.filter((value) => !exclusive.includes(value)), option];
+        : [...values.filter((value) => !exclusive.includes(value) && !(key === "preferences" && diets.includes(option) && diets.includes(value))), option];
       return { ...previous, [key]: next };
     });
   };
@@ -308,7 +311,7 @@ export default function NutritionIntakeQuestionnaire({
           <>
             <QuestionGroup
               title="Preferências alimentares"
-              description="Marque as opções que combinam com você."
+              description="Onívora inclui carnes e outros alimentos. Carnívora indica uma alimentação baseada em alimentos de origem animal. Sem preferência significa que você não deseja indicar um padrão."
             >
               <ChoiceList
                 group="preferences"

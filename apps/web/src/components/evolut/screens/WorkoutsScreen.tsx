@@ -2,14 +2,13 @@
 
 import { ArrowRight, Clock3, Dumbbell, ListChecks } from "lucide-react";
 import { useState } from "react";
-import { exercises, plannedWorkouts, type Exercise } from "../data";
-import type { DiarySetup } from "./NutritionIntakeQuestionnaire";
+import { exercises, getPlannedWorkouts, type Exercise } from "../data";
 
 export type WorkoutsScreenProps = {
   workoutsThisMonth: number;
   monthlyGoal: number;
   recentWorkouts: Array<{ id: string; name: string; startedAt: number; durationSeconds?: number }>;
-  movement?: DiarySetup["movement"];
+  movement?: "" | "home" | "gym" | "adaptations" | "outdoors";
   onStartWorkout: (exerciseIds: string[], name: string) => void;
   onStartExercise: (exercise: Exercise) => void;
 };
@@ -25,6 +24,10 @@ export default function WorkoutsScreen({
   const [equipment, setEquipment] = useState(
     movement === "home" ? "bodyweight" : movement === "gym" ? "equipment" : "all",
   );
+  const [location, setLocation] = useState(movement === "home" || movement === "adaptations" ? "home" : movement === "outdoors" ? "outdoors" : "gym");
+  const [includeCardio, setIncludeCardio] = useState(false);
+  const plans = getPlannedWorkouts(location);
+  const cardioId = location === "gym" ? "bicicleta" : "caminhada";
   const library = exercises.filter(
     (exercise) =>
       equipment === "all" ||
@@ -57,7 +60,7 @@ export default function WorkoutsScreen({
             : "—"}
         </span>
       </section>
-      {equipment !== "bodyweight" && (
+      {
         <section className="ev-original-section">
           <div className="ev-row-title">
             <div>
@@ -65,11 +68,29 @@ export default function WorkoutsScreen({
               <h2>Meus treinos</h2>
             </div>
           </div>
+          <div className="ev-workout-options">
+            <label className="ev-field">
+              <span>Local do treino</span>
+              <select value={location} onChange={(event) => setLocation(event.target.value)}>
+                <option value="home">Em casa</option>
+                <option value="gym">Academia</option>
+                <option value="outdoors">Ao ar livre</option>
+              </select>
+            </label>
+            <label className="ev-cardio-option">
+              <input type="checkbox" checked={includeCardio} onChange={(event) => setIncludeCardio(event.target.checked)} />
+              Incluir {location === "gym" ? "bicicleta" : "caminhada"} ao final
+            </label>
+          </div>
+          <p className="ev-diary-note">
+            As sessões são sugestões. Comece com menos séries se precisar e ajuste os movimentos
+            às suas condições e orientações profissionais.
+          </p>
           {["Superiores", "Inferiores"].map((group) => (
             <section key={group} className="ev-workout-group">
               <h3>{group}</h3>
               <div className="ev-planned-grid">
-                {plannedWorkouts
+                {plans
                   .filter((workout) => workout.group === group)
                   .map((workout) => (
                     <article className="ev-card ev-planned-card" key={workout.id}>
@@ -85,15 +106,18 @@ export default function WorkoutsScreen({
                       <div className="ev-planned-meta">
                         <span>
                           <ListChecks size={14} />
-                          {workout.exerciseIds.length} exercícios
+                          {workout.exerciseIds.length + Number(includeCardio)} exercícios
                         </span>
                         <span>
-                          <Clock3 size={14} />~{workout.duration} min
+                          <Clock3 size={14} />~{workout.duration + (includeCardio ? 10 : 0)} min
                         </span>
                       </div>
                       <button
                         className="ev-button"
-                        onClick={() => onStartWorkout(workout.exerciseIds, workout.name)}
+                        onClick={() => onStartWorkout(
+                          includeCardio ? [...workout.exerciseIds, cardioId] : workout.exerciseIds,
+                          workout.name,
+                        )}
                       >
                         COMEÇAR TREINO <ArrowRight size={16} />
                       </button>
@@ -103,6 +127,7 @@ export default function WorkoutsScreen({
                           {workout.exerciseIds.map((id) => (
                             <li key={id}>{exercises.find((item) => item.id === id)?.name ?? id}</li>
                           ))}
+                          {includeCardio && <li>{exercises.find((item) => item.id === cardioId)?.name}</li>}
                         </ul>
                       </details>
                     </article>
@@ -111,7 +136,7 @@ export default function WorkoutsScreen({
             </section>
           ))}
         </section>
-      )}
+      }
       <section className="ev-original-section">
         <div className="ev-row-title">
           <div>

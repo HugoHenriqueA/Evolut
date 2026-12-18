@@ -439,6 +439,7 @@ export function HomeScreen({
         </div>
         <label htmlFor="ev-water-custom">Outro valor</label>
         <div className="ev-home-custom">
+          <div className="ev-water-input">
           <input
             id="ev-water-custom"
             type="number"
@@ -450,7 +451,8 @@ export function HomeScreen({
             value={custom}
             onChange={(event) => setCustom(event.target.value)}
           />
-          <span>ml</span>
+          <span aria-hidden="true">ml</span>
+          </div>
           <button
             disabled={busy || !(Number(custom) > 0 && Number(custom) <= 10000)}
             onClick={async () => {
@@ -478,10 +480,10 @@ export function HomeScreen({
         {!showWorkoutOptions && (
           <div className="ev-home-workout-meta">
             <span>
-              <ListChecks size={15} /> 4 exercícios
+              <ListChecks size={15} /> 8 exercícios
             </span>
             <span>
-              <Clock3 size={15} /> ~45 min
+              <Clock3 size={15} /> ~65 min
             </span>
           </div>
         )}
