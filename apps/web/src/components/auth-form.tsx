@@ -2,22 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
-import { ProviderIcon } from "./provider-icon";
 import styles from "./auth-form.module.css";
 
 type Props = {
   mode: "sign-in" | "sign-up";
   onSwitch: () => void;
 };
-
-const providers = [
-  { id: "google", label: "Google" },
-  { id: "facebook", label: "Facebook" },
-  { id: "apple", label: "Apple" },
-] as const;
 
 function authError(message?: string, code?: string) {
   const detail = `${code ?? ""} ${message ?? ""}`.toLowerCase();
@@ -41,30 +34,6 @@ export default function AuthForm({ mode, onSwitch }: Props) {
   const [recovering, setRecovering] = useState(false);
   const [notice, setNotice] = useState("");
   const isSignUp = mode === "sign-up";
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("login_error")) {
-      setError("Não foi possível entrar pela plataforma escolhida. Tente novamente ou use seu e-mail.");
-    }
-  }, []);
-
-  async function socialSignIn(provider: (typeof providers)[number]["id"]) {
-    if (busy || !available?.[provider]) return;
-    setBusy(true);
-    setError("");
-    try {
-      const result = await authClient.signIn.social({
-        provider,
-        callbackURL: "/",
-        errorCallbackURL: "/?login_error=oauth",
-      });
-      if (result.error) setError("Não foi possível abrir esse login. Tente novamente ou use seu e-mail.");
-    } catch {
-      setError("Não foi possível conectar à plataforma escolhida.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -177,16 +146,6 @@ export default function AuthForm({ mode, onSwitch }: Props) {
       <p className={styles.intro}>
         {isSignUp ? "Comece a acompanhar sua evolução em um só lugar." : "Acesse seus registros e continue sua jornada."}
       </p>
-      <div className={styles.social} aria-label="Entrar ou criar conta com outra plataforma">
-        {providers.map(({ id, label }) => (
-          <button key={id} type="button" disabled={busy || !available?.[id]} onClick={() => void socialSignIn(id)}>
-            <ProviderIcon provider={id} />
-            Continuar com {label}
-            {available && !available[id] && <small>Em configuração</small>}
-          </button>
-        ))}
-      </div>
-      <div className={styles.divider}><span>ou use seu e-mail</span></div>
       <form onSubmit={submit} className={styles.form}>
         {isSignUp && (
           <label className={styles.field}>
