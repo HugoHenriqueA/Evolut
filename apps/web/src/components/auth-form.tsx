@@ -11,8 +11,9 @@ export type SignupState = "idle" | "pending" | "welcome";
 
 type Props = {
   mode: "sign-in" | "sign-up";
-  onSwitch: () => void;
+  onSwitch?: () => void;
   onSignupState?: (state: SignupState) => void;
+  initialEmail?: string;
 };
 
 function authError(message?: string, code?: string) {
@@ -26,11 +27,11 @@ function authError(message?: string, code?: string) {
   return "Não foi possível continuar. Tente novamente em instantes.";
 }
 
-export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
+export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail = "" }: Props) {
   const router = useRouter();
   const available = useQuery(api.auth.getLoginProviders);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -102,7 +103,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
     setNotice("");
     setPassword("");
     setVisible(false);
-    onSwitch();
+    onSwitch?.();
   }
 
   function openConfirmation(afterSignup: boolean) {
@@ -116,7 +117,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
     setConfirming(false);
     setNotice("");
     setError("");
-    if (isSignUp) onSwitch();
+    if (isSignUp) onSwitch?.();
   }
 
   async function resendConfirmation() {
@@ -168,7 +169,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
     setRecovering(false);
     setError("");
     setNotice("");
-    if (isSignUp) onSwitch();
+    if (isSignUp) onSwitch?.();
   }
 
   async function requestRecovery(event: FormEvent<HTMLFormElement>) {
@@ -246,12 +247,14 @@ export default function AuthForm({ mode, onSwitch, onSignupState }: Props) {
         </button>
       </form>
       {!isSignUp && <p className={styles.switch}><button type="button" onClick={openRecovery}>Esqueci minha senha</button></p>}
-      <p className={styles.switch}>
-        {isSignUp ? "Já tem conta? " : "Ainda não tem conta? "}
-        <button type="button" onClick={switchMode} disabled={busy}>
-          {isSignUp ? "Entrar" : "Criar conta"}
-        </button>
-      </p>
+      {onSwitch && (
+        <p className={styles.switch}>
+          {isSignUp ? "Já tem conta? " : "Ainda não tem conta? "}
+          <button type="button" onClick={switchMode} disabled={busy}>
+            {isSignUp ? "Entrar" : "Criar conta"}
+          </button>
+        </p>
+      )}
       <p className={styles.note}>Use um e-mail ao qual você tenha acesso e uma senha criada para o Evolut Fit.</p>
     </div>
   );
