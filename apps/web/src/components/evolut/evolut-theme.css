@@ -537,7 +537,13 @@
     display: none;
   }
   .ev-app .ev-bottom-nav button {
-    min-height: 43px;
-    font-size: 10px;
+    min-height: 44px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ev-app .ev-meal-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

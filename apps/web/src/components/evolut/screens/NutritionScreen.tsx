@@ -383,7 +383,7 @@ export default function NutritionScreen({
       {isToday && (
         <section className="ev-card ev-settings-card">
           <div className="ev-section-title">Adicionar refeição</div>
-          <div className="ev-form-grid">
+          <div className="ev-form-grid ev-meal-fields">
             <Field label="Refeição">
               <select value={mealType} onChange={(e) => setMealType(e.target.value)}>
                 {mealsOfDay.map((item) => (

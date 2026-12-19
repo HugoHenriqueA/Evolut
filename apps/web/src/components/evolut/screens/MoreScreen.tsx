@@ -89,7 +89,7 @@ export function MoreScreen({
 
   if (page === "hub")
     return (
-      <main className="ev-more">
+      <div className="ev-more">
         <section className="ev-more-welcome">
           <span>MAIS</span>
           <h1>Evolut Fit</h1>
@@ -142,7 +142,7 @@ export function MoreScreen({
           </div>
         </section>
         <style>{styles}</style>
-      </main>
+      </div>
     );
 
   if (page === "settings") {
@@ -182,7 +182,7 @@ export function MoreScreen({
   }
 
   return (
-    <main className="ev-more">
+    <div className="ev-more">
       <button className="ev-more-back" onClick={() => setPage("hub")}>
         ‹ Voltar
       </button>
@@ -299,7 +299,7 @@ export function MoreScreen({
         </button>
       </form>
       <style>{styles}</style>
-    </main>
+    </div>
   );
 }
 

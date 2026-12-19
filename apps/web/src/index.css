@@ -1,1 +1,8 @@
 @import '@app-mobile/ui/globals.css';
+
+@media (max-width: 820px), (pointer: coarse) {
+  body :is(.evolut-auth-screen, .ev-app) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) {
+    font-size: max(16px, 1em);
+    min-inline-size: 0;
+  }
+}
