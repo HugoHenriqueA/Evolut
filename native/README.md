@@ -18,10 +18,12 @@ Use Node.js compatível com o SDK instalado. Na pasta `native` execute:
 npm ci
 npx tsc --noEmit
 npx expo lint
-node --no-warnings --experimental-strip-types --test tests/tracking.test.mjs
+npm test
 ```
 
 Para GPS em segundo plano, use uma **development build** ou uma build interna instalada. Expo Go não oferece esse teste. Configure um projeto Expo/EAS e execute `npx eas-cli build --profile development --platform ios` ou `--platform android`. No iOS, a distribuição exige credenciais Apple e registro dos dispositivos para distribuição interna. Uma máquina macOS com Xcode também pode gerar uma build local.
+
+Na development build, o botão **Testar GPS nativo** inicia uma caminhada local sem exigir login. Bloqueie a tela, caminhe e abra a atividade para conferir o mapa. Finalize e descarte o teste para apagar os pontos locais.
 
 Para conectar uma build de desenvolvimento a uma versão web que contenha a ponte, defina `EXPO_PUBLIC_EVOLUT_URL` com a origem HTTPS dessa versão antes de iniciar o Metro. O servidor precisa aceitar essa origem para autenticação. Em builds de distribuição, a origem fixa é `https://evolutvida.fit`.
 

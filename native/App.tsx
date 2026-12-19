@@ -114,7 +114,11 @@ export default function App() {
     await run(async () => {
       const s = await finishTracking();
       setSession(s); setVisible(false); deliver(s);
-      if (s && s.owner !== owner.current) Alert.alert("Atividade pronta", "Entre na conta usada para iniciar a atividade e abra Passos e percursos.");
+      if (__DEV__ && s?.owner === "dev-local") {
+        Alert.alert("Teste local concluído", "O percurso permanece neste aparelho até ser descartado.", [
+          { text: "Fechar", style: "cancel" }, { text: "Descartar teste", style: "destructive", onPress: discard },
+        ]);
+      } else if (s && s.owner !== owner.current) Alert.alert("Atividade pronta", "Entre na conta usada para iniciar a atividade e abra Passos e percursos.");
     });
   }
   function discard() {
@@ -139,11 +143,14 @@ export default function App() {
       onLoadEnd={() => setLoaded(true)}
       renderError={() => <View style={styles.error}><Text style={styles.text}>Sem conexão com o Evolut.</Text>
         <Action title="Tentar novamente" onPress={() => web.current?.reload()} /></View>} />
+    {__DEV__ && !session && <Pressable accessibilityRole="button" style={styles.banner}
+      onPress={() => void start("dev-local", "walk")}><Text style={styles.actionText}>Testar GPS nativo</Text></Pressable>}
     {loaded && session && session.phase !== "review" && !visible &&
       <Pressable style={styles.banner} onPress={() => setVisible(true)}><Text style={styles.actionText}>Abrir atividade em andamento</Text></Pressable>}
     {loaded && session?.phase === "review" && !visible &&
       <Pressable style={styles.banner} onPress={() => {
         if (session.owner === owner.current) deliver(session);
+        else if (__DEV__ && session.owner === "dev-local") discard();
         else Alert.alert("Atividade salva localmente", "Entre na conta usada para iniciar e abra Passos e percursos.", [
           { text: "Fechar", style: "cancel" }, { text: "Descartar", style: "destructive", onPress: discard },
         ]);
