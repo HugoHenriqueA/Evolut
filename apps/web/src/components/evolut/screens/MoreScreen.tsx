@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import LocaleNumberInput from "../LocaleNumberInput";
 import { ChevronRight, Footprints, History, LogOut, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
-import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
