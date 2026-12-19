@@ -24,7 +24,7 @@ import MealIdeas from "./screens/MealIdeas";
 import EvolutionScreen from "./screens/EvolutionScreen";
 import { MoreScreen } from "./screens/MoreScreen";
 import MemberIdentity from "./MemberIdentity";
-import Achievements, { AchievementCelebration, AchievementSpotlight, type Achievement } from "./Achievements";
+import Achievements, { AchievementCelebration, AchievementSpotlight, earnedMedals, medalKey, type EarnedMedal } from "./Achievements";
 
 import Notifications from "./screens/Notifications";
 import NutritionIntakeQuestionnaire, {
@@ -49,9 +49,9 @@ export default function EvolutApp() {
   const data = useQuery(api.evolut.getDashboard, { day, month });
   const intake = useQuery(api.evolut.getIntake);
   const identity = useQuery(api.evolut.getMemberIdentity);
-  const achievements = useQuery(api.evolut.getAchievements);
+  const achievements = useQuery(api.evolut.getMedalCollections);
   const seenAchievements = useRef<Set<string> | null>(null);
-  const [celebration, setCelebration] = useState<Achievement | null>(null);
+  const [celebration, setCelebration] = useState<EarnedMedal | null>(null);
   const saveIntake = useMutation(api.evolut.saveIntake);
   const [showIntake, setShowIntake] = useState(false);
   const updateProfile = useMutation(api.evolut.updateProfile);
@@ -94,12 +94,12 @@ export default function EvolutApp() {
 
   useEffect(() => {
     if (!achievements) return;
-    const earned = achievements.filter(item => item.unlockedAt !== null);
+    const earned = earnedMedals(achievements);
     if (seenAchievements.current) {
-      const next = earned.find(item => !seenAchievements.current!.has(item.key));
+      const next = earned.find(item => !seenAchievements.current!.has(medalKey(item)));
       if (next) setCelebration(next);
     }
-    seenAchievements.current = new Set(earned.map(item => item.key));
+    seenAchievements.current = new Set(earned.map(medalKey));
   }, [achievements]);
 
   useEffect(() => {

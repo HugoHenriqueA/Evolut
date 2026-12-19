@@ -6,16 +6,25 @@ import { useMutation } from "convex/react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import "./member-experience.css";
 
-export type Gender = "male" | "female" | "nonbinary" | "other" | "undisclosed";
-export type MemberIdentityData = { fullName: string; displayName: string; gender: Gender };
+export type Gender = "male" | "female" | "nonbinary" | "other" | "undisclosed" | "genderfluid" | "agender";
+type PrimaryGender = "male" | "female" | "other" | "undisclosed";
+type OtherGender = "nonbinary" | "genderfluid" | "agender" | "other";
+export type MemberIdentityData = { fullName: string; displayName: string; gender: Gender; genderDescription?: string };
 
-const genders: Array<{ value: Gender; label: string }> = [
+const genders: Array<{ value: PrimaryGender; label: string }> = [
   { value: "male", label: "Masculino" },
   { value: "female", label: "Feminino" },
-  { value: "nonbinary", label: "Não binário" },
   { value: "other", label: "Outro" },
   { value: "undisclosed", label: "Prefiro não informar" },
 ];
+const otherGenders: Array<{ value: OtherGender; label: string }> = [
+  { value: "nonbinary", label: "Não binário" },
+  { value: "genderfluid", label: "Gênero fluido" },
+  { value: "agender", label: "Agênero" },
+  { value: "other", label: "Outra identidade" },
+];
+const isOther = (value?: Gender | null): value is OtherGender =>
+  value === "nonbinary" || value === "genderfluid" || value === "agender" || value === "other";
 
 export default function MemberIdentity({ initial, suggestedName = "", onDone }: {
   initial?: MemberIdentityData | null;
@@ -25,7 +34,14 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
   const save = useMutation(api.evolut.saveMemberIdentity);
   const [fullName, setFullName] = useState(initial?.fullName ?? suggestedName);
   const [displayName, setDisplayName] = useState(initial?.displayName ?? "");
-  const [gender, setGender] = useState<Gender | null>(initial?.gender ?? null);
+  const [primary, setPrimary] = useState<PrimaryGender | null>(() => {
+    const value = initial?.gender;
+    if (isOther(value)) return "other";
+    return value === "male" || value === "female" || value === "undisclosed" ? value : null;
+  });
+  const [detail, setDetail] = useState<OtherGender | null>(isOther(initial?.gender) ? initial.gender : null);
+  const [description, setDescription] = useState(initial?.genderDescription ?? "");
+  const gender = primary === "other" ? detail : primary;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const validName = fullName.trim().length >= 2 && /\p{L}/u.test(fullName);
@@ -37,7 +53,7 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
     setBusy(true);
     setError("");
     try {
-      await save({ fullName, displayName, gender });
+      await save({ fullName, displayName, gender, ...(gender === "other" ? { genderDescription: description } : {}) });
       onDone();
     } catch {
       setError("Não foi possível salvar seu perfil. Tente novamente.");
@@ -68,14 +84,29 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
           <div className="ev-gender-options">
             {genders.map(option => (
               <label key={option.value} className="ev-gender-pill">
-                <input type="radio" name="gender" required value={option.value} checked={gender === option.value}
-                  onChange={() => setGender(option.value)} />
-                <span aria-hidden="true" className="ev-gender-indicator">{gender === option.value && <Check size={13} />}</span>
+                <input type="radio" name="gender" required value={option.value} checked={primary === option.value}
+                  onChange={() => setPrimary(option.value)} />
+                <span aria-hidden="true" className="ev-gender-indicator">{primary === option.value && <Check size={13} />}</span>
                 {option.label}
               </label>
             ))}
           </div>
         </fieldset>
+        {primary === "other" && <fieldset className="ev-gender-field ev-gender-details">
+          <legend>Qual opção representa você?</legend>
+          <div className="ev-gender-options">
+            {otherGenders.map(option => <label key={option.value} className="ev-gender-pill">
+              <input type="radio" name="gender-detail" required value={option.value} checked={detail === option.value}
+                onChange={() => setDetail(option.value)} />
+              <span aria-hidden="true" className="ev-gender-indicator">{detail === option.value && <Check size={13} />}</span>
+              {option.label}
+            </label>)}
+          </div>
+          {detail === "other" && <label className="ev-identity-field">
+            <span>Como você se identifica? <small>Opcional</small></span>
+            <input value={description} maxLength={80} onChange={e => setDescription(e.target.value)} placeholder="Descreva se quiser" />
+          </label>}
+        </fieldset>}
         <p className="ev-identity-privacy"><ShieldCheck size={17} /> Você pode escolher “Prefiro não informar” e alterar essa escolha depois.</p>
         {error && <p role="alert" className="ev-experience-error">{error}</p>}
         <button className="ev-experience-primary" disabled={!validName || !validDisplay || !gender || busy}>

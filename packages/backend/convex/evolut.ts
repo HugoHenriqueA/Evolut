@@ -20,29 +20,32 @@ const defaultGoals = {
 
 const genderValidator = v.union(
   v.literal("male"), v.literal("female"), v.literal("nonbinary"),
-  v.literal("other"), v.literal("undisclosed"),
+  v.literal("other"), v.literal("undisclosed"), v.literal("genderfluid"), v.literal("agender"),
 );
 
 export const getMemberIdentity = query({
   args: {},
   returns: v.union(v.null(), v.object({
-    fullName: v.string(), displayName: v.string(), gender: genderValidator,
+    fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()),
   })),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
     const profile = await findProfile(ctx, user.id);
     if (!profile?.fullName || !profile.gender) return null;
-    return { fullName: profile.fullName, displayName: profile.name, gender: profile.gender };
+    return { fullName: profile.fullName, displayName: profile.name, gender: profile.gender,
+      ...(profile.genderDescription ? { genderDescription: profile.genderDescription } : {}) };
   },
 });
 
 export const saveMemberIdentity = mutation({
-  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator },
+  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const fullName = args.fullName.trim().replace(/\s+/g, " ");
     const displayName = args.displayName.trim().replace(/\s+/g, " ") || fullName.split(" ")[0];
+    const genderDescription = args.genderDescription?.trim().replace(/\s+/g, " ") || "";
+    if (genderDescription.length > 80) throw new ConvexError("INVALID_GENDER_DESCRIPTION");
     if (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName) ||
         displayName.length > 60 || !/\p{L}/u.test(displayName)) {
       throw new ConvexError("INVALID_NAME");
@@ -52,6 +55,7 @@ export const saveMemberIdentity = mutation({
     const now = Date.now();
     await ctx.db.patch(profile._id, {
       fullName, name: displayName, gender: args.gender,
+      genderDescription: args.gender === "other" && genderDescription ? genderDescription : undefined,
       identityCompletedAt: existing?.identityCompletedAt ?? now, updatedAt: now,
     });
     return null;
@@ -64,11 +68,7 @@ const achievementValidator = v.object({
   progress: v.number(), target: v.number(), unlockedAt: v.union(v.number(), v.null()),
 });
 
-export const getAchievements = query({
-  args: {},
-  returns: v.array(achievementValidator),
-  handler: async (ctx) => {
-    const user = await requireUser(ctx);
+async function achievementEvents(ctx: QueryCtx, user: { id: string }) {
     const [profile, workouts, water, meals, weights] = await Promise.all([
       findProfile(ctx, user.id),
       ctx.db.query("workoutSessions").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(500),
@@ -87,6 +87,15 @@ export const getAchievements = query({
     const mealDays = uniqueDays(meals.map(m => ({ day: m.day, time: m.eatenAt })));
     const weightDays = uniqueDays(weights.map(w => ({ day: w.day, time: w.createdAt })));
     const identity = profile?.fullName && profile.gender ? [profile.identityCompletedAt ?? profile.updatedAt] : [];
+    return { training, trainingDays, waterDays, mealDays, weightDays, identity };
+}
+
+export const getAchievements = query({
+  args: {},
+  returns: v.array(achievementValidator),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const { training, trainingDays, waterDays, mealDays, weightDays, identity } = await achievementEvents(ctx, user);
     const badge = (
       key: string, title: string, description: string,
       category: "profile" | "workouts" | "water" | "meals" | "weight",
@@ -107,6 +116,44 @@ export const getAchievements = query({
       badge("meals-first", "À mesa", "Registre sua primeira refeição.", "meals", mealDays, 1),
       badge("meals-days", "Diário presente", "Registre refeições em 7 dias diferentes.", "meals", mealDays, 7),
       badge("weight-days", "Acompanhar é cuidar", "Registre seu peso em 3 dias diferentes, se desejar.", "weight", weightDays, 3),
+    ];
+  },
+});
+
+const medalLevel = v.union(v.literal("bronze"), v.literal("silver"), v.literal("gold"));
+const medalCollection = v.object({
+  key: v.string(), title: v.string(), description: v.string(),
+  category: v.union(v.literal("profile"), v.literal("workouts"), v.literal("water"), v.literal("meals"), v.literal("weight")),
+  progress: v.number(),
+  levels: v.array(v.object({ level: medalLevel, target: v.number(), unlockedAt: v.union(v.number(), v.null()) })),
+});
+
+export const getMedalCollections = query({
+  args: {},
+  returns: v.array(medalCollection),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const { training, trainingDays, waterDays, mealDays, weightDays, identity } = await achievementEvents(ctx, user);
+    function collection(
+      key: string, title: string, description: string, category: "workouts" | "water" | "meals" | "weight",
+      events: number[], targets: [number, number, number],
+    ) {
+      return {
+        key, title, description, category, progress: events.length,
+        levels: (["bronze", "silver", "gold"] as const).map((level, index) => ({
+          level, target: targets[index],
+          unlockedAt: events.length >= targets[index] ? events[targets[index] - 1] : null,
+        })),
+      };
+    }
+    return [
+      { key: "identity", title: "Primeiro passo", description: "Complete seu perfil.", category: "profile" as const,
+        progress: identity.length, levels: [{ level: "bronze" as const, target: 1, unlockedAt: identity[0] ?? null }] },
+      collection("training", "Em movimento", "Finalize sessões de treino.", "workouts", training, [1, 5, 15]),
+      collection("training-days", "Constância no treino", "Treine em dias diferentes.", "workouts", trainingDays, [3, 7, 20]),
+      collection("water", "Hidratação em dia", "Registre água em dias diferentes.", "water", waterDays, [1, 7, 30]),
+      collection("meals", "Diário à mesa", "Registre refeições em dias diferentes.", "meals", mealDays, [1, 7, 30]),
+      collection("weight", "Acompanhar é cuidar", "Registre seu peso em dias diferentes, se desejar.", "weight", weightDays, [1, 3, 7]),
     ];
   },
 });
