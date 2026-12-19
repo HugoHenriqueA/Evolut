@@ -21,11 +21,11 @@ import NutritionIntakeQuestionnaire, {
 
 type AuthMode = "sign-in" | "sign-up";
 
-export default function EvolutEntry() {
+export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?: AuthMode }) {
   const user = useQuery(api.auth.getCurrentUser);
   const importLegacy = useMutation(api.evolut.importLegacy);
   const importStarted = useRef(false);
-  const [mode, setMode] = useState<AuthMode>("sign-in");
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [signupState, setSignupState] = useState<SignupState>("idle");
   const [importState, setImportState] = useState<"checking" | "ready" | "error">("checking");
   const [opening, setOpening] = useState(true);

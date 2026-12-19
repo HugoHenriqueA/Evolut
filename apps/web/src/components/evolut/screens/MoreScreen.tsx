@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+
+import Link from "next/link";
 
 import LocaleNumberInput from "../LocaleNumberInput";
 import { ChevronRight, Footprints, History, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
@@ -103,6 +105,10 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
+          <Link href="/planos" className="ev-more-item">
+            <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
+            <span className="ev-more-copy"><strong>Planos do Evolut Fit</strong><small>Benefícios, preços e oferta de lançamento</small></span>
+          </Link>
           <MenuItem icon={<Footprints size={19} />} title="Passos e percursos"
             description="GPS, passos e histórico de atividades" onClick={onMovement} />
           <MenuItem icon={<Medal size={19} />} title="Medalhas"

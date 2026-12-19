@@ -429,6 +429,17 @@
 .ev-app .ev-meal-ideas {
   margin-bottom: 16px;
 }
+.ev-app .ev-launch-offer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  background: var(--ev-highlight);
+}
+.ev-app .ev-launch-offer h2 { margin: 0 0 4px; font-size: 17px; }
+.ev-app .ev-launch-offer p { margin: 0; color: var(--ev-muted); line-height: 1.5; }
+.ev-app .ev-launch-offer a { min-height: 44px; }
 .ev-app .ev-meal-ideas h2 {
   margin: 0 0 6px;
   font-size: 20px;
