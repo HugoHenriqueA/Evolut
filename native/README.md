@@ -19,6 +19,7 @@ npm ci
 npx tsc --noEmit
 npx expo lint
 npm test
+node scripts/check-config.cjs
 ```
 
 Para GPS em segundo plano, use uma **development build** ou uma build interna instalada. Expo Go não oferece esse teste. Configure um projeto Expo/EAS e execute `npx eas-cli build --profile development --platform ios` ou `--platform android`. No iOS, a distribuição exige credenciais Apple e registro dos dispositivos para distribuição interna. Uma máquina macOS com Xcode também pode gerar uma build local.
@@ -28,3 +29,5 @@ Na development build, o botão **Testar GPS nativo** inicia uma caminhada local 
 Para conectar uma build de desenvolvimento a uma versão web que contenha a ponte, defina `EXPO_PUBLIC_EVOLUT_URL` com a origem HTTPS dessa versão antes de iniciar o Metro. O servidor precisa aceitar essa origem para autenticação. Em builds de distribuição, a origem fixa é `https://evolutvida.fit`.
 
 Valide em aparelhos reais com a tela bloqueada por vários minutos, mudança de aplicativo, GPS fraco, permissão negada, pausa, retomada, reinício e salvamento na conta correta. Teste também o fluxo de autenticação e a revisão das lojas. Não publique uma build sem esses testes.
+
+O `npm audit` registrou seis avisos moderados em dependências transitivas do SDK. Revise as atualizações compatíveis antes da distribuição. A correção automática sugerida envolve mudanças de versão principal.
