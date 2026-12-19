@@ -30,6 +30,7 @@ export const intakeValidator = v.object({
     healthDisclosure: v.optional(v.union(v.literal("yes"), v.literal("no"), v.literal("private"))),
     accessibilityDisclosure: v.optional(v.union(v.literal("yes"), v.literal("no"), v.literal("private"))),
     choices: v.optional(v.object({
+      goal: v.optional(intakeChoices),
       focus: intakeChoices,
       accessibility: intakeChoices,
       movement: intakeChoices,

@@ -18,10 +18,17 @@ export type NutritionIntakeResponses = NonNullable<
   FunctionArgs<typeof api.evolut.saveIntake>["answers"]
 >;
 export type DiarySetup = NonNullable<NutritionIntakeResponses["setup"]>;
-type SetupChoices = NonNullable<DiarySetup["choices"]>;
+type SetupChoices = Required<NonNullable<DiarySetup["choices"]>>;
 type ChoiceKey = keyof SetupChoices;
 
 const choiceOptions: Record<ChoiceKey, Record<string, string>> = {
+  goal: {
+    weightLoss: "Emagrecer",
+    muscleGain: "Ganhar massa muscular",
+    maintainWeight: "Manter o peso",
+    fitness: "Melhorar o condicionamento físico",
+    healthyHabits: "Criar hábitos mais saudáveis",
+  },
   focus: diaryFocus,
   accessibility: {
     limitedMobility: "Tenho mobilidade reduzida",
@@ -57,8 +64,8 @@ export function readIntakeChoices(
   answers?: Partial<NutritionIntakeResponses> | null,
 ): SetupChoices {
   const setup = answers?.setup;
-  return (
-    setup?.choices ?? {
+  return {
+    ...(setup?.choices ?? {
       focus: { selected: answers?.focus ?? [], other: "" },
       accessibility: {
         selected: setup?.accessNotes ? ["other"] : [],
@@ -67,8 +74,9 @@ export function readIntakeChoices(
       movement: { selected: setup?.movement ? [setup.movement] : [], other: "" },
       meals: { selected: setup?.meals ? [setup.meals] : [], other: "" },
       budget: { selected: setup?.budget ? [setup.budget] : [], other: "" },
-    }
-  );
+    }),
+    goal: setup?.choices?.goal ?? { selected: [], other: "" },
+  };
 }
 
 export const emptyDiarySetup: DiarySetup = {
@@ -144,7 +152,7 @@ export const emptyIntakeResponses: NutritionIntakeResponses = {
 };
 
 const stages = [
-  { title: "O que você quer acompanhar?", hint: "Escolha os atalhos que quer ver no início." },
+  { title: "O que você quer acompanhar?", hint: "Escolha seus objetivos e os atalhos que quer ver no início." },
   {
     title: "Rotina e acessibilidade",
     hint: "Escolha o que ajuda você a usar o Evolut Fit no dia a dia.",
@@ -307,6 +315,14 @@ export default function NutritionIntakeQuestionnaire({
       </p>
 
       <form onSubmit={submit}>
+        {step === 0 && (
+          <SetupQuestion
+            field="goal"
+            title="Quais são seus objetivos?"
+            value={choices.goal}
+            onChange={(value) => updateChoice("goal", value)}
+          />
+        )}
         {step === 0 && firstVisit && (
           <fieldset className="niq-weight-fields">
             <legend>Seu peso e sua meta</legend>
