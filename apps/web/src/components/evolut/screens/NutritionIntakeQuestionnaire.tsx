@@ -1,11 +1,12 @@
 "use client";
 
-import LocaleNumberInput from "../LocaleNumberInput";
 import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { ArrowRight, HeartHandshake } from "lucide-react";
 import type { FunctionArgs } from "convex/server";
 import type { api } from "@app-mobile/backend/convex/_generated/api";
 import "../evolut-polish.css";
+import LocaleNumberInput from "../LocaleNumberInput";
 
 export const diaryFocus = {
   nutrition: "Alimentação",
@@ -89,7 +90,10 @@ export const emptyDiarySetup: DiarySetup = {
 
 export type NutritionIntakeQuestionnaireProps = {
   initialResponses?: Partial<NutritionIntakeResponses>;
-  onSave: (responses: NutritionIntakeResponses, weights?: { weightKg?: number; goalWeightKg?: number }) => void;
+  onSave: (
+    responses: NutritionIntakeResponses,
+    weights?: { weightKg?: number; goalWeightKg?: number },
+  ) => void;
   onSkip: (weights?: { weightKg?: number; goalWeightKg?: number }) => void;
   onClear?: () => void;
   busy?: boolean;
@@ -152,7 +156,10 @@ export const emptyIntakeResponses: NutritionIntakeResponses = {
 };
 
 const stages = [
-  { title: "O que você quer acompanhar?", hint: "Escolha seus objetivos e os atalhos que quer ver no início." },
+  {
+    title: "O que você quer acompanhar?",
+    hint: "Escolha seus objetivos e os atalhos que quer ver no início.",
+  },
   {
     title: "Rotina e acessibilidade",
     hint: "Escolha o que ajuda você a usar o Evolut Fit no dia a dia.",
@@ -187,18 +194,28 @@ export default function NutritionIntakeQuestionnaire({
     if (previousConditions.some((condition) => condition !== "Prefiro não informar")) return "yes";
     return previousConditions.includes("Prefiro não informar") ? "private" : undefined;
   });
-  const [accessibilityDisclosure, setAccessibilityDisclosure] = useState<DiarySetup["accessibilityDisclosure"]>(() => {
-    if (initialResponses?.setup?.accessibilityDisclosure) return initialResponses.setup.accessibilityDisclosure;
+  const [accessibilityDisclosure, setAccessibilityDisclosure] = useState<
+    DiarySetup["accessibilityDisclosure"]
+  >(() => {
+    if (initialResponses?.setup?.accessibilityDisclosure)
+      return initialResponses.setup.accessibilityDisclosure;
     const selected = readIntakeChoices(initialResponses).accessibility.selected;
     if (selected.includes("undisclosed")) return "private";
     return selected.length ? "yes" : undefined;
   });
   const [step, setStep] = useState(0);
+  const [sensitiveConsent, setSensitiveConsent] = useState(false);
   const [weight, setWeight] = useState("");
   const [goalWeight, setGoalWeight] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   const setup = responses.setup ?? emptyDiarySetup;
   const lastStep = step === stages.length - 1;
+  const needsSensitiveConsent =
+    healthDisclosure === "yes" ||
+    accessibilityDisclosure === "yes" ||
+    [...responses.allergies, ...responses.restrictions].some(
+      (value) => value !== "Nenhuma" && value !== "Prefiro não informar",
+    );
   const enteredWeights = () => ({
     ...(weight ? { weightKg: Number(weight) } : {}),
     ...(goalWeight ? { goalWeightKg: Number(goalWeight) } : {}),
@@ -223,10 +240,23 @@ export default function NutritionIntakeQuestionnaire({
       if (exclusive.includes(option)) {
         return { ...previous, [key]: values.includes(option) ? [] : [option] };
       }
-      const diets = ["Onívora (consumo carnes)", "Carnívora", "Vegetariana", "Vegana", "Pescetariana"];
+      const diets = [
+        "Onívora (consumo carnes)",
+        "Carnívora",
+        "Vegetariana",
+        "Vegana",
+        "Pescetariana",
+      ];
       const next = values.includes(option)
         ? values.filter((value) => value !== option)
-        : [...values.filter((value) => !exclusive.includes(value) && !(key === "preferences" && diets.includes(option) && diets.includes(value))), option];
+        : [
+            ...values.filter(
+              (value) =>
+                !exclusive.includes(value) &&
+                !(key === "preferences" && diets.includes(option) && diets.includes(value)),
+            ),
+            option,
+          ];
       return { ...previous, [key]: next };
     });
   };
@@ -245,6 +275,7 @@ export default function NutritionIntakeQuestionnaire({
       goToStep(step + 1);
       return;
     }
+    if (needsSensitiveConsent && !sensitiveConsent) return;
     const savedChoices = { ...choices };
     for (const key of Object.keys(choices) as ChoiceKey[]) {
       const choice = choices[key];
@@ -256,38 +287,42 @@ export default function NutritionIntakeQuestionnaire({
     if (accessibilityDisclosure !== "yes") {
       savedChoices.accessibility = { selected: [], other: "" };
     }
-    onSave({
-      ...responses,
-      focus: savedChoices.focus.selected.filter((key): key is DiaryFocus =>
-        Object.hasOwn(diaryFocus, key),
-      ),
-      setup: {
-        ...setup,
-        status: "complete",
-        healthDisclosure,
-        accessibilityDisclosure,
-        choices: savedChoices,
-        accessNotes: "",
-        movement: "",
-        meals: "",
-        budget: "",
-      },
-      otherPreference: responses.preferences.includes("Outra")
-        ? responses.otherPreference.trim()
-        : "",
-      otherRestriction: responses.restrictions.includes("Outra")
-        ? responses.otherRestriction.trim()
-        : "",
-      otherAllergy: responses.allergies.includes("Outra") ? responses.otherAllergy.trim() : "",
-      healthConditions:
-        healthDisclosure === "yes"
-          ? responses.healthConditions.filter((condition) => condition !== "Prefiro não informar")
-          : [],
-      otherCondition:
-        healthDisclosure === "yes" && responses.healthConditions.includes("Outra")
-          ? responses.otherCondition.trim()
+    onSave(
+      {
+        ...responses,
+        focus: savedChoices.focus.selected.filter((key): key is DiaryFocus =>
+          Object.hasOwn(diaryFocus, key),
+        ),
+        setup: {
+          ...setup,
+          status: "complete",
+          sensitiveConsentVersion: needsSensitiveConsent ? "1" : undefined,
+          healthDisclosure,
+          accessibilityDisclosure,
+          choices: savedChoices,
+          accessNotes: "",
+          movement: "",
+          meals: "",
+          budget: "",
+        },
+        otherPreference: responses.preferences.includes("Outra")
+          ? responses.otherPreference.trim()
           : "",
-    }, firstVisit ? enteredWeights() : undefined);
+        otherRestriction: responses.restrictions.includes("Outra")
+          ? responses.otherRestriction.trim()
+          : "",
+        otherAllergy: responses.allergies.includes("Outra") ? responses.otherAllergy.trim() : "",
+        healthConditions:
+          healthDisclosure === "yes"
+            ? responses.healthConditions.filter((condition) => condition !== "Prefiro não informar")
+            : [],
+        otherCondition:
+          healthDisclosure === "yes" && responses.healthConditions.includes("Outra")
+            ? responses.otherCondition.trim()
+            : "",
+      },
+      firstVisit ? enteredWeights() : undefined,
+    );
   };
 
   return (
@@ -328,11 +363,25 @@ export default function NutritionIntakeQuestionnaire({
             <legend>Seu peso e sua meta</legend>
             <p>Preencha se quiser acompanhar sua evolução desde o início.</p>
             <div>
-              <label>Peso atual (kg)
-                <LocaleNumberInput min={1} max={1000} placeholder="Ex. 75" value={weight} onValueChange={setWeight} />
+              <label>
+                Peso atual (kg)
+                <LocaleNumberInput
+                  min={1}
+                  max={1000}
+                  placeholder="Ex. 75"
+                  value={weight}
+                  onValueChange={setWeight}
+                />
               </label>
-              <label>Meta de peso (kg)
-                <LocaleNumberInput min={1} max={1000} placeholder="Ex. 70" value={goalWeight} onValueChange={setGoalWeight} />
+              <label>
+                Meta de peso (kg)
+                <LocaleNumberInput
+                  min={1}
+                  max={1000}
+                  placeholder="Ex. 70"
+                  value={goalWeight}
+                  onValueChange={setGoalWeight}
+                />
               </label>
             </div>
           </fieldset>
@@ -448,8 +497,17 @@ export default function NutritionIntakeQuestionnaire({
                 )}
               </QuestionGroup>
             )}
-            <QuestionGroup title="Você precisa de algum apoio ou adaptação?" description="Esta informação é opcional.">
-              {([ ["yes", "Sim"], ["no", "Não"], ["private", "Prefiro não informar"] ] as const).map(([value, label]) => (
+            <QuestionGroup
+              title="Você precisa de algum apoio ou adaptação?"
+              description="Esta informação é opcional."
+            >
+              {(
+                [
+                  ["yes", "Sim"],
+                  ["no", "Não"],
+                  ["private", "Prefiro não informar"],
+                ] as const
+              ).map(([value, label]) => (
                 <label key={value} className="niq-choice">
                   <input
                     type="radio"
@@ -458,7 +516,8 @@ export default function NutritionIntakeQuestionnaire({
                     checked={accessibilityDisclosure === value}
                     onChange={() => {
                       setAccessibilityDisclosure(value);
-                      if (value !== "yes") updateChoice("accessibility", { selected: [], other: "" });
+                      if (value !== "yes")
+                        updateChoice("accessibility", { selected: [], other: "" });
                     }}
                   />
                   <span>{label}</span>
@@ -498,6 +557,31 @@ export default function NutritionIntakeQuestionnaire({
             />
           </>
         )}
+        {lastStep && needsSensitiveConsent && (
+          <fieldset className="niq-group">
+            <legend>Autorização para guardar dados opcionais</legend>
+            <p>
+              Você pode retirar a autorização a qualquer momento apagando as respostas salvas. Saiba
+              mais na{" "}
+              <Link href="/privacidade" target="_blank" rel="noopener noreferrer">
+                política de privacidade
+              </Link>
+              .
+            </p>
+            <label className="niq-choice">
+              <input
+                type="checkbox"
+                checked={sensitiveConsent}
+                required
+                onChange={(event) => setSensitiveConsent(event.target.checked)}
+              />
+              <span>
+                Autorizo o Evolut Fit a guardar as informações de saúde, alergias, restrições e
+                acessibilidade que forneci para personalizar meu diário e minhas sugestões.
+              </span>
+            </label>
+          </fieldset>
+        )}
         {error && (
           <p role="alert" className="niq-error">
             {error}
@@ -509,7 +593,12 @@ export default function NutritionIntakeQuestionnaire({
               Apagar respostas salvas
             </button>
           )}
-          <button className="niq-skip" type="button" onClick={() => onSkip(firstVisit ? enteredWeights() : undefined)} disabled={busy}>
+          <button
+            className="niq-skip"
+            type="button"
+            onClick={() => onSkip(firstVisit ? enteredWeights() : undefined)}
+            disabled={busy}
+          >
             {firstVisit ? "Pular por enquanto" : "Fechar"}
           </button>
           {step > 0 && (

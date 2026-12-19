@@ -1,7 +1,19 @@
 ﻿"use client";
 
 import LocaleNumberInput from "../LocaleNumberInput";
-import { ChevronRight, Footprints, History, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
+import {
+  ChevronRight,
+  Footprints,
+  History,
+  LogOut,
+  Medal,
+  Ruler,
+  Settings,
+  Target,
+  Trophy,
+  UserRound,
+} from "lucide-react";
+import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -69,6 +81,7 @@ export function MoreScreen({
   const [goals, setGoals] = useState<Goals>(profile.goals);
   const [feedback, setFeedback] = useState("");
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
   const fmt = (value: number) =>
     new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value || 0);
 
@@ -82,17 +95,32 @@ export function MoreScreen({
   };
 
   async function signOut() {
+    if (signingOut) return;
     setSigningOut(true);
-    setFeedback("");
+    setSignOutError("");
     try {
       const result = await authClient.signOut();
       if (result.error) throw result.error;
-      window.location.reload();
+      window.location.replace("/");
     } catch {
       setSigningOut(false);
-      setFeedback("Não foi possível sair da conta. Tente novamente.");
+      setSignOutError("Não foi possível sair da conta. Tente novamente.");
     }
   }
+
+  const signOutButton = (
+    <>
+      <button
+        type="button"
+        className="ev-button ev-button-secondary"
+        onClick={() => void signOut()}
+        disabled={signingOut}
+      >
+        <LogOut size={16} aria-hidden="true" /> {signingOut ? "Saindo…" : "Sair da conta"}
+      </button>
+      {signOutError && <p role="alert">{signOutError}</p>}
+    </>
+  );
 
   if (page === "hub")
     return (
@@ -103,12 +131,24 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
-          <MenuItem icon={<Footprints size={19} />} title="Passos e percursos"
-            description="GPS, passos e histórico de atividades" onClick={onMovement} />
-          <MenuItem icon={<Medal size={19} />} title="Medalhas"
-            description="Suas conquistas e progresso pessoal" onClick={onAchievements} />
-          <MenuItem icon={<UserRound size={19} />} title="Perfil pessoal"
-            description="Nome e gênero" onClick={onIdentity} />
+          <MenuItem
+            icon={<Footprints size={19} />}
+            title="Passos e percursos"
+            description="GPS, passos e histórico de atividades"
+            onClick={onMovement}
+          />
+          <MenuItem
+            icon={<Medal size={19} />}
+            title="Medalhas"
+            description="Suas conquistas e progresso pessoal"
+            onClick={onAchievements}
+          />
+          <MenuItem
+            icon={<UserRound size={19} />}
+            title="Perfil pessoal"
+            description="Nome e gênero"
+            onClick={onIdentity}
+          />
           <MenuItem
             icon={<Target size={19} />}
             title="Metas"
@@ -154,6 +194,12 @@ export function MoreScreen({
             </span>
           </div>
         </section>
+        <section className="ev-more-card" aria-label="Conta e privacidade">
+          {signOutButton}
+          <Link className="ev-button ev-button-secondary" href="/privacidade">
+            Política de privacidade
+          </Link>
+        </section>
         <style>{styles}</style>
       </div>
     );
@@ -179,15 +225,13 @@ export function MoreScreen({
           <button type="button" className="ev-button ev-button-secondary" onClick={onPreferences}>
             Perfil de alimentação e rotina
           </button>
-          <button
-            type="button"
-            className="ev-button ev-button-secondary"
-            onClick={() => void signOut()}
-            disabled={signingOut}
-          >
-            Sair da conta
-          </button>
-          {feedback && <p role="status">{feedback}</p>}
+          {signOutButton}
+          <Link className="ev-button ev-button-secondary" href="/privacidade">
+            Política de privacidade
+          </Link>
+          <Link className="ev-button ev-button-secondary" href="/excluir-conta">
+            Excluir conta
+          </Link>
         </section>
         <style>{styles}</style>
       </div>
@@ -271,12 +315,7 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Peso atual</span>
           <div>
-            <LocaleNumberInput
-              min={0}
-              max={1000}
-              value={weight}
-              onValueChange={setWeight}
-            />
+            <LocaleNumberInput min={0} max={1000} value={weight} onValueChange={setWeight} />
             <i>kg</i>
           </div>
         </label>
@@ -295,12 +334,7 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Altura</span>
           <div>
-            <LocaleNumberInput
-              min={0}
-              max={1000}
-              value={height}
-              onValueChange={setHeight}
-            />
+            <LocaleNumberInput min={0} max={1000} value={height} onValueChange={setHeight} />
             <i>cm</i>
           </div>
         </label>

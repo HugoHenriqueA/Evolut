@@ -1,9 +1,9 @@
-import { createClient, type GenericCtx } from "@convex-dev/better-auth";
+import { createClient, type AuthFunctions, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { v } from "convex/values";
-import { components } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
-import { query } from "./_generated/server";
+import { internalMutation, query } from "./_generated/server";
 import { betterAuth } from "better-auth/minimal";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import authConfig from "./auth.config";
@@ -34,7 +34,12 @@ async function sendAuthEmail(email: string, subject: string, content: string) {
           Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ from: process.env.AUTH_EMAIL_FROM, to: [email], subject, text: content }),
+        body: JSON.stringify({
+          from: process.env.AUTH_EMAIL_FROM,
+          to: [email],
+          subject,
+          text: content,
+        }),
       })
     : await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
@@ -44,18 +49,24 @@ async function sendAuthEmail(email: string, subject: string, content: string) {
         },
         body: JSON.stringify({
           sender: { name: "Evolut Fit", email: process.env.BREVO_SENDER_EMAIL },
-          to: [{ email }], subject, textContent: content,
+          to: [{ email }],
+          subject,
+          textContent: content,
         }),
       });
   if (!response.ok) throw new Error("O provedor recusou o envio do e-mail de autenticação.");
 }
 
 function sendPasswordResetEmail(email: string, url: string) {
-  return sendAuthEmail(email, "Recupere sua senha do Evolut Fit", [
-    "Para criar uma nova senha do Evolut Fit, abra este link de uso único.",
-    url,
-    "Se você não pediu esta alteração, ignore esta mensagem.",
-  ].join("\n\n"));
+  return sendAuthEmail(
+    email,
+    "Recupere sua senha do Evolut Fit",
+    [
+      "Para criar uma nova senha do Evolut Fit, abra este link de uso único.",
+      url,
+      "Se você não pediu esta alteração, ignore esta mensagem.",
+    ].join("\n\n"),
+  );
 }
 
 async function sendVerificationEmail(email: string, token: string) {
@@ -63,11 +74,15 @@ async function sendVerificationEmail(email: string, token: string) {
   const link = new URL("/confirmar-email", clientUrl);
   link.searchParams.set("token", token);
   try {
-    await sendAuthEmail(email, "Confirme seu e-mail no Evolut Fit", [
-      "Abra o link abaixo e confirme o endereço usado para criar sua conta no Evolut Fit.",
-      link.href,
-      "O link expira em 1 hora. Se você não solicitou a confirmação, ignore este e-mail.",
-    ].join("\n\n"));
+    await sendAuthEmail(
+      email,
+      "Confirme seu e-mail no Evolut Fit",
+      [
+        "Abra o link abaixo e confirme o endereço usado para criar sua conta no Evolut Fit.",
+        link.href,
+        "O link expira em 1 hora. Se você não solicitou a confirmação, ignore este e-mail.",
+      ].join("\n\n"),
+    );
   } catch {
     // Keep resend responses generic and leave the address unverified if delivery fails.
     console.warn("Falha no envio do e-mail de confirmação.");
@@ -75,11 +90,82 @@ async function sendVerificationEmail(email: string, token: string) {
 }
 
 function validNewPassword(password: unknown) {
-  return typeof password === "string" && password.length >= 8 && password.length <= 128 &&
-    /\p{L}/u.test(password) && /\p{N}/u.test(password);
+  return (
+    typeof password === "string" &&
+    password.length >= 8 &&
+    password.length <= 128 &&
+    /\p{L}/u.test(password) &&
+    /\p{N}/u.test(password)
+  );
 }
 
-export const authComponent = createClient<DataModel>(components.betterAuth);
+const authFunctions: AuthFunctions = internal.auth;
+
+export const authComponent = createClient<DataModel>(components.betterAuth, {
+  authFunctions,
+  triggers: {
+    user: {
+      onDelete: async (ctx, user): Promise<void> => {
+        await ctx.scheduler.runAfter(0, internal.auth.deleteEvolutData, {
+          userId: String(user._id),
+        });
+      },
+    },
+  },
+});
+
+export const { onCreate, onUpdate, onDelete } = authComponent.triggersApi();
+
+export const deleteEvolutData = internalMutation({
+  args: { userId: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { userId }) => {
+    const batchSize = 10;
+    const batches = await Promise.all([
+      ctx.db
+        .query("profiles")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("nutritionIntakes")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("hydrationEntries")
+        .withIndex("by_user_day", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("meals")
+        .withIndex("by_user_day", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("workoutSessions")
+        .withIndex("by_user_day", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("weightLogs")
+        .withIndex("by_user_day", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("foodCatalog")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("movementRoutes")
+        .withIndex("by_user_log", (q) => q.eq("userId", userId))
+        .take(batchSize),
+      ctx.db
+        .query("movementLogs")
+        .withIndex("by_user_day", (q) => q.eq("userId", userId))
+        .take(batchSize),
+    ]);
+    await Promise.all(batches.flat().map((row) => ctx.db.delete(row._id)));
+    if (batches.some((rows) => rows.length === batchSize)) {
+      await ctx.scheduler.runAfter(0, internal.auth.deleteEvolutData, { userId });
+    }
+    return null;
+  },
+});
 
 export async function getAppUser(ctx: GenericCtx<DataModel>) {
   const user = await authComponent.safeGetAuthUser(ctx);
@@ -93,15 +179,24 @@ function createAuth(ctx: GenericCtx<DataModel>) {
     baseURL: siteUrl,
     trustedOrigins,
     database: authComponent.adapter(ctx),
-    ...(requireVerifiedEmail ? {
-      rateLimit: {
-        enabled: true,
-        storage: "database",
-        customRules: { "/send-verification-email": { window: 60, max: 3 } },
-      },
-    } : {}),
+    user: { deleteUser: { enabled: true } },
+    ...(requireVerifiedEmail
+      ? {
+          rateLimit: {
+            enabled: true,
+            storage: "database",
+            customRules: { "/send-verification-email": { window: 60, max: 3 } },
+          },
+        }
+      : {}),
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/delete-user" && !ctx.body?.password) {
+          throw new APIError("BAD_REQUEST", {
+            code: "PASSWORD_REQUIRED",
+            message: "Informe sua senha para excluir a conta.",
+          });
+        }
         if (ctx.path !== "/sign-up/email" && ctx.path !== "/reset-password") return;
         if (ctx.path === "/sign-up/email" && requireVerifiedEmail && !verificationAvailable) {
           throw new APIError("SERVICE_UNAVAILABLE", {
@@ -118,27 +213,31 @@ function createAuth(ctx: GenericCtx<DataModel>) {
         }
       }),
     },
-    ...(verificationAvailable ? {
-      emailVerification: {
-        autoSignInAfterVerification: false,
-        expiresIn: verificationExpirySeconds,
-        sendOnSignIn: false,
-        sendOnSignUp: true,
-        sendVerificationEmail: ({ user, token }: { user: { email: string }; token: string }) =>
-          sendVerificationEmail(user.email, token),
-      },
-    } : {}),
+    ...(verificationAvailable
+      ? {
+          emailVerification: {
+            autoSignInAfterVerification: false,
+            expiresIn: verificationExpirySeconds,
+            sendOnSignIn: false,
+            sendOnSignUp: true,
+            sendVerificationEmail: ({ user, token }: { user: { email: string }; token: string }) =>
+              sendVerificationEmail(user.email, token),
+          },
+        }
+      : {}),
     emailAndPassword: {
       enabled: true,
       minPasswordLength: 8,
       maxPasswordLength: 128,
       requireEmailVerification: requireVerifiedEmail,
       revokeSessionsOnPasswordReset: true,
-      ...(emailAvailable ? {
-        sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
-          await sendPasswordResetEmail(user.email, url);
-        },
-      } : {}),
+      ...(emailAvailable
+        ? {
+            sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => {
+              await sendPasswordResetEmail(user.email, url);
+            },
+          }
+        : {}),
     },
     plugins: [
       convex({

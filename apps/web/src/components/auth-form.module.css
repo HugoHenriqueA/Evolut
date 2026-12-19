@@ -43,7 +43,11 @@
   }
 }
 
-:global(.evolut-auth-brand) { display: flex; align-items: center; gap: 10px; }
+:global(.evolut-auth-brand) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 :global(.evolut-auth-brand .brand-mark) {
   width: 27px;
   height: 27px;
@@ -52,7 +56,11 @@
   background: var(--auth-action);
   transform: rotate(-12deg);
 }
-:global(.evolut-auth-brand .brand-name) { font-size: 22px; font-weight: 800; letter-spacing: .13em; }
+:global(.evolut-auth-brand .brand-name) {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
 :global(.evolut-auth-card) {
   box-sizing: border-box;
   width: min(100%, 440px);
@@ -63,11 +71,50 @@
   box-shadow: 0 20px 60px #0005;
 }
 
-.formWrap { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.eyebrow { color: var(--auth-accent); font-size: 10px; font-weight: 700; letter-spacing: .16em; }
-.formWrap h1 { margin: 9px 0 6px; font-size: clamp(27px, 6vw, 34px); line-height: 1.12; letter-spacing: -.045em; }
-.intro { margin: 0 0 22px; color: var(--auth-muted); font-size: 14px; line-height: 1.5; }
-.social { display: grid; gap: 8px; }
+.formWrap {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.privacyCard:global(.evolut-auth-card) {
+  width: min(100%, 730px);
+}
+.privacyCopy {
+  line-height: 1.65;
+}
+.privacyCopy h2 {
+  margin: 24px 0 5px;
+  font-size: 1.2rem;
+}
+.privacyCopy p {
+  margin: 0 0 10px;
+}
+.privacyCopy a {
+  color: var(--auth-accent);
+  text-decoration: underline;
+}
+.eyebrow {
+  color: var(--auth-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+.formWrap h1 {
+  margin: 9px 0 6px;
+  font-size: clamp(27px, 6vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+}
+.intro {
+  margin: 0 0 22px;
+  color: var(--auth-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.social {
+  display: grid;
+  gap: 8px;
+}
 .social button {
   display: flex;
   align-items: center;
@@ -83,13 +130,42 @@
   font-weight: 600;
   cursor: pointer;
 }
-.social button:disabled { cursor: default; color: var(--auth-muted); }
-.social small { font-size: 10px; font-weight: 400; }
-.divider { display: flex; align-items: center; gap: 10px; margin: 18px 0; color: var(--auth-muted); font-size: 12px; }
-.divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--auth-line); }
-.form, .field { display: grid; }
-.form { gap: 15px; }
-.field { gap: 7px; color: var(--auth-ink); font-size: 13px; font-weight: 600; }
+.social button:disabled {
+  cursor: default;
+  color: var(--auth-muted);
+}
+.social small {
+  font-size: 10px;
+  font-weight: 400;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  color: var(--auth-muted);
+  font-size: 12px;
+}
+.divider::before,
+.divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--auth-line);
+}
+.form,
+.field {
+  display: grid;
+}
+.form {
+  gap: 15px;
+}
+.field {
+  gap: 7px;
+  color: var(--auth-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
 .field input {
   box-sizing: border-box;
   width: 100%;
@@ -103,10 +179,21 @@
   font: inherit;
   font-weight: 400;
 }
-.field input::placeholder { color: var(--auth-muted); }
-.field input:focus-visible, .formWrap button:focus-visible { outline: 2px solid var(--auth-accent); outline-offset: 2px; }
-.password { display: flex; position: relative; }
-.password input { padding-right: 76px; }
+.field input::placeholder {
+  color: var(--auth-muted);
+}
+.field input:focus-visible,
+.formWrap button:focus-visible {
+  outline: 2px solid var(--auth-accent);
+  outline-offset: 2px;
+}
+.password {
+  display: flex;
+  position: relative;
+}
+.password input {
+  padding-right: 76px;
+}
 .password button {
   position: absolute;
   right: 7px;
@@ -129,16 +216,56 @@
   font-size: 15px;
   cursor: pointer;
 }
-.primary:disabled { opacity: .65; cursor: wait; }
-a.primary { display: grid; place-items: center; margin-top: 18px; padding: 10px 14px; text-align: center; }
-.error { margin: 0; color: var(--auth-error); font-size: 13px; line-height: 1.45; }
-.switch { margin: 20px 0 0; text-align: center; color: var(--auth-muted); font-size: 14px; }
-.switch button { padding: 3px; border: 0; background: none; color: var(--auth-accent); font: inherit; font-weight: 700; cursor: pointer; }
-.switch a { color: var(--auth-accent); font-weight: 700; }
-.note { margin: 17px 0 0; padding-top: 15px; border-top: 1px solid var(--auth-line); color: var(--auth-muted); text-align: center; font-size: 12px; line-height: 1.5; }
+.primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+a.primary {
+  display: grid;
+  place-items: center;
+  margin-top: 18px;
+  padding: 10px 14px;
+  text-align: center;
+}
+.error {
+  margin: 0;
+  color: var(--auth-error);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.switch {
+  margin: 20px 0 0;
+  text-align: center;
+  color: var(--auth-muted);
+  font-size: 14px;
+}
+.switch button {
+  padding: 3px;
+  border: 0;
+  background: none;
+  color: var(--auth-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.switch a {
+  color: var(--auth-accent);
+  font-weight: 700;
+}
+.note {
+  margin: 17px 0 0;
+  padding-top: 15px;
+  border-top: 1px solid var(--auth-line);
+  color: var(--auth-muted);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+}
 
 @media (max-width: 480px) {
-  :global(.evolut-auth-card) { padding: 24px 20px; }
+  :global(.evolut-auth-card) {
+    padding: 24px 20px;
+  }
 }
 
 .welcomeCard {
@@ -152,8 +279,16 @@ a.primary { display: grid; place-items: center; margin-top: 18px; padding: 10px 
   background: var(--auth-welcome);
   box-shadow: 0 20px 60px #0005;
 }
-.welcomeCard h1 { margin: 8px 0 12px; font-size: clamp(26px, 6vw, 34px); line-height: 1.15; letter-spacing: -.04em; overflow-wrap: anywhere; }
-.welcomeCard h1:focus { outline: none; }
+.welcomeCard h1 {
+  margin: 8px 0 12px;
+  font-size: clamp(26px, 6vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.welcomeCard h1:focus {
+  outline: none;
+}
 .welcomeArt {
   display: grid;
   place-items: center;
@@ -164,12 +299,59 @@ a.primary { display: grid; place-items: center; margin-top: 18px; padding: 10px 
   border-radius: 50%;
   background: radial-gradient(circle, #354a21 0 38%, #26351c 39% 58%, #1d2819 59%);
 }
-.welcomeCheck { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--auth-on-action); background: var(--auth-action); }
-.welcomeButton { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--auth-action); color: var(--auth-on-action); font: inherit; font-weight: 800; cursor: pointer; }
-.welcomeButton:focus-visible { outline: 2px solid #b8f23d; outline-offset: 3px; }
+.welcomeCheck {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  color: var(--auth-on-action);
+  background: var(--auth-action);
+}
+.welcomeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--auth-action);
+  color: var(--auth-on-action);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.welcomeButton:focus-visible {
+  outline: 2px solid #b8f23d;
+  outline-offset: 3px;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .welcomeEnter { animation: welcomeEnter .45s ease-out both; }
-  .welcomeCheck { animation: welcomeCheck .55s cubic-bezier(.2,.8,.2,1) both; }
-  @keyframes welcomeEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes welcomeCheck { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: scale(1); } }
+  .welcomeEnter {
+    animation: welcomeEnter 0.45s ease-out both;
+  }
+  .welcomeCheck {
+    animation: welcomeCheck 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes welcomeEnter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes welcomeCheck {
+    from {
+      opacity: 0;
+      transform: scale(0.65);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 }

@@ -21,29 +21,53 @@ export const profileValidator = v.object({
 const intakeChoices = v.object({ selected: v.array(v.string()), other: v.string() });
 
 export const movementPoint = v.object({
-  lat: v.number(), lon: v.number(), time: v.number(), segment: v.number(),
+  lat: v.number(),
+  lon: v.number(),
+  time: v.number(),
+  segment: v.number(),
 });
-export const movementKind = v.union(v.literal("walk"), v.literal("run"), v.literal("steps"), v.literal("manual"));
+export const movementKind = v.union(
+  v.literal("walk"),
+  v.literal("run"),
+  v.literal("steps"),
+  v.literal("manual"),
+);
 
 export const intakeValidator = v.object({
-  setup: v.optional(v.object({
-    status: v.union(v.literal("complete"), v.literal("skipped")),
-    budget: v.union(v.literal(""), v.literal("economic"), v.literal("flexible")),
-    meals: v.union(v.literal(""), v.literal("home"), v.literal("quick"), v.literal("outside")),
-    movement: v.union(v.literal(""), v.literal("home"), v.literal("gym"), v.literal("adaptations")),
-    accessNotes: v.string(),
-    healthDisclosure: v.optional(v.union(v.literal("yes"), v.literal("no"), v.literal("private"))),
-    accessibilityDisclosure: v.optional(v.union(v.literal("yes"), v.literal("no"), v.literal("private"))),
-    choices: v.optional(v.object({
-      goal: v.optional(intakeChoices),
-      focus: intakeChoices,
-      accessibility: intakeChoices,
-      movement: intakeChoices,
-      meals: intakeChoices,
-      budget: intakeChoices,
-    })),
-  })),
-  focus: v.optional(v.array(v.union(v.literal("nutrition"), v.literal("water"), v.literal("workouts")))),
+  setup: v.optional(
+    v.object({
+      status: v.union(v.literal("complete"), v.literal("skipped")),
+      budget: v.union(v.literal(""), v.literal("economic"), v.literal("flexible")),
+      meals: v.union(v.literal(""), v.literal("home"), v.literal("quick"), v.literal("outside")),
+      movement: v.union(
+        v.literal(""),
+        v.literal("home"),
+        v.literal("gym"),
+        v.literal("adaptations"),
+      ),
+      accessNotes: v.string(),
+      sensitiveConsentVersion: v.optional(v.literal("1")),
+      healthDisclosure: v.optional(
+        v.union(v.literal("yes"), v.literal("no"), v.literal("private")),
+      ),
+      accessibilityDisclosure: v.optional(
+        v.union(v.literal("yes"), v.literal("no"), v.literal("private")),
+      ),
+      choices: v.optional(
+        v.object({
+          goal: v.optional(intakeChoices),
+          focus: intakeChoices,
+          accessibility: intakeChoices,
+          movement: intakeChoices,
+          meals: intakeChoices,
+          budget: intakeChoices,
+        }),
+      ),
+    }),
+  ),
+  focus: v.optional(
+    v.array(v.union(v.literal("nutrition"), v.literal("water"), v.literal("workouts"))),
+  ),
   preferences: v.array(v.string()),
   restrictions: v.array(v.string()),
   allergies: v.array(v.string()),
@@ -79,18 +103,27 @@ export const workoutExerciseValidator = v.object({
 
 export const schema = defineSchema({
   movementLogs: defineTable({
-    userId: v.string(), clientId: v.string(), day: v.string(), kind: movementKind,
-    steps: v.union(v.number(), v.null()), distanceMeters: v.number(), durationSeconds: v.number(),
-    startedAt: v.number(), hasRoute: v.boolean(),
+    userId: v.string(),
+    clientId: v.string(),
+    day: v.string(),
+    kind: movementKind,
+    steps: v.union(v.number(), v.null()),
+    distanceMeters: v.number(),
+    durationSeconds: v.number(),
+    startedAt: v.number(),
+    hasRoute: v.boolean(),
   })
     .index("by_user_day", ["userId", "day"])
     .index("by_user_client", ["userId", "clientId"]),
   movementRoutes: defineTable({
-    userId: v.string(), logId: v.id("movementLogs"), points: v.array(movementPoint),
+    userId: v.string(),
+    logId: v.id("movementLogs"),
+    points: v.array(movementPoint),
   }).index("by_user_log", ["userId", "logId"]),
   nutritionIntakes: defineTable({
     userId: v.string(),
     answers: intakeValidator,
+    sensitiveConsentAt: v.optional(v.number()),
   }).index("by_user", ["userId"]),
   profiles: defineTable({
     userId: v.string(),
@@ -98,10 +131,17 @@ export const schema = defineSchema({
     fullName: v.optional(v.string()),
     genderDescription: v.optional(v.string()),
     identityCompletedAt: v.optional(v.number()),
-    gender: v.optional(v.union(
-      v.literal("male"), v.literal("female"), v.literal("nonbinary"),
-      v.literal("other"), v.literal("undisclosed"), v.literal("genderfluid"), v.literal("agender"),
-    )),
+    gender: v.optional(
+      v.union(
+        v.literal("male"),
+        v.literal("female"),
+        v.literal("nonbinary"),
+        v.literal("other"),
+        v.literal("undisclosed"),
+        v.literal("genderfluid"),
+        v.literal("agender"),
+      ),
+    ),
     weightKg: v.number(),
     initialWeightKg: v.number(),
     heightCm: v.number(),

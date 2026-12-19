@@ -136,24 +136,37 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
   const [error, setError] = useState("");
   const [welcomed, setWelcomed] = useState(false);
 
-  if (intake === undefined || identity === undefined) return <LoadingScreen label="Carregando sua conta…" />;
-  if (!intake?.setup?.status && welcomeName && !welcomed) return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
-  if (!identity) return (
-    <main className={`ev-app ev-first-visit ${entryStyles.screenReveal}`}>
-      <div className="ev-first-visit-brand"><span aria-hidden="true" /> EVOLUT FIT</div>
-      <MemberIdentity suggestedName={welcomeName} onDone={() => undefined} />
-    </main>
-  );
+  if (intake === undefined || identity === undefined)
+    return <LoadingScreen label="Carregando sua conta…" />;
+  if (!intake?.setup?.status && welcomeName && !welcomed)
+    return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
+  if (!identity)
+    return (
+      <main className={`ev-app ev-first-visit ${entryStyles.screenReveal}`}>
+        <div className="ev-first-visit-brand">
+          <span aria-hidden="true" /> EVOLUT FIT
+        </div>
+        <MemberIdentity suggestedName={welcomeName} onDone={() => undefined} />
+      </main>
+    );
   if (intake?.setup?.status) return <EvolutApp />;
 
-  async function save(answers: NutritionIntakeResponses, weights?: { weightKg?: number; goalWeightKg?: number }) {
+  async function save(
+    answers: NutritionIntakeResponses,
+    weights?: { weightKg?: number; goalWeightKg?: number },
+    preservePreviousOnSkip = false,
+  ) {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
       const date = new Date();
       const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-      await saveIntake({ answers, ...(weights ? { weights: { ...weights, day } } : {}) });
+      await saveIntake({
+        answers,
+        ...(preservePreviousOnSkip ? { preservePreviousOnSkip: true } : {}),
+        ...(weights ? { weights: { ...weights, day } } : {}),
+      });
     } catch {
       setError("Não foi possível salvar suas preferências. Tente de novo.");
     } finally {
@@ -172,7 +185,9 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
         busy={busy}
         error={error}
         onSave={(answers, weights) => void save(answers, weights)}
-        onSkip={(weights) => void save({ ...(intake ?? emptyIntakeResponses), setup: emptyDiarySetup }, weights)}
+        onSkip={(weights) =>
+          void save({ ...emptyIntakeResponses, setup: emptyDiarySetup }, weights, true)
+        }
       />
     </main>
   );
