@@ -6,6 +6,8 @@ import {
   foodValidator,
   goalsValidator,
   intakeValidator,
+  movementKind,
+  movementPoint,
   profileValidator,
   workoutExerciseValidator,
 } from "./schema";
@@ -17,6 +19,134 @@ const defaultGoals = {
   proteinGrams: 0,
   workoutsPerMonth: 0,
 };
+
+const movementSummary = v.object({
+  id: v.id("movementLogs"), day: v.string(), kind: movementKind,
+  steps: v.union(v.number(), v.null()), distanceMeters: v.number(), durationSeconds: v.number(),
+  startedAt: v.number(), hasRoute: v.boolean(),
+});
+
+function movementDistance(points: Array<{ lat: number; lon: number; time: number; segment: number }>) {
+  let distance = 0;
+  const rad = Math.PI / 180;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if (a.segment !== b.segment) continue;
+    const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+    const meters = 12742000 * Math.asin(Math.sqrt(Math.min(1, h)));
+    if (b.time <= a.time || meters / ((b.time - a.time) / 1000) > 20) throw new ConvexError("INVALID_ROUTE");
+    distance += meters;
+  }
+  return distance;
+}
+
+function daySteps(rows: Array<{ kind: string; steps: number | null }>) {
+  const manual = rows.find(row => row.kind === "manual");
+  return manual?.steps ?? rows.filter(row => row.kind !== "manual").reduce((sum, row) => sum + (row.steps ?? 0), 0);
+}
+
+export const getMovementOverview = query({
+  args: { day: v.string() },
+  returns: v.object({ todaySteps: v.number(), manualSteps: v.union(v.number(), v.null()), recent: v.array(movementSummary) }),
+  handler: async (ctx, { day }) => {
+    const user = await requireUser(ctx);
+    const [today, recent] = await Promise.all([
+      ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id).eq("day", day)).take(200),
+      ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).order("desc").take(30),
+    ]);
+    return {
+      todaySteps: daySteps(today), manualSteps: today.find(row => row.kind === "manual")?.steps ?? null,
+      recent: recent.map(row => ({ id: row._id, day: row.day, kind: row.kind, steps: row.steps,
+        distanceMeters: row.distanceMeters, durationSeconds: row.durationSeconds, startedAt: row.startedAt,
+        hasRoute: row.hasRoute })),
+    };
+  },
+});
+
+export const getMovementRoute = query({
+  args: { id: v.id("movementLogs") },
+  returns: v.union(v.null(), v.array(movementPoint)),
+  handler: async (ctx, { id }) => {
+    const user = await requireUser(ctx);
+    const row = await ctx.db.get(id);
+    if (!row || row.userId !== user.id) return null;
+    const route = await ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", user.id).eq("logId", id)).unique();
+    return route?.points ?? null;
+  },
+});
+
+export const saveMovement = mutation({
+  args: {
+    clientId: v.string(), day: v.string(), kind: movementKind, steps: v.union(v.number(), v.null()),
+    distanceMeters: v.number(), durationSeconds: v.number(), startedAt: v.number(), points: v.array(movementPoint),
+  },
+  returns: v.id("movementLogs"),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const date = new Date(args.day + "T12:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(args.day) || !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== args.day || !/^[a-zA-Z0-9:_-]{1,100}$/.test(args.clientId) ||
+        !Number.isFinite(args.startedAt) || args.startedAt < 946684800000 || args.startedAt > Date.now() + 300000 ||
+        !Number.isFinite(args.distanceMeters) || args.distanceMeters < 0 || args.distanceMeters > 100000 ||
+        !Number.isInteger(args.durationSeconds) || args.durationSeconds < 0 || args.durationSeconds > 86400 ||
+        (args.steps !== null && (!Number.isInteger(args.steps) || args.steps < 0 || args.steps > 100000)) ||
+        args.points.length > 1500) throw new ConvexError("INVALID_MOVEMENT");
+    if (args.kind === "manual" && (args.steps === null || args.points.length || args.distanceMeters || args.durationSeconds))
+      throw new ConvexError("INVALID_MOVEMENT");
+    if (args.kind === "steps" && (args.steps === null || args.points.length || args.distanceMeters))
+      throw new ConvexError("INVALID_MOVEMENT");
+    for (const p of args.points) {
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || Math.abs(p.lat) > 85 ||
+          Math.abs(p.lon) > 180 || !Number.isFinite(p.time) || p.time < args.startedAt - 60000 ||
+          p.time > Date.now() + 300000 || !Number.isInteger(p.segment) || p.segment < 0 || p.segment > 1500)
+        throw new ConvexError("INVALID_ROUTE");
+    }
+    const distanceMeters = args.points.length > 1 ? Math.round(movementDistance(args.points)) : Math.round(args.distanceMeters);
+    if (distanceMeters > 100000) throw new ConvexError("INVALID_ROUTE");
+    const clientId = args.kind === "manual" ? "manual:" + args.day : args.clientId;
+    const existing = await ctx.db.query("movementLogs").withIndex("by_user_client", q => q.eq("userId", user.id).eq("clientId", clientId)).unique();
+    const { points, ...fields } = args;
+    const hasRoute = points.length > 1 && distanceMeters > 0;
+    const value = { ...fields, clientId, distanceMeters, hasRoute };
+    if (existing) {
+      if (args.kind === "manual" && existing.kind === "manual") await ctx.db.patch(existing._id, value);
+      return existing._id;
+    }
+    const id = await ctx.db.insert("movementLogs", { userId: user.id, ...value });
+    if (hasRoute) await ctx.db.insert("movementRoutes", { userId: user.id, logId: id, points });
+    return id;
+  },
+});
+
+export const deleteMovement = mutation({
+  args: { id: v.id("movementLogs") },
+  returns: v.null(),
+  handler: async (ctx, { id }) => {
+    const user = await requireUser(ctx);
+    const row = await ctx.db.get(id);
+    if (!row || row.userId !== user.id) throw new ConvexError("NOT_FOUND");
+    const route = await ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", user.id).eq("logId", id)).unique();
+    if (route) await ctx.db.delete(route._id);
+    await ctx.db.delete(id);
+    return null;
+  },
+});
+
+export const deleteMovementHistory = mutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const rows = await ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).take(20);
+    for (const row of rows) {
+      const route = await ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", user.id).eq("logId", row._id)).unique();
+      if (route) await ctx.db.delete(route._id);
+      await ctx.db.delete(row._id);
+    }
+    return rows.length === 20;
+  },
+});
 
 const genderValidator = v.union(
   v.literal("male"), v.literal("female"), v.literal("nonbinary"),
@@ -123,7 +253,7 @@ export const getAchievements = query({
 const medalLevel = v.union(v.literal("bronze"), v.literal("silver"), v.literal("gold"));
 const medalCollection = v.object({
   key: v.string(), title: v.string(), description: v.string(),
-  category: v.union(v.literal("profile"), v.literal("workouts"), v.literal("water"), v.literal("meals"), v.literal("weight")),
+  category: v.union(v.literal("profile"), v.literal("workouts"), v.literal("water"), v.literal("meals"), v.literal("weight"), v.literal("movement")),
   progress: v.number(),
   levels: v.array(v.object({ level: medalLevel, target: v.number(), unlockedAt: v.union(v.number(), v.null()) })),
 });
@@ -134,6 +264,17 @@ export const getMedalCollections = query({
   handler: async (ctx) => {
     const user = await requireUser(ctx);
     const { training, trainingDays, waterDays, mealDays, weightDays, identity } = await achievementEvents(ctx, user);
+    const movement = await ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(500);
+    const days = new Map<string, { automatic: number; manual: number | null; time: number }>();
+    for (const row of movement) {
+      const day = days.get(row.day) ?? { automatic: 0, manual: null, time: row.startedAt };
+      if (row.kind === "manual") day.manual = row.steps;
+      else day.automatic += row.steps ?? 0;
+      days.set(row.day, day);
+    }
+    let stepTotal = 0;
+    const stepProgress = [...days.values()].map(day => ({ total: stepTotal += day.manual ?? day.automatic, time: day.time }));
+    const routes = movement.filter(row => row.hasRoute && row.distanceMeters > 0).map(row => row.startedAt);
     function collection(
       key: string, title: string, description: string, category: "workouts" | "water" | "meals" | "weight",
       events: number[], targets: [number, number, number],
@@ -149,6 +290,17 @@ export const getMedalCollections = query({
     return [
       { key: "identity", title: "Primeiro passo", description: "Complete seu perfil.", category: "profile" as const,
         progress: identity.length, levels: [{ level: "bronze" as const, target: 1, unlockedAt: identity[0] ?? null }] },
+      { key: "steps", title: "Passos acumulados", description: "Acumule passos registrados nas atividades ou manualmente.",
+        category: "movement" as const, progress: stepTotal,
+        levels: (["bronze", "silver", "gold"] as const).map((level, index) => {
+          const target = [500, 2500, 10000][index];
+          return { level, target, unlockedAt: stepProgress.find(day => day.total >= target)?.time ?? null };
+        }) },
+      { key: "routes", title: "Explorador de rotas", description: "Salve percursos com mapa no seu histórico.",
+        category: "movement" as const, progress: routes.length,
+        levels: (["bronze", "silver", "gold"] as const).map((level, index) => ({
+          level, target: [1, 5, 15][index], unlockedAt: routes[[1, 5, 15][index] - 1] ?? null,
+        })) },
       collection("training", "Em movimento", "Finalize sessões de treino.", "workouts", training, [1, 5, 15]),
       collection("training-days", "Constância no treino", "Treine em dias diferentes.", "workouts", trainingDays, [3, 7, 20]),
       collection("water", "Hidratação em dia", "Registre água em dias diferentes.", "water", waterDays, [1, 7, 30]),

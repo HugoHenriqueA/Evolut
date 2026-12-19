@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import LocaleNumberInput from "../LocaleNumberInput";
-import { ChevronRight, History, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
+import { ChevronRight, Footprints, History, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -43,6 +43,7 @@ export function MoreScreen({
   onProfile,
   onGoals,
   onAchievements,
+  onMovement,
   onIdentity,
 }: {
   profile: Profile;
@@ -56,6 +57,7 @@ export function MoreScreen({
   }) => void;
   onGoals: (goals: Goals) => void;
   onAchievements: () => void;
+  onMovement: () => void;
   onIdentity: () => void;
 }) {
   const [page, setPage] = useState<"hub" | "goals" | "settings">("hub");
@@ -101,6 +103,8 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
+          <MenuItem icon={<Footprints size={19} />} title="Passos e percursos"
+            description="GPS, passos e histórico de atividades" onClick={onMovement} />
           <MenuItem icon={<Medal size={19} />} title="Medalhas"
             description="Suas conquistas e progresso pessoal" onClick={onAchievements} />
           <MenuItem icon={<UserRound size={19} />} title="Perfil pessoal"

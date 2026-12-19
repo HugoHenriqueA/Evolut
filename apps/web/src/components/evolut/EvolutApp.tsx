@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   Droplets,
   Dumbbell,
+  Footprints,
   Home,
   Plus,
   Settings2,
@@ -24,6 +25,7 @@ import MealIdeas from "./screens/MealIdeas";
 import EvolutionScreen from "./screens/EvolutionScreen";
 import { MoreScreen } from "./screens/MoreScreen";
 import MemberIdentity from "./MemberIdentity";
+import MovementScreen from "./MovementScreen";
 import Achievements, { AchievementCelebration, AchievementSpotlight, earnedMedals, medalKey, type EarnedMedal } from "./Achievements";
 
 import Notifications from "./screens/Notifications";
@@ -34,7 +36,7 @@ import NutritionIntakeQuestionnaire, {
 } from "./screens/NutritionIntakeQuestionnaire";
 import "./evolut-theme.css";
 
-type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more" | "achievements" | "identity";
+type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more" | "achievements" | "identity" | "movement";
 type SetEntry = { repetitions: number; weightKg: number; completed: boolean };
 type SessionExercise = { exercise: Exercise; sets: SetEntry[] };
 const today = () => {
@@ -66,14 +68,19 @@ export default function EvolutApp() {
   const [navigation, setNavigation] = useState<{ screen: Screen; history: Screen[] }>({
     screen: "home", history: [],
   });
+  const [movementActive, setMovementActive] = useState(false);
   const { screen, history } = navigation;
   const setScreen = (next: Screen) => {
+    if (movementActive && next !== "movement" && !window.confirm("Sair desta tela e descartar a sessão em andamento?")) return;
+    if (next !== "movement") setMovementActive(false);
     if (next !== "nutrition") setShowIntake(false);
     setNavigation((current) => current.screen === next ? current : {
       screen: next, history: [...current.history, current.screen].slice(-20),
     });
   };
   const goBack = () => {
+    if (movementActive && !window.confirm("Sair desta tela e descartar a sessão em andamento?")) return;
+    if (movementActive) setMovementActive(false);
     if (showIntake) {
       setShowIntake(false);
       if (history.at(-1) !== "more") return;
@@ -274,6 +281,10 @@ export default function EvolutApp() {
         <div className="ev-content">
           {screen === "home" && (
             <>
+            <button type="button" className="ev-movement-shortcut" onClick={() => setScreen("movement")}>
+              <span><Footprints size={22} /></span><span><small>MOVIMENTO</small><strong>Passos e percursos</strong></span>
+              <span aria-hidden="true">→</span>
+            </button>
             {achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
             <HomeScreen
               data={data}
@@ -293,6 +304,7 @@ export default function EvolutApp() {
             </>
           )}
           {screen === "achievements" && (achievements ? <Achievements items={achievements} /> : <p role="status">Carregando medalhas…</p>)}
+          {screen === "movement" && <MovementScreen day={day} onActiveChange={setMovementActive} />}
           {screen === "identity" && (identity ? <MemberIdentity key={identity.fullName + identity.gender}
             initial={identity} onDone={goBack} /> : <p role="status">Carregando perfil…</p>)}
           {screen === "workouts" && (
@@ -392,6 +404,7 @@ export default function EvolutApp() {
               profile={data.profile}
               busy={busy}
               onAchievements={() => setScreen("achievements")}
+              onMovement={() => setScreen("movement")}
               onIdentity={() => setScreen("identity")}
               onPreferences={() => {
                 setShowIntake(true);

@@ -153,10 +153,11 @@
 @media (max-width: 480px) {
   .ev-identity { margin-top: 8px; border-radius: 20px; }
   .ev-achievements-hero > .ev-emblem { width: 56px; height: 66px; }
-  .ev-medal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .ev-medal-card { padding: 13px; border-radius: 15px; }
-  .ev-medal-card h2 { font-size: 16px; }
-  .ev-medal-card p { font-size: 12px; }
+  .ev-medal-grid { grid-template-columns: 1fr; gap: 10px; }
+  .ev-medal-card { padding: 18px; border-radius: 17px; }
+  .ev-medal-card h2 { font-size: 18px; }
+  .ev-medal-card p { font-size: 14px; }
+  .ev-level-chip { min-height: 40px; padding: 7px 12px; font-size: 14px; }
   .ev-medal-card .ev-emblem { width: 58px; height: 67px; }
 }
 @media (max-width: 340px) { .ev-medal-grid { grid-template-columns: 1fr; } }

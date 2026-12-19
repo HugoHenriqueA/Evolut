@@ -20,6 +20,11 @@ export const profileValidator = v.object({
 
 const intakeChoices = v.object({ selected: v.array(v.string()), other: v.string() });
 
+export const movementPoint = v.object({
+  lat: v.number(), lon: v.number(), time: v.number(), segment: v.number(),
+});
+export const movementKind = v.union(v.literal("walk"), v.literal("run"), v.literal("steps"), v.literal("manual"));
+
 export const intakeValidator = v.object({
   setup: v.optional(v.object({
     status: v.union(v.literal("complete"), v.literal("skipped")),
@@ -73,6 +78,16 @@ export const workoutExerciseValidator = v.object({
 });
 
 export const schema = defineSchema({
+  movementLogs: defineTable({
+    userId: v.string(), clientId: v.string(), day: v.string(), kind: movementKind,
+    steps: v.union(v.number(), v.null()), distanceMeters: v.number(), durationSeconds: v.number(),
+    startedAt: v.number(), hasRoute: v.boolean(),
+  })
+    .index("by_user_day", ["userId", "day"])
+    .index("by_user_client", ["userId", "clientId"]),
+  movementRoutes: defineTable({
+    userId: v.string(), logId: v.id("movementLogs"), points: v.array(movementPoint),
+  }).index("by_user_log", ["userId", "logId"]),
   nutritionIntakes: defineTable({
     userId: v.string(),
     answers: intakeValidator,

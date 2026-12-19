@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Activity, ArrowRight, Droplets, LockKeyhole, Medal, Scale, Sparkles, UserRound, Utensils } from "lucide-react";
+import { Activity, ArrowRight, Droplets, Footprints, LockKeyhole, Medal, Scale, Sparkles, UserRound, Utensils } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@app-mobile/backend/convex/_generated/api";
 import "./member-experience.css";
@@ -11,10 +11,11 @@ type Category = Achievement["category"];
 type Level = Achievement["levels"][number];
 export type EarnedMedal = { collection: Achievement; level: Level };
 const names = { bronze: "Bronze", silver: "Prata", gold: "Ouro" };
-const icons = { profile: UserRound, workouts: Activity, water: Droplets, meals: Utensils, weight: Scale };
+const icons = { profile: UserRound, workouts: Activity, water: Droplets, meals: Utensils, weight: Scale, movement: Footprints };
 const units: Record<string, string> = {
   training: "treinos finalizados", "training-days": "dias de treino",
   identity: "perfil completo", water: "dias com água registrada", meals: "dias com refeições registradas", weight: "dias com peso registrado",
+  steps: "passos acumulados", routes: "rotas salvas",
 };
 
 export function earnedMedals(items: Achievement[]): EarnedMedal[] {
