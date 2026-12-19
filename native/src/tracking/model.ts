@@ -14,6 +14,7 @@ export type Session = {
   segment: number;
   steps: number | null;
   stepsReliable: boolean;
+  healthConnectSteps?: boolean;
 };
 
 export function distance(a: Point, b: Point): number {

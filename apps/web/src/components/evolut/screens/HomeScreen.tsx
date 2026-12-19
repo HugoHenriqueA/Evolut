@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { launchOffer, planPrice } from "@/lib/plans";
 import LocaleNumberInput from "../LocaleNumberInput";
 import {
   Activity,
@@ -535,6 +537,15 @@ export function HomeScreen({
           <small> treinos concluídos</small>
         </strong>
         <p>Meta mensal: {number(profile.goals.workoutsPerMonth)} sessões</p>
+      </section>
+      <section className="ev-card ev-launch-offer">
+        <div>
+          <h2>Oferta de lançamento</h2>
+          <p>{launchOffer.months} meses de Plus por {planPrice(launchOffer.price)} no total. Pagamentos em breve.</p>
+        </div>
+        <Link href="/planos" className="ev-button ev-button-secondary">
+          Ver planos <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </section>
       <style>{homeStyles}</style>
     </div>

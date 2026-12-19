@@ -52,7 +52,7 @@ export default function App() {
       if (state !== "active" && Platform.OS === "android") {
         void invalidateSteps().then(async () => {
           const s = await loadSession();
-          if (s?.kind === "steps" && s.phase === "recording") await pauseTracking();
+          if (s?.kind === "steps" && s.phase === "recording" && !s.healthConnectSteps) await pauseTracking();
         });
       }
     });
@@ -88,10 +88,11 @@ export default function App() {
         if (existing.phase === "review") { deliver(existing); return; }
         setSession(existing); setVisible(true); return;
       }
-      const motion = await requestPermissions(kind);
-      if (kind === "steps" && !motion) throw new Error("Permita o acesso ao sensor de movimento para contar passos.");
-      const s = await beginSession(user, kind);
-      if (!motion) await invalidateSteps();
+      const permissions = await requestPermissions(kind);
+      if (kind === "steps" && !permissions.motion && !permissions.healthConnectSteps)
+        throw new Error("Permita o sensor de movimento ou o acesso aos passos no Health Connect.");
+      const s = await beginSession(user, kind, permissions.healthConnectSteps);
+      if (!permissions.motion) await invalidateSteps();
       setSession(await loadSession() ?? s); setVisible(true);
     });
   }
@@ -170,7 +171,7 @@ export default function App() {
             <Text style={styles.metric}>{session?.steps == null ? "Indisponível" : session.steps.toLocaleString("pt-BR")}</Text>
           </View>
           {session?.kind !== "steps" && <RoutePreview points={session?.points ?? []} />}
-          <Text style={styles.sub}>O GPS é usado durante a atividade. No Android, a contagem de passos pode ficar indisponível em segundo plano.</Text>
+          <Text style={styles.sub}>No Android, os passos em segundo plano são recuperados do Health Connect ao finalizar, quando há dados disponíveis e permissão.</Text>
           {session?.phase === "recording" ? <Action title="Pausar" onPress={() => void run(async () => setSession(await pauseTracking()))} /> :
             <Action title="Retomar" onPress={() => void run(async () => setSession(await resumeTracking()))} />}
           <Action title="Finalizar e revisar" onPress={() => void finish()} />

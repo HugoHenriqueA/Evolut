@@ -4,6 +4,7 @@ import * as TaskManager from "expo-task-manager";
 import { Pedometer } from "expo-sensors";
 import { Platform } from "react-native";
 import { appendPoint, pauseSession, resumeSession, type Kind, type Session } from "./model";
+import { readHealthSteps, requestHealthSteps } from "./health-steps";
 
 const KEY = "evolut.tracking.v1";
 export const TASK = "evolut-background-location";
@@ -72,14 +73,17 @@ export async function requestPermissions(kind: Kind) {
     const background = await Location.requestBackgroundPermissionsAsync();
     if (background.status !== "granted") throw new Error("Permita a localização em segundo plano para continuar com a tela bloqueada.");
   }
-  try { return (await Pedometer.requestPermissionsAsync()).status === "granted"; }
-  catch { return false; }
+  const healthConnectSteps = await requestHealthSteps();
+  let motion = false;
+  try { motion = (await Pedometer.requestPermissionsAsync()).status === "granted"; }
+  catch { /* Sensor opcional. */ }
+  return { motion, healthConnectSteps };
 }
-export async function beginSession(owner: string, kind: Kind) {
+export async function beginSession(owner: string, kind: Kind, healthConnectSteps = false) {
   const now = Date.now();
   const s: Session = { id: `native-${now}-${Math.random().toString(36).slice(2)}`, owner, kind,
     startedAt: now, phase: "recording", activeSince: now, intervals: [], points: [],
-    distance: 0, segment: 0, steps: null, stepsReliable: true };
+    distance: 0, segment: 0, steps: null, stepsReliable: true, healthConnectSteps };
   await serial(() => write(s));
   try { await startLocation(kind); }
   catch (e) { await serial(() => write(null)); throw e; }
@@ -114,6 +118,10 @@ export async function finishTracking() {
   const paused = await pauseTracking();
   if (!paused) return null;
   let steps = paused.steps;
+  if (Platform.OS === "android" && paused.healthConnectSteps) {
+    const healthSteps = await readHealthSteps(paused.intervals);
+    if (healthSteps !== null) steps = healthSteps;
+  }
   if (Platform.OS === "ios") {
     try {
       const counts = await Promise.all(paused.intervals.map(i => Pedometer.getStepCountAsync(new Date(i.start), new Date(i.end))));
@@ -126,6 +134,8 @@ export async function finishTracking() {
 }
 export async function recoverSession() {
   const s = await loadSession();
+  if (s?.phase === "recording" && s.kind === "steps" && s.healthConnectSteps &&
+      s.activeSince !== null && Date.now() - s.activeSince < 86400000) return s;
   if (s?.phase === "recording" && (s.kind === "steps" || !(await Location.hasStartedLocationUpdatesAsync(TASK)))) {
     return pauseTracking(Math.max(s.activeSince ?? s.startedAt, s.points.at(-1)?.time ?? s.activeSince ?? s.startedAt));
   }

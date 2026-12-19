@@ -12,7 +12,10 @@
     },
     "android": {
       "package": "fit.evolutvida.app",
-      "permissions": ["android.permission.ACTIVITY_RECOGNITION"],
+      "permissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.health.READ_STEPS"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#101810",
         "foregroundImage": "./assets/android-icon-foreground.png"
@@ -20,14 +23,24 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      ["expo-location", {
-        "locationWhenInUsePermission": "Permita que o Evolut registre seu percurso durante uma atividade.",
-        "locationAlwaysAndWhenInUsePermission": "Permita que o Evolut registre seu percurso enquanto a tela estiver bloqueada.",
-        "isIosBackgroundLocationEnabled": true,
-        "isAndroidBackgroundLocationEnabled": true,
-        "isAndroidForegroundServiceEnabled": true
-      }],
-      ["expo-sensors", { "motionPermission": "Permita que o Evolut conte os passos durante suas atividades." }]
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Permita que o Evolut registre seu percurso durante uma atividade.",
+          "locationAlwaysAndWhenInUsePermission": "Permita que o Evolut registre seu percurso enquanto a tela estiver bloqueada.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Permita que o Evolut conte os passos durante suas atividades."
+        }
+      ],
+      "react-native-health-connect",
+      ["expo-build-properties", { "android": { "minSdkVersion": 26 } }]
     ],
     "web": {
       "favicon": "./assets/favicon.png"

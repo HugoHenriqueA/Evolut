@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
+import SignupPlanPicker from "@/components/signup-plan-picker";
 import type { SignupState } from "@/components/auth-form";
 import AccountWelcome from "@/components/account-welcome";
 import AuthArrival from "@/components/auth-arrival";
@@ -21,11 +22,11 @@ import NutritionIntakeQuestionnaire, {
 
 type AuthMode = "sign-in" | "sign-up";
 
-export default function EvolutEntry() {
+export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?: AuthMode }) {
   const user = useQuery(api.auth.getCurrentUser);
   const importLegacy = useMutation(api.evolut.importLegacy);
   const importStarted = useRef(false);
-  const [mode, setMode] = useState<AuthMode>("sign-in");
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [signupState, setSignupState] = useState<SignupState>("idle");
   const [importState, setImportState] = useState<"checking" | "ready" | "error">("checking");
   const [opening, setOpening] = useState(true);
@@ -95,6 +96,11 @@ export default function EvolutEntry() {
   }
 
   if (signupState === "pending") return <LoadingScreen label="Finalizando seu cadastro…" />;
+  if (signupState === "plans") return (
+    <AuthArrival mode="sign-up">
+      <SignupPlanPicker requiresEmail={false} onFree={() => setSignupState("welcome")} />
+    </AuthArrival>
+  );
   if (signupState === "welcome") {
     return <AccountWelcome name={user.name} onContinue={() => setSignupState("idle")} />;
   }
