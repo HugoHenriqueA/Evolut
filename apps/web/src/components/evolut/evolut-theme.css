@@ -429,9 +429,40 @@
 .ev-app .ev-meal-ideas {
   margin-bottom: 16px;
 }
-.ev-app .ev-meal-ideas summary {
-  font-weight: 650;
-  cursor: pointer;
+.ev-app .ev-meal-ideas h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+.ev-app .ev-meal-ideas p,
+.ev-app .ev-suggested-workout p {
+  margin: 0;
+  color: var(--ev-muted);
+  line-height: 1.5;
+}
+.ev-meal-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.ev-meal-plan article {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ev-line);
+  border-radius: 10px;
+  background: var(--ev-raised);
+}
+.ev-meal-plan h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.ev-app .ev-suggested-workout {
+  margin: 0 0 16px;
+  border-color: var(--ev-accent);
+}
+.ev-app .ev-suggested-workout ul {
+  margin: 0;
+  color: var(--ev-muted);
 }
 .ev-app .ev-meal-ideas ul {
   padding-left: 20px;

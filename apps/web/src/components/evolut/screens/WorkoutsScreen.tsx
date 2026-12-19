@@ -3,12 +3,13 @@
 import { ArrowRight, ChevronDown, Clock3, Dumbbell, ListChecks } from "lucide-react";
 import { useState } from "react";
 import { exercises, getPlannedWorkouts, type Exercise } from "../data";
+import { getWorkoutSuggestion, type getWorkoutProfile, type WorkoutLocation } from "../intake-plan";
 
 export type WorkoutsScreenProps = {
   workoutsThisMonth: number;
   monthlyGoal: number;
   recentWorkouts: Array<{ id: string; name: string; startedAt: number; durationSeconds?: number }>;
-  movement?: "" | "home" | "gym" | "adaptations" | "outdoors";
+  preferences: ReturnType<typeof getWorkoutProfile>;
   onStartWorkout: (exerciseIds: string[], name: string) => void;
   onStartExercise: (exercise: Exercise) => void;
 };
@@ -17,17 +18,18 @@ export default function WorkoutsScreen({
   workoutsThisMonth,
   monthlyGoal,
   recentWorkouts,
-  movement,
+  preferences,
   onStartWorkout,
   onStartExercise,
 }: WorkoutsScreenProps) {
   const [equipment, setEquipment] = useState(
-    movement === "home" ? "bodyweight" : movement === "gym" ? "equipment" : "all",
+    preferences.location === "home" || preferences.location === "outdoors" ? "bodyweight" : "all",
   );
-  const [location, setLocation] = useState(movement === "home" || movement === "adaptations" ? "home" : movement === "outdoors" ? "outdoors" : "gym");
+  const [location, setLocation] = useState(preferences.location);
   const [includeCardio, setIncludeCardio] = useState(false);
   const plans = getPlannedWorkouts(location);
   const cardioId = location === "gym" ? "bicicleta" : "caminhada";
+  const suggested = getWorkoutSuggestion(preferences, location, workoutsThisMonth);
   const library = exercises.filter(
     (exercise) =>
       equipment === "all" ||
@@ -40,10 +42,10 @@ export default function WorkoutsScreen({
         <h1>Treinos</h1>
         <p>Escolha uma sessão para começar.</p>
       </header>
-      {movement === "adaptations" && (
+      {preferences.needsReview && (
         <p className="ev-diary-note">
-          Consulte movimentos e equipamentos na biblioteca. Escolha atividades de acordo com as
-          orientações que você já recebeu para suas adaptações.
+          Para a sua rotina, use a biblioteca para registrar as atividades que você já recebeu
+          orientação para fazer.
         </p>
       )}
       <section className="ev-card ev-workout-progress">
@@ -60,7 +62,7 @@ export default function WorkoutsScreen({
             : "—"}
         </span>
       </section>
-      {
+      {!preferences.needsReview && (
         <section className="ev-original-section">
           <div className="ev-row-title">
             <div>
@@ -71,7 +73,7 @@ export default function WorkoutsScreen({
           <div className="ev-workout-options">
             <label className="ev-field">
               <span>Local do treino</span>
-              <select value={location} onChange={(event) => setLocation(event.target.value)}>
+              <select value={location} onChange={(event) => setLocation(event.target.value as WorkoutLocation)}>
                 <option value="home">Em casa</option>
                 <option value="gym">Academia</option>
                 <option value="outdoors">Ao ar livre</option>
@@ -79,9 +81,24 @@ export default function WorkoutsScreen({
             </label>
             <label className="ev-cardio-option">
               <input type="checkbox" checked={includeCardio} onChange={(event) => setIncludeCardio(event.target.checked)} />
-              Incluir {location === "gym" ? "bicicleta" : "caminhada"} ao final
+              Incluir {location === "gym" ? "bicicleta" : "caminhada"} nos treinos por grupo
             </label>
           </div>
+          {suggested && (
+            <article className="ev-card ev-planned-card ev-suggested-workout">
+              <div>
+                <span className="ev-eyebrow">SUGESTÃO PARA VOCÊ</span>
+                <h3>{suggested.name}</h3>
+                <p>{suggested.reason}</p>
+              </div>
+              <ul>
+                {suggested.exerciseIds.map((id) => <li key={id}>{exercises.find((exercise) => exercise.id === id)?.name}</li>)}
+              </ul>
+              <button className="ev-button" onClick={() => onStartWorkout(suggested.exerciseIds, suggested.name)}>
+                Começar treino sugerido <ArrowRight size={16} />
+              </button>
+            </article>
+          )}
           <p className="ev-diary-note">
             As sessões são sugestões. Comece com menos séries se precisar e ajuste os movimentos
             às suas condições e orientações profissionais.
@@ -137,7 +154,7 @@ export default function WorkoutsScreen({
             </section>
           ))}
         </section>
-      }
+      )}
       <section className="ev-original-section">
         <div className="ev-row-title">
           <div>

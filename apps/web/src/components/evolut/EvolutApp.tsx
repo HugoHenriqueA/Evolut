@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { exercises, plannedWorkouts, type Exercise } from "./data";
+import { getWorkoutProfile, getWorkoutSuggestion } from "./intake-plan";
 import { HomeScreen } from "./screens/HomeScreen";
 import WorkoutsScreen from "./screens/WorkoutsScreen";
 import NutritionScreen from "./screens/NutritionScreen";
@@ -32,7 +33,6 @@ import Notifications from "./screens/Notifications";
 import NutritionIntakeQuestionnaire, {
   emptyDiarySetup,
   emptyIntakeResponses,
-  readIntakeChoices,
 } from "./screens/NutritionIntakeQuestionnaire";
 import "./evolut-theme.css";
 
@@ -143,18 +143,11 @@ export default function EvolutApp() {
   }, []);
 
   const profile = data?.profile;
-  const { movement, accessibility } = readIntakeChoices(intake);
-  const wantsAdaptations =
-    movement.selected.includes("adaptations") ||
-    accessibility.selected.some((choice) => choice !== "undisclosed");
-  const prefersHome = movement.selected.includes("home") && !movement.selected.includes("gym");
-  const workoutPreference = wantsAdaptations
-    ? "adaptations"
-    : prefersHome
-      ? "home"
-      : movement.selected.includes("gym") && !movement.selected.includes("home")
-        ? "gym"
-        : movement.selected.includes("outdoors") ? "outdoors" : "";
+  const workoutProfile = getWorkoutProfile(intake);
+  const suggestedWorkout = getWorkoutSuggestion(workoutProfile, workoutProfile.location, data?.workoutsThisMonth ?? 0);
+  const nextWorkout = suggestedWorkout ??
+    (intake !== undefined && !workoutProfile.needsReview && !workoutProfile.hasPreferences
+      ? plannedWorkouts[0] : undefined);
   const hasFoodRestriction = [...(intake?.allergies ?? []), ...(intake?.restrictions ?? [])].some(
     (choice) => choice !== "Nenhuma" && choice !== "Prefiro não informar",
   );
@@ -185,7 +178,7 @@ export default function EvolutApp() {
     setSession(
       selected.map((item) => ({
         exercise: item,
-        sets: Array.from({ length: Array.isArray(selection) || !selection ? Math.min(movement.selected.includes("starting") ? 1 : 2, item.defaultSets) : item.defaultSets }, () => ({
+        sets: Array.from({ length: Array.isArray(selection) || !selection ? Math.min(workoutProfile.beginner ? 1 : 2, item.defaultSets) : item.defaultSets }, () => ({
           repetitions: item.minRepetitions,
           weightKg: 0,
           completed: false,
@@ -296,10 +289,10 @@ export default function EvolutApp() {
               }
               onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")}
               onStart={() => {
-                if (prefersHome || wantsAdaptations || workoutPreference === "outdoors") setScreen("workouts");
-                else beginWorkout();
+                if (nextWorkout) beginWorkout(nextWorkout.exerciseIds, nextWorkout.name);
+                else setScreen("workouts");
               }}
-              showWorkoutOptions={prefersHome || wantsAdaptations || workoutPreference === "outdoors"}
+              nextWorkout={nextWorkout}
             />
             </>
           )}
@@ -312,7 +305,7 @@ export default function EvolutApp() {
               workoutsThisMonth={data.workoutsThisMonth}
               monthlyGoal={data.profile.goals.workoutsPerMonth}
               recentWorkouts={data.workouts}
-              movement={workoutPreference}
+              preferences={workoutProfile}
               onStartWorkout={beginWorkout}
               onStartExercise={(exercise) => beginWorkout(exercise)}
             />
@@ -371,7 +364,7 @@ export default function EvolutApp() {
                   </button>
                 </details>
               )}
-              {intake && !showIntake && <MealIdeas intake={intake} />}
+              {intake && !showIntake && <MealIdeas intake={intake} day={day} />}
               <NutritionScreen
                 day={day}
                 meals={data.meals}

@@ -1,9 +1,11 @@
+import { getMealPlan } from "../intake-plan";
 import { readIntakeChoices, type NutritionIntakeResponses } from "./NutritionIntakeQuestionnaire";
 
-export default function MealIdeas({ intake }: { intake: NutritionIntakeResponses }) {
+export default function MealIdeas({ intake, day }: { intake: NutritionIntakeResponses; day: string }) {
   const setup = intake.setup;
   if (setup?.status !== "complete") return null;
   const { budget, meals } = readIntakeChoices(intake);
+  const plan = getMealPlan(intake, day);
 
   const foodNotes = [
     ...intake.restrictions,
@@ -26,8 +28,23 @@ export default function MealIdeas({ intake }: { intake: NutritionIntakeResponses
   };
 
   return (
-    <details className="ev-card ev-meal-ideas">
-      <summary>Ideias para organizar a semana</summary>
+    <section className="ev-card ev-meal-ideas" aria-labelledby="ev-meal-plan-heading">
+      <h2 id="ev-meal-plan-heading">{plan.needsReview ? "Planeje suas refeições" : "Cardápio sugerido"}</h2>
+      {plan.needsReview ? (
+        <p>Organize no diário refeições e ingredientes que você já conhece e segue com orientação profissional.</p>
+      ) : (
+        <>
+          <p>Sugestões para hoje com base nos seus objetivos, na sua rotina e nas preferências do questionário.</p>
+          <div className="ev-meal-plan">
+            {plan.ideas.map((idea) => (
+              <article key={idea.time}>
+                <h3>{idea.time}</h3>
+                <p>{idea.ingredients}</p>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
       <ul>
         {budget.selected
           .filter((key) => Object.hasOwn(budgetIdeas, key))
@@ -39,17 +56,13 @@ export default function MealIdeas({ intake }: { intake: NutritionIntakeResponses
           .map((key) => (
             <li key={key}>{routine[key]}</li>
           ))}
-        {foodNotes.length > 0 ? (
+        {foodNotes.length > 0 && (
           <li>
-            Use os alimentos que você já consome dentro das suas preferências e orientações. Confira
-            os rótulos e confirme os ingredientes com quem preparou a refeição.
-          </li>
-        ) : (
-          <li>
-            Uma ideia de almoço para adaptar ao seu gosto é arroz, feijão e legumes que você já usa.
+            Confira ingredientes, rótulos e forma de preparo. Em caso de alergia, confira também
+            as advertências de contaminação cruzada.
           </li>
         )}
       </ul>
-    </details>
+    </section>
   );
 }

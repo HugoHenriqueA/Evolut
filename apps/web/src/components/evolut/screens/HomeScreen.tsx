@@ -167,7 +167,7 @@ export function HomeScreen({
   onWater,
   onUndo,
   onStart,
-  showWorkoutOptions = false,
+  nextWorkout,
 }: {
   data: HomeScreenData;
   busy: boolean;
@@ -176,7 +176,7 @@ export function HomeScreen({
   onWater: (amountMl: number) => Promise<boolean>;
   onUndo: () => void;
   onStart: () => void;
-  showWorkoutOptions?: boolean;
+  nextWorkout?: { name: string; exerciseIds: string[]; duration?: number; reason?: string };
 }) {
   const [custom, setCustom] = useState("");
   const [weather, setWeather] = useState<WeatherContext | null>(weatherCache?.value ?? null);
@@ -465,29 +465,31 @@ export function HomeScreen({
           <button disabled={busy || data.hydrationTotalMl <= 0} onClick={onUndo}>
             Desfazer último
           </button>
-          <small>Meta diária: {number(waterTarget)} ml</small>
+          <small>Meta diária: {waterTarget > 0 ? `${number(waterTarget)} ml` : "a definir"}</small>
         </footer>
+        {focus?.includes("water") && (
+          <p className="ev-subtle">Acompanhe a água que você bebe ao longo do dia.</p>
+        )}
       </section>
       <section className="ev-home-workout">
         <header>
           <div>
             <span className="ev-home-label">PRÓXIMO TREINO</span>
-            <h2>{showWorkoutOptions ? "Opções de treino" : "Peito + Tríceps"}</h2>
+            <h2>{nextWorkout?.name ?? "Opções de treino"}</h2>
           </div>
           <DumbbellIcon />
         </header>
-        {!showWorkoutOptions && (
+        {nextWorkout?.reason && <p className="ev-subtle">{nextWorkout.reason}</p>}
+        {nextWorkout && (
           <div className="ev-home-workout-meta">
             <span>
-              <ListChecks size={15} /> 8 exercícios
+              <ListChecks size={15} /> {nextWorkout.exerciseIds.length} {nextWorkout.exerciseIds.length === 1 ? "exercício" : "exercícios"}
             </span>
-            <span>
-              <Clock3 size={15} /> ~65 min
-            </span>
+            {nextWorkout.duration && <span><Clock3 size={15} /> ~{nextWorkout.duration} min</span>}
           </div>
         )}
         <button onClick={onStart}>
-          {showWorkoutOptions ? "VER OPÇÕES DE TREINO" : "COMEÇAR TREINO"} <ArrowRight size={16} />
+          {nextWorkout ? "COMEÇAR TREINO" : "VER OPÇÕES DE TREINO"} <ArrowRight size={16} />
         </button>
       </section>
       <section className="ev-home-evolution">
