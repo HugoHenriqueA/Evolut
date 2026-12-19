@@ -152,7 +152,28 @@
 }
 .ev-planned-card details li span { color: var(--ev-muted); font-size: 11px; }
 .ev-app .ev-planned-card > .ev-button { margin-top: auto; min-height: 44px; }
+.ev-app .ev-session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin-top: 8px;
+}
+.ev-app .ev-session-actions button {
+  margin: 0;
+  padding: 8px 0;
+  min-height: 36px;
+}
+.ev-app .ev-set-row input[type="text"] { min-width: 0; }
+.ev-app input[type="text"]:invalid:not(:placeholder-shown) { border-color: #e78072; }
 @media (max-width: 560px) {
+  .ev-app .ev-original-workouts .ev-exercise {
+    padding: 12px 14px;
+    gap: 2px 10px;
+  }
+  .ev-app .ev-original-workouts .ev-exercise h3 { margin: 5px 0 2px; }
+  .ev-app .ev-original-workouts .ev-exercise .ev-text-button { padding: 6px 0 0; }
+  .ev-app .ev-original-workouts .ev-planned-card { padding: 15px; gap: 9px; }
   .niq-card .niq-choice { width: auto; border-radius: 999px; }
   .niq-weight-fields > div { grid-template-columns: 1fr; }
   .ev-app .ev-topbar .ev-back span { display: none; }

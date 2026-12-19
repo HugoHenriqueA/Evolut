@@ -1,5 +1,6 @@
 "use client";
 
+import LocaleNumberInput from "../LocaleNumberInput";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, HeartHandshake } from "lucide-react";
 import type { FunctionArgs } from "convex/server";
@@ -312,10 +313,10 @@ export default function NutritionIntakeQuestionnaire({
             <p>Preencha se quiser acompanhar sua evolução desde o início.</p>
             <div>
               <label>Peso atual (kg)
-                <input type="number" inputMode="decimal" min="1" max="1000" step="0.1" placeholder="Ex. 75" value={weight} onChange={(event) => setWeight(event.target.value)} />
+                <LocaleNumberInput min={1} max={1000} placeholder="Ex. 75" value={weight} onValueChange={setWeight} />
               </label>
               <label>Meta de peso (kg)
-                <input type="number" inputMode="decimal" min="1" max="1000" step="0.1" placeholder="Ex. 70" value={goalWeight} onChange={(event) => setGoalWeight(event.target.value)} />
+                <LocaleNumberInput min={1} max={1000} placeholder="Ex. 70" value={goalWeight} onValueChange={setGoalWeight} />
               </label>
             </div>
           </fieldset>

@@ -1,5 +1,6 @@
 "use client";
 
+import LocaleNumberInput from "../LocaleNumberInput";
 import {
   Activity,
   ArrowRight,
@@ -440,21 +441,19 @@ export function HomeScreen({
         <label htmlFor="ev-water-custom">Outro valor</label>
         <div className="ev-home-custom">
           <div className="ev-water-input">
-          <input
+          <LocaleNumberInput
             id="ev-water-custom"
-            type="number"
-            min="1"
-            max="10000"
-            step="1"
-            inputMode="decimal"
+            min={1}
+            max={10000}
+            decimals={1}
             placeholder="473"
             value={custom}
-            onChange={(event) => setCustom(event.target.value)}
+            onValueChange={setCustom}
           />
           <span aria-hidden="true">ml</span>
           </div>
           <button
-            disabled={busy || !(Number(custom) > 0 && Number(custom) <= 10000)}
+            disabled={busy || !(Number(custom) >= 1 && Number(custom) <= 10000)}
             onClick={async () => {
               if (await onWater(Number(custom))) setCustom("");
             }}

@@ -1,3 +1,4 @@
+import LocaleNumberInput from "../LocaleNumberInput";
 import { Activity, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
 
@@ -58,14 +59,13 @@ export default function EvolutionScreen({
             }
           }}
         >
-          <input
+          <LocaleNumberInput
             aria-label="Peso atual em quilogramas"
             placeholder="Peso (kg)"
-            type="number"
-            step="0.1"
-            min="1"
+            min={1}
+            max={1000}
             value={weight}
-            onChange={(event) => setWeight(event.target.value)}
+            onValueChange={setWeight}
           />
           <button className="ev-button" disabled={busy || !weight}>
             <Plus size={16} /> Registrar

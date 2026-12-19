@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import LocaleNumberInput from "../LocaleNumberInput";
 import { ChevronRight, History, Ruler, Settings, Target, Trophy } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useState } from "react";
@@ -203,15 +204,14 @@ export function MoreScreen({
           <label className="ev-more-field" key={key}>
             <span>{label}</span>
             <div>
-              <input
-                type="number"
+              <LocaleNumberInput
                 min={min}
                 max={max}
-                step={step}
-                inputMode="decimal"
-                value={goals[key]}
-                onChange={(event) =>
-                  setGoals((current) => ({ ...current, [key]: Number(event.target.value) || 0 }))
+                decimals={step < 1 ? 1 : 0}
+                value={goals[key] || ""}
+                placeholder="Sem meta"
+                onValueChange={(value) =>
+                  setGoals((current) => ({ ...current, [key]: Number(value) || 0 }))
                 }
               />
               <i>{unit}</i>
@@ -259,12 +259,11 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Peso atual</span>
           <div>
-            <input
-              type="number"
-              min="0"
-              step="0.1"
+            <LocaleNumberInput
+              min={0}
+              max={1000}
               value={weight}
-              onChange={(event) => setWeight(event.target.value)}
+              onValueChange={setWeight}
             />
             <i>kg</i>
           </div>
@@ -272,12 +271,11 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Peso inicial</span>
           <div>
-            <input
-              type="number"
-              min="0"
-              step="0.1"
+            <LocaleNumberInput
+              min={0}
+              max={1000}
               value={initialWeight}
-              onChange={(event) => setInitialWeight(event.target.value)}
+              onValueChange={setInitialWeight}
             />
             <i>kg</i>
           </div>
@@ -285,11 +283,11 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Altura</span>
           <div>
-            <input
-              type="number"
-              min="0"
+            <LocaleNumberInput
+              min={0}
+              max={1000}
               value={height}
-              onChange={(event) => setHeight(event.target.value)}
+              onValueChange={setHeight}
             />
             <i>cm</i>
           </div>

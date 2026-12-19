@@ -1,5 +1,6 @@
 "use client";
 
+import LocaleNumberInput from "./LocaleNumberInput";
 import { useMutation, useQuery } from "convex/react";
 import {
   Activity,
@@ -39,7 +40,6 @@ const today = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
-const number = (value: string) => Number(value.replace(",", ".")) || 0;
 
 export default function EvolutApp() {
   const [day, setDay] = useState(today);
@@ -559,23 +559,26 @@ function SessionDialog({
               {item.sets.map((set, setIndex) => (
                 <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}>
                   <b>{setIndex + 1}</b>
-                  {item.exercise.kind === "cardio" ? <span>—</span> : <input
+                  {item.exercise.kind === "cardio" ? <span>—</span> : <LocaleNumberInput
                     aria-label="Carga em kg"
-                    type="number"
-                    min="0"
-                    step="0.5"
+                    min={0}
+                    decimals={2}
+                    max={10000}
+                    placeholder="kg"
                     value={set.weightKg || ""}
-                    onChange={(e) =>
-                      updateSet(exerciseIndex, setIndex, { weightKg: number(e.target.value) })
+                    onValueChange={(value) =>
+                      updateSet(exerciseIndex, setIndex, { weightKg: Number(value) || 0 })
                     }
                   />}
-                  <input
+                  <LocaleNumberInput
                     aria-label={item.exercise.kind === "cardio" ? "Duração em minutos" : "Repetições"}
-                    type="number"
-                    min="1"
-                    value={set.repetitions}
-                    onChange={(e) =>
-                      updateSet(exerciseIndex, setIndex, { repetitions: number(e.target.value) })
+                    min={1}
+                    max={1000}
+                    decimals={item.exercise.kind === "cardio" ? 1 : 0}
+                    placeholder={item.exercise.kind === "cardio" ? "min" : "Reps"}
+                    value={set.repetitions || ""}
+                    onValueChange={(value) =>
+                      updateSet(exerciseIndex, setIndex, { repetitions: Number(value) || 0 })
                     }
                   />
                   <input
@@ -589,14 +592,16 @@ function SessionDialog({
                   />
                 </div>
               ))}
-              {item.exercise.kind !== "cardio" && <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
-                <Plus size={15} /> Adicionar série
-              </button>}
-              {session.length > 1 && (
-                <button className="ev-text-button" onClick={() => onChange(session.filter((_, index) => index !== exerciseIndex))}>
-                  Retirar exercício
-                </button>
-              )}
+              <div className="ev-session-actions">
+                {item.exercise.kind !== "cardio" && <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
+                  <Plus size={15} /> Adicionar série
+                </button>}
+                {session.length > 1 && (
+                  <button className="ev-text-button" onClick={() => onChange(session.filter((_, index) => index !== exerciseIndex))}>
+                    Retirar exercício
+                  </button>
+                )}
+              </div>
             </Card>
           ))}
           {rest > 0 && (
@@ -616,7 +621,9 @@ function SessionDialog({
           <span>
             {completed}/{count} séries · {time}
           </span>
-          <button className="ev-button" onClick={onFinish} disabled={busy || completed === 0}>
+          <button className="ev-button" onClick={onFinish} disabled={busy || completed === 0 || session.some(item => item.sets.some(set =>
+            set.weightKg < 0 || set.weightKg > 10000 || set.repetitions > 1000 || (set.completed && set.repetitions < 1)
+          ))}>
             <Activity size={17} /> Finalizar e salvar
           </button>
         </footer>

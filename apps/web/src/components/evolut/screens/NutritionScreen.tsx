@@ -1,5 +1,6 @@
 "use client";
 
+import LocaleNumberInput from "../LocaleNumberInput";
 import { useEffect, useMemo, useState } from "react";
 import { Search, Utensils, X } from "lucide-react";
 import { useQuery } from "convex/react";
@@ -445,12 +446,11 @@ export default function NutritionScreen({
           {selected && (
             <div className="ev-form-grid">
               <Field label="Quantidade (g)">
-                <input
-                  type="number"
-                  min="0.1"
-                  step="0.1"
+                <LocaleNumberInput
+                  min={0.1}
+                  max={10000}
                   value={grams}
-                  onChange={(e) => setGrams(Number(e.target.value) || 0)}
+                  onValueChange={(value) => setGrams(Number(value) || 0)}
                 />
               </Field>
               <div className="ev-subtle" role="status">
@@ -488,35 +488,31 @@ export default function NutritionScreen({
                 />
               </Field>
               <Field label="Calorias / 100 g">
-                <input
-                  type="number"
-                  min="0"
+                <LocaleNumberInput
+                  min={0}
                   value={custom.calories}
-                  onChange={(e) => setCustom({ ...custom, calories: e.target.value })}
+                  onValueChange={(value) => setCustom({ ...custom, calories: value })}
                 />
               </Field>
               <Field label="Proteína / 100 g">
-                <input
-                  type="number"
-                  min="0"
+                <LocaleNumberInput
+                  min={0}
                   value={custom.protein}
-                  onChange={(e) => setCustom({ ...custom, protein: e.target.value })}
+                  onValueChange={(value) => setCustom({ ...custom, protein: value })}
                 />
               </Field>
               <Field label="Carboidratos / 100 g">
-                <input
-                  type="number"
-                  min="0"
+                <LocaleNumberInput
+                  min={0}
                   value={custom.carbs}
-                  onChange={(e) => setCustom({ ...custom, carbs: e.target.value })}
+                  onValueChange={(value) => setCustom({ ...custom, carbs: value })}
                 />
               </Field>
               <Field label="Gorduras / 100 g">
-                <input
-                  type="number"
-                  min="0"
+                <LocaleNumberInput
+                  min={0}
                   value={custom.fat}
-                  onChange={(e) => setCustom({ ...custom, fat: e.target.value })}
+                  onValueChange={(value) => setCustom({ ...custom, fat: value })}
                 />
               </Field>
               <button
