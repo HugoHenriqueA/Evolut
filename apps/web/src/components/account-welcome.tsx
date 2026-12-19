@@ -11,7 +11,7 @@ export default function AccountWelcome({ name, onContinue }: { name: string; onC
 
   useEffect(() => {
     heading.current?.focus();
-    const timer = window.setTimeout(() => continueRef.current(), 3500);
+    const timer = window.setTimeout(() => continueRef.current(), 5000);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -26,7 +26,7 @@ export default function AccountWelcome({ name, onContinue }: { name: string; onC
           <span className={styles.welcomeCheck}><Check size={30} strokeWidth={2.5} /></span>
         </div>
         <p className={styles.eyebrow}>CONTA CRIADA COM SUCESSO</p>
-        <h1 ref={heading} tabIndex={-1}>Seja bem-vindo ao Evolut Fit, {name}!</h1>
+        <h1 ref={heading} tabIndex={-1}>Boas-vindas ao Evolut Fit, {name}!</h1>
         <p className={styles.intro}>Vamos conhecer suas preferências para preparar sua experiência.</p>
         <button type="button" className={styles.welcomeButton} onClick={onContinue}>
           Ir para as etapas <ArrowRight size={17} aria-hidden="true" />
