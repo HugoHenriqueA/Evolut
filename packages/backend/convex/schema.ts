@@ -79,6 +79,12 @@ export const schema = defineSchema({
   profiles: defineTable({
     userId: v.string(),
     name: v.string(),
+    fullName: v.optional(v.string()),
+    identityCompletedAt: v.optional(v.number()),
+    gender: v.optional(v.union(
+      v.literal("male"), v.literal("female"), v.literal("nonbinary"),
+      v.literal("other"), v.literal("undisclosed"),
+    )),
     weightKg: v.number(),
     initialWeightKg: v.number(),
     heightCm: v.number(),

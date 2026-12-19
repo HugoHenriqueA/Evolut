@@ -12,6 +12,7 @@ import AuthInterlude from "@/components/auth-interlude";
 import entryStyles from "@/components/auth-interlude.module.css";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
 import EvolutApp from "./EvolutApp";
+import MemberIdentity from "./MemberIdentity";
 import NutritionIntakeQuestionnaire, {
   emptyDiarySetup,
   emptyIntakeResponses,
@@ -129,14 +130,21 @@ export default function EvolutEntry() {
 
 function FirstVisit({ welcomeName }: { welcomeName?: string }) {
   const intake = useQuery(api.evolut.getIntake);
+  const identity = useQuery(api.evolut.getMemberIdentity);
   const saveIntake = useMutation(api.evolut.saveIntake);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [welcomed, setWelcomed] = useState(false);
 
-  if (intake === undefined) return <LoadingScreen label="Carregando sua conta…" />;
+  if (intake === undefined || identity === undefined) return <LoadingScreen label="Carregando sua conta…" />;
+  if (!intake?.setup?.status && welcomeName && !welcomed) return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
+  if (!identity) return (
+    <main className={`ev-app ev-first-visit ${entryStyles.screenReveal}`}>
+      <div className="ev-first-visit-brand"><span aria-hidden="true" /> EVOLUT FIT</div>
+      <MemberIdentity suggestedName={welcomeName} onDone={() => undefined} />
+    </main>
+  );
   if (intake?.setup?.status) return <EvolutApp />;
-  if (welcomeName && !welcomed) return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
 
   async function save(answers: NutritionIntakeResponses, weights?: { weightKg?: number; goalWeightKg?: number }) {
     if (busy) return;

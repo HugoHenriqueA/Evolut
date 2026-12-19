@@ -23,6 +23,8 @@ import NutritionScreen from "./screens/NutritionScreen";
 import MealIdeas from "./screens/MealIdeas";
 import EvolutionScreen from "./screens/EvolutionScreen";
 import { MoreScreen } from "./screens/MoreScreen";
+import MemberIdentity from "./MemberIdentity";
+import Achievements, { AchievementCelebration, AchievementSpotlight, type Achievement } from "./Achievements";
 
 import Notifications from "./screens/Notifications";
 import NutritionIntakeQuestionnaire, {
@@ -32,7 +34,7 @@ import NutritionIntakeQuestionnaire, {
 } from "./screens/NutritionIntakeQuestionnaire";
 import "./evolut-theme.css";
 
-type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more";
+type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more" | "achievements" | "identity";
 type SetEntry = { repetitions: number; weightKg: number; completed: boolean };
 type SessionExercise = { exercise: Exercise; sets: SetEntry[] };
 const today = () => {
@@ -46,6 +48,10 @@ export default function EvolutApp() {
   const month = day.slice(0, 7);
   const data = useQuery(api.evolut.getDashboard, { day, month });
   const intake = useQuery(api.evolut.getIntake);
+  const identity = useQuery(api.evolut.getMemberIdentity);
+  const achievements = useQuery(api.evolut.getAchievements);
+  const seenAchievements = useRef<Set<string> | null>(null);
+  const [celebration, setCelebration] = useState<Achievement | null>(null);
   const saveIntake = useMutation(api.evolut.saveIntake);
   const [showIntake, setShowIntake] = useState(false);
   const updateProfile = useMutation(api.evolut.updateProfile);
@@ -85,6 +91,16 @@ export default function EvolutApp() {
   const [sessionStarted, setSessionStarted] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [rest, setRest] = useState(0);
+
+  useEffect(() => {
+    if (!achievements) return;
+    const earned = achievements.filter(item => item.unlockedAt !== null);
+    if (seenAchievements.current) {
+      const next = earned.find(item => !seenAchievements.current!.has(item.key));
+      if (next) setCelebration(next);
+    }
+    seenAchievements.current = new Set(earned.map(item => item.key));
+  }, [achievements]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -257,6 +273,8 @@ export default function EvolutApp() {
         </header>
         <div className="ev-content">
           {screen === "home" && (
+            <>
+            {achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
             <HomeScreen
               data={data}
               busy={busy}
@@ -272,7 +290,11 @@ export default function EvolutApp() {
               }}
               showWorkoutOptions={prefersHome || wantsAdaptations || workoutPreference === "outdoors"}
             />
+            </>
           )}
+          {screen === "achievements" && (achievements ? <Achievements items={achievements} /> : <p role="status">Carregando medalhas…</p>)}
+          {screen === "identity" && (identity ? <MemberIdentity key={identity.fullName + identity.gender}
+            initial={identity} onDone={goBack} /> : <p role="status">Carregando perfil…</p>)}
           {screen === "workouts" && (
             <WorkoutsScreen
               workoutsThisMonth={data.workoutsThisMonth}
@@ -369,6 +391,8 @@ export default function EvolutApp() {
             <MoreScreen
               profile={data.profile}
               busy={busy}
+              onAchievements={() => setScreen("achievements")}
+              onIdentity={() => setScreen("identity")}
               onPreferences={() => {
                 setShowIntake(true);
                 setScreen("nutrition");
@@ -412,6 +436,8 @@ export default function EvolutApp() {
           {notice}
         </div>
       )}
+      {celebration && <AchievementCelebration item={celebration} onClose={() => setCelebration(null)}
+        onOpen={() => { setCelebration(null); setScreen("achievements"); }} />}
     </div>
   );
 }

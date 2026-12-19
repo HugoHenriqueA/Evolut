@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import LocaleNumberInput from "../LocaleNumberInput";
-import { ChevronRight, History, Ruler, Settings, Target, Trophy } from "lucide-react";
+import { ChevronRight, History, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -42,6 +42,8 @@ export function MoreScreen({
   onPreferences,
   onProfile,
   onGoals,
+  onAchievements,
+  onIdentity,
 }: {
   profile: Profile;
   busy: boolean;
@@ -53,6 +55,8 @@ export function MoreScreen({
     heightCm?: number;
   }) => void;
   onGoals: (goals: Goals) => void;
+  onAchievements: () => void;
+  onIdentity: () => void;
 }) {
   const [page, setPage] = useState<"hub" | "goals" | "settings">("hub");
   const { theme, setTheme } = useTheme();
@@ -97,6 +101,10 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
+          <MenuItem icon={<Medal size={19} />} title="Medalhas"
+            description="Suas conquistas e progresso pessoal" onClick={onAchievements} />
+          <MenuItem icon={<UserRound size={19} />} title="Perfil pessoal"
+            description="Nome e gênero" onClick={onIdentity} />
           <MenuItem
             icon={<Target size={19} />}
             title="Metas"

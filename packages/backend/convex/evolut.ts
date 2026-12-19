@@ -18,6 +18,99 @@ const defaultGoals = {
   workoutsPerMonth: 0,
 };
 
+const genderValidator = v.union(
+  v.literal("male"), v.literal("female"), v.literal("nonbinary"),
+  v.literal("other"), v.literal("undisclosed"),
+);
+
+export const getMemberIdentity = query({
+  args: {},
+  returns: v.union(v.null(), v.object({
+    fullName: v.string(), displayName: v.string(), gender: genderValidator,
+  })),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const profile = await findProfile(ctx, user.id);
+    if (!profile?.fullName || !profile.gender) return null;
+    return { fullName: profile.fullName, displayName: profile.name, gender: profile.gender };
+  },
+});
+
+export const saveMemberIdentity = mutation({
+  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const fullName = args.fullName.trim().replace(/\s+/g, " ");
+    const displayName = args.displayName.trim().replace(/\s+/g, " ") || fullName.split(" ")[0];
+    if (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName) ||
+        displayName.length > 60 || !/\p{L}/u.test(displayName)) {
+      throw new ConvexError("INVALID_NAME");
+    }
+    const profile = await ensureProfile(ctx, user);
+    const existing = await findProfile(ctx, user.id);
+    const now = Date.now();
+    await ctx.db.patch(profile._id, {
+      fullName, name: displayName, gender: args.gender,
+      identityCompletedAt: existing?.identityCompletedAt ?? now, updatedAt: now,
+    });
+    return null;
+  },
+});
+
+const achievementValidator = v.object({
+  key: v.string(), title: v.string(), description: v.string(),
+  category: v.union(v.literal("profile"), v.literal("workouts"), v.literal("water"), v.literal("meals"), v.literal("weight")),
+  progress: v.number(), target: v.number(), unlockedAt: v.union(v.number(), v.null()),
+});
+
+export const getAchievements = query({
+  args: {},
+  returns: v.array(achievementValidator),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const [profile, workouts, water, meals, weights] = await Promise.all([
+      findProfile(ctx, user.id),
+      ctx.db.query("workoutSessions").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(500),
+      ctx.db.query("hydrationEntries").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(1500),
+      ctx.db.query("meals").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(1000),
+      ctx.db.query("weightLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(500),
+    ]);
+    function uniqueDays(rows: Array<{ day: string; time: number }>) {
+      const days = new Map<string, number>();
+      for (const row of rows) if (!days.has(row.day)) days.set(row.day, row.time);
+      return [...days.values()];
+    }
+    const training = workouts.filter(w => w.completed).map(w => w.endedAt ?? w.startedAt);
+    const trainingDays = uniqueDays(workouts.filter(w => w.completed).map(w => ({ day: w.day, time: w.endedAt ?? w.startedAt })));
+    const waterDays = uniqueDays(water.filter(w => w.amountMl > 0).map(w => ({ day: w.day, time: w.createdAt })));
+    const mealDays = uniqueDays(meals.map(m => ({ day: m.day, time: m.eatenAt })));
+    const weightDays = uniqueDays(weights.map(w => ({ day: w.day, time: w.createdAt })));
+    const identity = profile?.fullName && profile.gender ? [profile.identityCompletedAt ?? profile.updatedAt] : [];
+    const badge = (
+      key: string, title: string, description: string,
+      category: "profile" | "workouts" | "water" | "meals" | "weight",
+      events: number[], target: number,
+    ) => ({
+      key, title, description, category, target,
+      progress: Math.min(events.length, target),
+      unlockedAt: events.length >= target ? events[target - 1] : null,
+    });
+    return [
+      badge("identity", "Primeiro passo", "Complete seu perfil no Evolut Fit.", "profile", identity, 1),
+      badge("workout-first", "Em movimento", "Finalize seu primeiro treino.", "workouts", training, 1),
+      badge("workout-five", "Ritmo ativo", "Finalize 5 treinos.", "workouts", training, 5),
+      badge("workout-fifteen", "Constância", "Finalize 15 treinos.", "workouts", training, 15),
+      badge("workout-days", "Semana em ação", "Treine em 7 dias diferentes.", "workouts", trainingDays, 7),
+      badge("water-first", "Dose de água", "Registre sua hidratação pela primeira vez.", "water", waterDays, 1),
+      badge("water-days", "Hidratação em dia", "Registre água em 7 dias diferentes.", "water", waterDays, 7),
+      badge("meals-first", "À mesa", "Registre sua primeira refeição.", "meals", mealDays, 1),
+      badge("meals-days", "Diário presente", "Registre refeições em 7 dias diferentes.", "meals", mealDays, 7),
+      badge("weight-days", "Acompanhar é cuidar", "Registre seu peso em 3 dias diferentes, se desejar.", "weight", weightDays, 3),
+    ];
+  },
+});
+
 const dashboardProfileValidator = profileValidator;
 const hydrationEntryValidator = v.object({
   id: v.id("hydrationEntries"),

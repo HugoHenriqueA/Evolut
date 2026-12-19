@@ -1,0 +1,149 @@
+.ev-identity, .ev-achievements { color: var(--ev-ink); }
+.ev-identity {
+  width: min(100%, 540px);
+  margin: 18px auto 40px;
+  padding: clamp(20px, 4vw, 36px);
+  border: 1px solid var(--ev-line);
+  border-radius: 26px;
+  background: var(--ev-surface);
+  box-shadow: 0 16px 50px #00000015;
+}
+.ev-identity-art {
+  display: grid; place-items: center;
+  width: 58px; height: 58px; margin-bottom: 22px;
+  border-radius: 20px; color: var(--ev-accent); background: var(--ev-highlight);
+  border: 1px solid var(--ev-line);
+}
+.ev-experience-eyebrow {
+  display: flex; align-items: center; gap: 7px;
+  color: var(--ev-accent); font-size: 11px; font-weight: 750; letter-spacing: .14em;
+}
+.ev-identity h1, .ev-achievements h1 { margin: 8px 0; font-size: clamp(27px, 5vw, 38px); letter-spacing: -.045em; }
+.ev-experience-intro, .ev-achievements-hero p { color: var(--ev-muted); line-height: 1.55; }
+.ev-identity form { display: grid; gap: 20px; margin-top: 24px; }
+.ev-identity-field, .ev-gender-field { display: grid; gap: 9px; min-width: 0; }
+.ev-identity-field > span, .ev-gender-field legend { font-weight: 650; font-size: 14px; }
+.ev-identity-field > span { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ev-identity-field small, .ev-gender-field small { color: var(--ev-muted); font-size: 11px; font-weight: 500; }
+.ev-identity-field input {
+  width: 100%; min-height: 48px; padding: 10px 13px;
+  border: 1px solid var(--ev-line); border-radius: 13px;
+  color: var(--ev-ink); background: var(--ev-field); font: inherit;
+}
+.ev-gender-field { border: 0; padding: 0; margin: 0; }
+.ev-gender-field legend { margin-bottom: 11px; }
+.ev-gender-options, .ev-achievement-filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.ev-gender-pill, .ev-achievement-filters button {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 42px; padding: 8px 14px; border: 1px solid var(--ev-line);
+  border-radius: 999px; background: var(--ev-raised); color: var(--ev-ink);
+  cursor: pointer; font-size: 14px; font-weight: 600;
+}
+.ev-gender-pill input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ev-gender-indicator {
+  display: grid; place-items: center; width: 17px; height: 17px;
+  border: 1px solid var(--ev-muted); border-radius: 50%;
+}
+.ev-gender-pill:has(input:checked), .ev-achievement-filters button[aria-pressed="true"] {
+  background: var(--ev-highlight); border-color: var(--ev-accent); color: var(--ev-accent);
+}
+.ev-gender-pill:has(input:checked) .ev-gender-indicator { background: var(--ev-action); color: var(--ev-on-action); border-color: transparent; }
+.ev-gender-pill:focus-within, .ev-identity input:focus-visible, .ev-achievement-filters button:focus-visible,
+.ev-experience-primary:focus-visible, .ev-achievement-spotlight:focus-visible { outline: 2px solid var(--ev-accent); outline-offset: 3px; }
+.ev-identity-privacy { display: flex; align-items: flex-start; gap: 9px; color: var(--ev-muted); font-size: 13px; line-height: 1.5; margin: 0; }
+.ev-identity-privacy svg { flex: none; margin-top: 2px; }
+.ev-experience-primary {
+  display: flex; justify-content: space-between; align-items: center;
+  min-height: 48px; padding: 10px 17px; border: 0; border-radius: 13px;
+  background: var(--ev-action); color: var(--ev-on-action); font-weight: 750; cursor: pointer;
+}
+.ev-experience-primary:disabled { opacity: .5; cursor: not-allowed; }
+.ev-experience-error { color: #e16e62; }
+.ev-achievements { display: grid; gap: 20px; }
+.ev-achievements-hero {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: clamp(20px, 4vw, 34px); border: 1px solid var(--ev-line); border-radius: 24px;
+  background: radial-gradient(ellipse at 100% 0%, var(--ev-highlight), transparent 65%), var(--ev-surface);
+}
+.ev-achievements-hero p { margin: 0 0 14px; }
+.ev-achievements-hero > div { min-width: 0; flex: 1; }
+.ev-achievements-hero small, .ev-medal-card small { color: var(--ev-muted); font-size: 12px; }
+.ev-achievement-progress, .ev-medal-progress { height: 7px; border-radius: 99px; background: var(--ev-line); overflow: hidden; }
+.ev-achievement-progress { max-width: 340px; margin-bottom: 5px; }
+.ev-achievement-progress span, .ev-medal-progress span {
+  display: block; height: 100%; border-radius: inherit; background: var(--ev-action);
+  transition: width .3s ease;
+}
+.ev-medal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 14px; }
+.ev-medal-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  padding: 20px; border-radius: 20px; border: 1px solid var(--ev-line); background: var(--ev-surface);
+}
+.ev-medal-card.is-earned { background: linear-gradient(145deg, var(--ev-highlight), var(--ev-surface) 65%); }
+.ev-medal-card h2 { font-size: 19px; margin: 0; letter-spacing: -.025em; }
+.ev-medal-card p { margin: 0; color: var(--ev-muted); font-size: 14px; line-height: 1.5; flex: 1; }
+.ev-medal-status { display: flex; align-items: center; gap: 5px; color: var(--ev-muted); font-size: 11px; font-weight: 700; }
+.ev-medal-card.is-earned .ev-medal-status { color: var(--ev-accent); }
+.ev-medal-progress { width: 100%; margin-top: 7px; height: 5px; }
+.ev-emblem {
+  --medal-light: #f6df80; --medal-mid: #c69436; --medal-dark: #755015;
+  position: relative; display: inline-grid; place-items: end center; flex: none;
+  width: 78px; height: 90px;
+}
+.ev-emblem-workouts { --medal-light: #e4ef85; --medal-mid: #8cab36; --medal-dark: #526c17; }
+.ev-emblem-water { --medal-light: #a1ecff; --medal-mid: #3aa1c6; --medal-dark: #246480; }
+.ev-emblem-meals { --medal-light: #ffcb96; --medal-mid: #d68239; --medal-dark: #874817; }
+.ev-emblem-weight { --medal-light: #e1b9ff; --medal-mid: #9a68c8; --medal-dark: #614289; }
+.ev-emblem-ribbon {
+  position: absolute; top: 0; width: 43%; height: 55%;
+  background: repeating-linear-gradient(100deg, var(--medal-mid) 0 6px, var(--medal-dark) 6px 8px);
+  clip-path: polygon(0 0, 100% 0, 80% 100%, 20% 100%);
+}
+.ev-emblem-rim {
+  position: relative; display: grid; place-items: center; width: 78%; aspect-ratio: 1;
+  border-radius: 50%; background: linear-gradient(145deg, var(--medal-light), var(--medal-mid) 55%, var(--medal-dark));
+  box-shadow: inset 0 0 0 2px var(--medal-light), 0 4px 10px #0003;
+}
+.ev-emblem-core {
+  display: grid; place-items: center; width: 78%; aspect-ratio: 1; border-radius: 50%;
+  background: linear-gradient(145deg, var(--medal-light), var(--medal-mid));
+  border: 1px solid var(--medal-dark); color: var(--medal-dark);
+}
+.ev-emblem-core svg { width: 53%; height: 53%; }
+.ev-emblem.is-locked { filter: grayscale(.85); opacity: .62; }
+.ev-emblem.is-small { width: 44px; height: 51px; }
+.ev-achievement-spotlight {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+  padding: 15px 18px; margin: 0 0 18px; border: 1px solid var(--ev-line);
+  border-radius: 18px; background: linear-gradient(110deg, var(--ev-highlight), var(--ev-surface));
+  color: var(--ev-ink); cursor: pointer;
+}
+.ev-achievement-spotlight > span:nth-child(2) { display: grid; gap: 3px; flex: 1; }
+.ev-achievement-spotlight small { color: var(--ev-accent); font-weight: 750; font-size: 10px; letter-spacing: .12em; }
+.ev-achievement-spotlight > span:nth-child(2) > span { color: var(--ev-muted); font-size: 12px; }
+.ev-medal-celebration {
+  position: fixed; z-index: 50; right: 18px; bottom: 78px;
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+  max-width: calc(100vw - 24px); border: 1px solid var(--ev-accent); border-radius: 19px;
+  color: var(--ev-ink); background: var(--ev-surface); box-shadow: 0 12px 35px #0004;
+  animation: ev-medal-arrive .35s ease-out;
+}
+.ev-medal-celebration .ev-emblem { width: 45px; height: 52px; }
+.ev-medal-celebration div { display: grid; gap: 3px; }
+.ev-medal-celebration small { color: var(--ev-accent); font-size: 10px; font-weight: 750; }
+.ev-medal-celebration button { color: var(--ev-accent); padding: 7px; font-weight: 700; cursor: pointer; }
+@keyframes ev-medal-arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .ev-achievement-progress span, .ev-medal-progress span { transition: none; }
+  .ev-medal-celebration { animation: none; }
+}
+@media (max-width: 480px) {
+  .ev-identity { margin-top: 8px; border-radius: 20px; }
+  .ev-achievements-hero > .ev-emblem { width: 56px; height: 66px; }
+  .ev-medal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .ev-medal-card { padding: 13px; border-radius: 15px; }
+  .ev-medal-card h2 { font-size: 16px; }
+  .ev-medal-card p { font-size: 12px; }
+  .ev-medal-card .ev-emblem { width: 58px; height: 67px; }
+}
+@media (max-width: 340px) { .ev-medal-grid { grid-template-columns: 1fr; } }
