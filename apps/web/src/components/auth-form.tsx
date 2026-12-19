@@ -7,9 +7,11 @@ import { useQuery } from "convex/react";
 import { useState, type FormEvent } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
+import { signupPlanCallback } from "@/lib/plans";
+import SignupPlanPicker from "./signup-plan-picker";
 import styles from "./auth-form.module.css";
 
-export type SignupState = "idle" | "pending" | "welcome";
+export type SignupState = "idle" | "pending" | "plans" | "welcome";
 
 type Props = {
   mode: "sign-in" | "sign-up";
@@ -40,6 +42,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   const [error, setError] = useState("");
   const [recovering, setRecovering] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [choosingPlan, setChoosingPlan] = useState(false);
   const [notice, setNotice] = useState("");
   const isSignUp = mode === "sign-up";
 
@@ -57,7 +60,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       const credentials = { email: email.trim().toLowerCase(), password };
       if (isSignUp) onSignupState?.("pending");
       let result = isSignUp
-        ? await authClient.signUp.email({ ...credentials, name: name.trim() })
+        ? await authClient.signUp.email({ ...credentials, name: name.trim(), callbackURL: signupPlanCallback })
         : await authClient.signIn.email(credentials);
       const created = isSignUp && !result.error;
       if (isSignUp && result.error && /already|exists/i.test(`${result.error.code} ${result.error.message}`)) {
@@ -84,10 +87,12 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       if (created) {
         if (!result.data?.token) {
           onSignupState?.("idle");
-          openConfirmation(true);
+          setPassword("");
+          setVisible(false);
+          setChoosingPlan(true);
           return;
         }
-        onSignupState?.("welcome");
+        onSignupState?.("plans");
         return;
       }
       router.replace("/");
@@ -123,7 +128,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   }
 
   async function resendConfirmation() {
-    if (busy || !available?.verificationEmail) return;
+    if (busy) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -142,6 +147,14 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       setBusy(false);
     }
   }
+
+  if (choosingPlan) return (
+    <SignupPlanPicker onFree={() => {
+      setChoosingPlan(false);
+      openConfirmation(true);
+      void resendConfirmation();
+    }} />
+  );
 
   if (confirming) return (
     <div className={styles.formWrap}>

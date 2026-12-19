@@ -5,6 +5,7 @@ export function planPrice(cents: number) {
 }
 
 export const launchOffer = { price: 1490, months: 3 };
+export const signupPlanCallback = "/planos?cadastro=pendente";
 
 export const paidPlans = [
   {
