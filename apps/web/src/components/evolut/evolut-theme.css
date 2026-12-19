@@ -81,55 +81,17 @@
   color: var(--ev-muted);
   font-size: 13px;
 }
-.ev-session-exercise-details > summary {
-  cursor: pointer;
-  min-height: 48px;
-  list-style: none;
-}
-.ev-session-exercise-details > summary::-webkit-details-marker {
-  display: none;
-}
-.ev-session-exercise-details > summary > div {
-  flex: 1;
-  min-width: 0;
-}
-.ev-session-exercise-details > summary strong {
-  display: block;
-  font-size: 15px;
-}
-.ev-session-exercise-details > summary:focus-visible {
-  outline: 2px solid var(--ev-action);
-  outline-offset: 4px;
-}
-.ev-exercise-chevron {
-  flex: none;
-}
-.ev-session-exercise-details[open] .ev-exercise-chevron {
-  transform: rotate(180deg);
-}
-.ev-exercise-demo {
-  margin: 0 0 12px;
-  padding: 10px;
-  border-radius: 12px;
-  background: #151d16;
-  color: #e3eadf;
-}
-.ev-exercise-demo canvas {
-  display: block;
-  width: min(100%, 420px);
-  height: auto;
-  margin: 0 auto;
-}
-.ev-exercise-demo figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 16px;
-}
-.ev-exercise-demo figcaption button {
-  min-height: 40px;
-  color: #c8f278;
-}
+.ev-session-exercise-details > summary { cursor: pointer; min-height: 48px; list-style: none; }
+.ev-session-exercise-details > summary::-webkit-details-marker { display: none; }
+.ev-session-exercise-details > summary > div { flex: 1; min-width: 0; }
+.ev-session-exercise-details > summary strong { display: block; font-size: 15px; }
+.ev-session-exercise-details > summary:focus-visible { outline: 2px solid var(--ev-action); outline-offset: 4px; }
+.ev-exercise-chevron { flex: none; }
+.ev-session-exercise-details[open] .ev-exercise-chevron { transform: rotate(180deg); }
+.ev-exercise-demo { margin: 0 0 12px; padding: 10px; border-radius: 12px; background: #151d16; color: #e3eadf; }
+.ev-exercise-demo canvas { display: block; width: min(100%, 420px); height: auto; margin: 0 auto; }
+.ev-exercise-demo figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.ev-exercise-demo figcaption button { min-height: 40px; color: #c8f278; }
 @media (max-width: 360px) {
   .ev-app .ev-home-custom {
     grid-template-columns: minmax(0, 1fr);

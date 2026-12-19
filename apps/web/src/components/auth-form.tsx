@@ -18,13 +18,10 @@ type Props = {
 };
 
 function authError(message?: string, code?: string) {
-  if (code === "VERIFICATION_UNAVAILABLE")
-    return "O envio de confirmação está indisponível. Tente novamente mais tarde.";
+  if (code === "VERIFICATION_UNAVAILABLE") return "O envio de confirmação está indisponível. Tente novamente mais tarde.";
   const detail = `${code ?? ""} ${message ?? ""}`.toLowerCase();
-  if (detail.includes("origin"))
-    return "Este endereço ainda não está autorizado a entrar. Avise o suporte do Evolut Fit.";
-  if (detail.includes("already") || detail.includes("exists"))
-    return "Já existe uma conta com este e-mail. Tente entrar.";
+  if (detail.includes("origin")) return "Este endereço ainda não está autorizado a entrar. Avise o suporte do Evolut Fit.";
+  if (detail.includes("already") || detail.includes("exists")) return "Já existe uma conta com este e-mail. Tente entrar.";
   if (detail.includes("invalid") || detail.includes("credential")) {
     return "E-mail ou senha incorretos. Confira os dados ou recupere sua senha.";
   }
@@ -62,18 +59,12 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         ? await authClient.signUp.email({ ...credentials, name: name.trim() })
         : await authClient.signIn.email(credentials);
       const created = isSignUp && !result.error;
-      if (
-        isSignUp &&
-        result.error &&
-        /already|exists/i.test(`${result.error.code} ${result.error.message}`)
-      ) {
+      if (isSignUp && result.error && /already|exists/i.test(`${result.error.code} ${result.error.message}`)) {
         onSignupState?.("idle");
         result = await authClient.signIn.email(credentials);
         if (result.error) {
           setError("");
-          setNotice(
-            "Se você já tem uma conta, entre com a senha usada antes ou solicite um link para redefini-la.",
-          );
+          setNotice("Se você já tem uma conta, entre com a senha usada antes ou solicite um link para redefini-la.");
           setPassword("");
           setVisible(false);
           setRecovering(true);
@@ -120,11 +111,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
     setPassword("");
     setVisible(false);
     setConfirming(true);
-    setNotice(
-      afterSignup
-        ? "Se o endereço puder ser confirmado, você receberá um link. Confira também a pasta de spam."
-        : "Confirme seu endereço pelo link recebido. Se precisar, solicite outro abaixo.",
-    );
+    setNotice(afterSignup ? "Se o endereço puder ser confirmado, você receberá um link. Confira também a pasta de spam." : "Confirme seu endereço pelo link recebido. Se precisar, solicite outro abaixo.");
   }
 
   function closeConfirmation() {
@@ -146,9 +133,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       } else if (result.error && result.error.code !== "EMAIL_ALREADY_VERIFIED") {
         setError("Não foi possível solicitar o link. Tente novamente em instantes.");
       } else {
-        setNotice(
-          "Se o endereço ainda precisar de confirmação, você receberá um link. Confira também a pasta de spam.",
-        );
+        setNotice("Se o endereço ainda precisar de confirmação, você receberá um link. Confira também a pasta de spam.");
       }
     } catch {
       setError("Não foi possível conectar. Tente novamente.");
@@ -157,57 +142,21 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
     }
   }
 
-  if (confirming)
-    return (
-      <div className={styles.formWrap}>
-        <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
-        <h1>Confirme seu e-mail</h1>
-        <p className={styles.intro}>
-          <strong>{email.trim()}</strong>
-        </p>
-        {notice && (
-          <p className={styles.intro} role="status">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          className={styles.primary}
-          disabled={busy || !available?.verificationEmail}
-          type="button"
-          onClick={() => void resendConfirmation()}
-        >
-          {busy ? "Aguarde…" : "Reenviar link de confirmação"}
-        </button>
-        {available && !available.verificationEmail && (
-          <p className={styles.note}>O reenvio está indisponível no momento.</p>
-        )}
-        <p className={styles.switch}>
-          <button type="button" disabled={busy} onClick={closeConfirmation}>
-            Voltar ao login
-          </button>
-        </p>
-        {isSignUp && (
-          <p className={styles.switch}>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setConfirming(false);
-                setNotice("");
-                setError("");
-              }}
-            >
-              Corrigir endereço
-            </button>
-          </p>
-        )}
-      </div>
-    );
+  if (confirming) return (
+    <div className={styles.formWrap}>
+      <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
+      <h1>Confirme seu e-mail</h1>
+      <p className={styles.intro}><strong>{email.trim()}</strong></p>
+      {notice && <p className={styles.intro} role="status">{notice}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <button className={styles.primary} disabled={busy || !available?.verificationEmail} type="button" onClick={() => void resendConfirmation()}>
+        {busy ? "Aguarde…" : "Reenviar link de confirmação"}
+      </button>
+      {available && !available.verificationEmail && <p className={styles.note}>O reenvio está indisponível no momento.</p>}
+      <p className={styles.switch}><button type="button" disabled={busy} onClick={closeConfirmation}>Voltar ao login</button></p>
+      {isSignUp && <p className={styles.switch}><button type="button" disabled={busy} onClick={() => { setConfirming(false); setNotice(""); setError(""); }}>Corrigir endereço</button></p>}
+    </div>
+  );
 
   function openRecovery() {
     setError("");
@@ -236,10 +185,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (result.error) setError("Não foi possível solicitar a recuperação. Tente novamente.");
-      else
-        setNotice(
-          "Se houver uma conta com esse e-mail, você receberá um link para criar outra senha.",
-        );
+      else setNotice("Se houver uma conta com esse e-mail, você receberá um link para criar outra senha.");
     } catch {
       setError("Não foi possível conectar. Tente novamente.");
     } finally {
@@ -247,127 +193,62 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
     }
   }
 
-  if (recovering)
-    return (
-      <div className={styles.formWrap}>
-        <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
-        <h1>Recuperar acesso</h1>
-        <p className={styles.intro}>
-          Informe o e-mail usado no cadastro para solicitar um link de redefinição.
-        </p>
-        <form className={styles.form} onSubmit={requestRecovery}>
-          <label className={styles.field}>
-            E-mail
-            <input
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-          {notice && (
-            <p className={styles.intro} role="status">
-              {notice}
-            </p>
-          )}
-          <button className={styles.primary} disabled={busy || !available?.passwordReset}>
-            {busy ? "Enviando…" : "Enviar link de recuperação"}
-          </button>
-          {available && !available.passwordReset && (
-            <p className={styles.note}>
-              O envio de e-mails ainda está sendo configurado. Tente novamente mais tarde.
-            </p>
-          )}
-        </form>
-        <p className={styles.switch}>
-          <button type="button" onClick={closeRecovery}>
-            Voltar ao login
-          </button>
-        </p>
-      </div>
-    );
+  if (recovering) return (
+    <div className={styles.formWrap}>
+      <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
+      <h1>Recuperar acesso</h1>
+        <p className={styles.intro}>Informe o e-mail usado no cadastro para solicitar um link de redefinição.</p>
+      <form className={styles.form} onSubmit={requestRecovery}>
+        <label className={styles.field}>E-mail
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        {notice && <p className={styles.intro} role="status">{notice}</p>}
+        <button className={styles.primary} disabled={busy || !available?.passwordReset}>
+          {busy ? "Enviando…" : "Enviar link de recuperação"}
+        </button>
+        {available && !available.passwordReset && (
+          <p className={styles.note}>O envio de e-mails ainda está sendo configurado. Tente novamente mais tarde.</p>
+        )}
+      </form>
+      <p className={styles.switch}><button type="button" onClick={closeRecovery}>Voltar ao login</button></p>
+    </div>
+  );
 
   return (
     <div className={styles.formWrap}>
       <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
       <h1>{isSignUp ? "Crie sua conta" : "Entre no Evolut Fit"}</h1>
       <p className={styles.intro}>
-        {isSignUp
-          ? "Comece a acompanhar sua evolução em um só lugar."
-          : "Acesse seus registros e continue sua jornada."}
+        {isSignUp ? "Comece a acompanhar sua evolução em um só lugar." : "Acesse seus registros e continue sua jornada."}
       </p>
       <form onSubmit={submit} className={styles.form}>
         {isSignUp && (
           <label className={styles.field}>
             Seu nome
-            <input
-              autoComplete="name"
-              required
-              minLength={2}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Como podemos chamar você?"
-            />
+            <input autoComplete="name" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} placeholder="Como podemos chamar você?" />
           </label>
         )}
         <label className={styles.field}>
           E-mail
-          <input
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="voce@email.com"
-          />
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" />
         </label>
         <label className={styles.field}>
           Senha
           <span className={styles.password}>
-            <input
-              type={visible ? "text" : "password"}
-              autoComplete={isSignUp ? "new-password" : "current-password"}
-              required
-              minLength={isSignUp ? 8 : undefined}
-              maxLength={128}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={isSignUp ? "8 caracteres, letras e números" : "Sua senha"}
-            />
-            <button
-              type="button"
-              onClick={() => setVisible(!visible)}
-              aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-            >
+            <input type={visible ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} required minLength={isSignUp ? 8 : undefined} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isSignUp ? "8 caracteres, letras e números" : "Sua senha"} />
+            <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Ocultar senha" : "Mostrar senha"}>
               {visible ? "Ocultar" : "Mostrar"}
             </button>
           </span>
         </label>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
+        {error && <p className={styles.error} role="alert">{error}</p>}
         <button className={styles.primary} type="submit" disabled={busy}>
           {busy ? "Aguarde…" : isSignUp ? "Criar minha conta" : "Entrar"}
         </button>
       </form>
-      {!isSignUp && (
-        <p className={styles.switch}>
-          <button type="button" onClick={openRecovery}>
-            Esqueci minha senha
-          </button>
-        </p>
-      )}
-      <p className={styles.note}>
-        <Link href="/privacidade">Política de privacidade</Link>
-      </p>
+      {!isSignUp && <p className={styles.switch}><button type="button" onClick={openRecovery}>Esqueci minha senha</button></p>}
+      <p className={styles.note}><Link href="/privacidade">Política de privacidade</Link></p>
       {onSwitch && (
         <p className={styles.switch}>
           {isSignUp ? "Já tem conta? " : "Ainda não tem conta? "}
@@ -376,9 +257,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
           </button>
         </p>
       )}
-      <p className={styles.note}>
-        Use um e-mail ao qual você tenha acesso e uma senha criada para o Evolut Fit.
-      </p>
+      <p className={styles.note}>Use um e-mail ao qual você tenha acesso e uma senha criada para o Evolut Fit.</p>
     </div>
   );
 }

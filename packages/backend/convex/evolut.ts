@@ -21,77 +21,45 @@ const defaultGoals = {
 };
 
 const movementSummary = v.object({
-  id: v.id("movementLogs"),
-  day: v.string(),
-  kind: movementKind,
-  steps: v.union(v.number(), v.null()),
-  distanceMeters: v.number(),
-  durationSeconds: v.number(),
-  startedAt: v.number(),
-  hasRoute: v.boolean(),
+  id: v.id("movementLogs"), day: v.string(), kind: movementKind,
+  steps: v.union(v.number(), v.null()), distanceMeters: v.number(), durationSeconds: v.number(),
+  startedAt: v.number(), hasRoute: v.boolean(),
 });
 
-function movementDistance(
-  points: Array<{ lat: number; lon: number; time: number; segment: number }>,
-) {
+function movementDistance(points: Array<{ lat: number; lon: number; time: number; segment: number }>) {
   let distance = 0;
   const rad = Math.PI / 180;
   for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1],
-      b = points[i];
+    const a = points[i - 1], b = points[i];
     if (a.segment !== b.segment) continue;
-    const h =
-      Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
-      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lon - a.lon) * rad) / 2) ** 2;
+    const h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
     const meters = 12742000 * Math.asin(Math.sqrt(Math.min(1, h)));
-    if (b.time <= a.time || meters / ((b.time - a.time) / 1000) > 20)
-      throw new ConvexError("INVALID_ROUTE");
+    if (b.time <= a.time || meters / ((b.time - a.time) / 1000) > 20) throw new ConvexError("INVALID_ROUTE");
     distance += meters;
   }
   return distance;
 }
 
 function daySteps(rows: Array<{ kind: string; steps: number | null }>) {
-  const manual = rows.find((row) => row.kind === "manual");
-  return (
-    manual?.steps ??
-    rows.filter((row) => row.kind !== "manual").reduce((sum, row) => sum + (row.steps ?? 0), 0)
-  );
+  const manual = rows.find(row => row.kind === "manual");
+  return manual?.steps ?? rows.filter(row => row.kind !== "manual").reduce((sum, row) => sum + (row.steps ?? 0), 0);
 }
 
 export const getMovementOverview = query({
   args: { day: v.string() },
-  returns: v.object({
-    todaySteps: v.number(),
-    manualSteps: v.union(v.number(), v.null()),
-    recent: v.array(movementSummary),
-  }),
+  returns: v.object({ todaySteps: v.number(), manualSteps: v.union(v.number(), v.null()), recent: v.array(movementSummary) }),
   handler: async (ctx, { day }) => {
     const user = await requireUser(ctx);
     const [today, recent] = await Promise.all([
-      ctx.db
-        .query("movementLogs")
-        .withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day))
-        .take(200),
-      ctx.db
-        .query("movementLogs")
-        .withIndex("by_user_day", (q) => q.eq("userId", user.id))
-        .order("desc")
-        .take(30),
+      ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id).eq("day", day)).take(200),
+      ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).order("desc").take(30),
     ]);
     return {
-      todaySteps: daySteps(today),
-      manualSteps: today.find((row) => row.kind === "manual")?.steps ?? null,
-      recent: recent.map((row) => ({
-        id: row._id,
-        day: row.day,
-        kind: row.kind,
-        steps: row.steps,
-        distanceMeters: row.distanceMeters,
-        durationSeconds: row.durationSeconds,
-        startedAt: row.startedAt,
-        hasRoute: row.hasRoute,
-      })),
+      todaySteps: daySteps(today), manualSteps: today.find(row => row.kind === "manual")?.steps ?? null,
+      recent: recent.map(row => ({ id: row._id, day: row.day, kind: row.kind, steps: row.steps,
+        distanceMeters: row.distanceMeters, durationSeconds: row.durationSeconds, startedAt: row.startedAt,
+        hasRoute: row.hasRoute })),
     };
   },
 });
@@ -103,86 +71,46 @@ export const getMovementRoute = query({
     const user = await requireUser(ctx);
     const row = await ctx.db.get(id);
     if (!row || row.userId !== user.id) return null;
-    const route = await ctx.db
-      .query("movementRoutes")
-      .withIndex("by_user_log", (q) => q.eq("userId", user.id).eq("logId", id))
-      .unique();
+    const route = await ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", user.id).eq("logId", id)).unique();
     return route?.points ?? null;
   },
 });
 
 export const saveMovement = mutation({
   args: {
-    clientId: v.string(),
-    day: v.string(),
-    kind: movementKind,
-    steps: v.union(v.number(), v.null()),
-    distanceMeters: v.number(),
-    durationSeconds: v.number(),
-    startedAt: v.number(),
-    points: v.array(movementPoint),
+    clientId: v.string(), day: v.string(), kind: movementKind, steps: v.union(v.number(), v.null()),
+    distanceMeters: v.number(), durationSeconds: v.number(), startedAt: v.number(), points: v.array(movementPoint),
   },
   returns: v.id("movementLogs"),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const date = new Date(args.day + "T12:00:00Z");
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(args.day) ||
-      !Number.isFinite(date.getTime()) ||
-      date.toISOString().slice(0, 10) !== args.day ||
-      !/^[a-zA-Z0-9:_-]{1,100}$/.test(args.clientId) ||
-      !Number.isFinite(args.startedAt) ||
-      args.startedAt < 946684800000 ||
-      args.startedAt > Date.now() + 300000 ||
-      !Number.isFinite(args.distanceMeters) ||
-      args.distanceMeters < 0 ||
-      args.distanceMeters > 100000 ||
-      !Number.isInteger(args.durationSeconds) ||
-      args.durationSeconds < 0 ||
-      args.durationSeconds > 86400 ||
-      (args.steps !== null &&
-        (!Number.isInteger(args.steps) || args.steps < 0 || args.steps > 100000)) ||
-      args.points.length > 1500
-    )
-      throw new ConvexError("INVALID_MOVEMENT");
-    if (
-      args.kind === "manual" &&
-      (args.steps === null || args.points.length || args.distanceMeters || args.durationSeconds)
-    )
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(args.day) || !Number.isFinite(date.getTime()) ||
+        date.toISOString().slice(0, 10) !== args.day || !/^[a-zA-Z0-9:_-]{1,100}$/.test(args.clientId) ||
+        !Number.isFinite(args.startedAt) || args.startedAt < 946684800000 || args.startedAt > Date.now() + 300000 ||
+        !Number.isFinite(args.distanceMeters) || args.distanceMeters < 0 || args.distanceMeters > 100000 ||
+        !Number.isInteger(args.durationSeconds) || args.durationSeconds < 0 || args.durationSeconds > 86400 ||
+        (args.steps !== null && (!Number.isInteger(args.steps) || args.steps < 0 || args.steps > 100000)) ||
+        args.points.length > 1500) throw new ConvexError("INVALID_MOVEMENT");
+    if (args.kind === "manual" && (args.steps === null || args.points.length || args.distanceMeters || args.durationSeconds))
       throw new ConvexError("INVALID_MOVEMENT");
     if (args.kind === "steps" && (args.steps === null || args.points.length || args.distanceMeters))
       throw new ConvexError("INVALID_MOVEMENT");
     for (const p of args.points) {
-      if (
-        !Number.isFinite(p.lat) ||
-        !Number.isFinite(p.lon) ||
-        Math.abs(p.lat) > 85 ||
-        Math.abs(p.lon) > 180 ||
-        !Number.isFinite(p.time) ||
-        p.time < args.startedAt - 60000 ||
-        p.time > Date.now() + 300000 ||
-        !Number.isInteger(p.segment) ||
-        p.segment < 0 ||
-        p.segment > 1500
-      )
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon) || Math.abs(p.lat) > 85 ||
+          Math.abs(p.lon) > 180 || !Number.isFinite(p.time) || p.time < args.startedAt - 60000 ||
+          p.time > Date.now() + 300000 || !Number.isInteger(p.segment) || p.segment < 0 || p.segment > 1500)
         throw new ConvexError("INVALID_ROUTE");
     }
-    const distanceMeters =
-      args.points.length > 1
-        ? Math.round(movementDistance(args.points))
-        : Math.round(args.distanceMeters);
+    const distanceMeters = args.points.length > 1 ? Math.round(movementDistance(args.points)) : Math.round(args.distanceMeters);
     if (distanceMeters > 100000) throw new ConvexError("INVALID_ROUTE");
     const clientId = args.kind === "manual" ? "manual:" + args.day : args.clientId;
-    const existing = await ctx.db
-      .query("movementLogs")
-      .withIndex("by_user_client", (q) => q.eq("userId", user.id).eq("clientId", clientId))
-      .unique();
+    const existing = await ctx.db.query("movementLogs").withIndex("by_user_client", q => q.eq("userId", user.id).eq("clientId", clientId)).unique();
     const { points, ...fields } = args;
     const hasRoute = points.length > 1 && distanceMeters > 0;
     const value = { ...fields, clientId, distanceMeters, hasRoute };
     if (existing) {
-      if (args.kind === "manual" && existing.kind === "manual")
-        await ctx.db.patch(existing._id, value);
+      if (args.kind === "manual" && existing.kind === "manual") await ctx.db.patch(existing._id, value);
       return existing._id;
     }
     const id = await ctx.db.insert("movementLogs", { userId: user.id, ...value });
@@ -198,10 +126,7 @@ export const deleteMovement = mutation({
     const user = await requireUser(ctx);
     const row = await ctx.db.get(id);
     if (!row || row.userId !== user.id) throw new ConvexError("NOT_FOUND");
-    const route = await ctx.db
-      .query("movementRoutes")
-      .withIndex("by_user_log", (q) => q.eq("userId", user.id).eq("logId", id))
-      .unique();
+    const route = await ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", user.id).eq("logId", id)).unique();
     if (route) await ctx.db.delete(route._id);
     await ctx.db.delete(id);
     return null;
@@ -213,15 +138,9 @@ export const deleteMovementHistory = mutation({
   returns: v.boolean(),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
-    const rows = await ctx.db
-      .query("movementLogs")
-      .withIndex("by_user_day", (q) => q.eq("userId", user.id))
-      .take(20);
+    const rows = await ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).take(20);
     for (const row of rows) {
-      const route = await ctx.db
-        .query("movementRoutes")
-        .withIndex("by_user_log", (q) => q.eq("userId", user.id).eq("logId", row._id))
-        .unique();
+      const route = await ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", user.id).eq("logId", row._id)).unique();
       if (route) await ctx.db.delete(route._id);
       await ctx.db.delete(row._id);
     }
@@ -230,46 +149,26 @@ export const deleteMovementHistory = mutation({
 });
 
 const genderValidator = v.union(
-  v.literal("male"),
-  v.literal("female"),
-  v.literal("nonbinary"),
-  v.literal("other"),
-  v.literal("undisclosed"),
-  v.literal("genderfluid"),
-  v.literal("agender"),
+  v.literal("male"), v.literal("female"), v.literal("nonbinary"),
+  v.literal("other"), v.literal("undisclosed"), v.literal("genderfluid"), v.literal("agender"),
 );
 
 export const getMemberIdentity = query({
   args: {},
-  returns: v.union(
-    v.null(),
-    v.object({
-      fullName: v.string(),
-      displayName: v.string(),
-      gender: genderValidator,
-      genderDescription: v.optional(v.string()),
-    }),
-  ),
+  returns: v.union(v.null(), v.object({
+    fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()),
+  })),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
     const profile = await findProfile(ctx, user.id);
     if (!profile?.fullName || !profile.gender) return null;
-    return {
-      fullName: profile.fullName,
-      displayName: profile.name,
-      gender: profile.gender,
-      ...(profile.genderDescription ? { genderDescription: profile.genderDescription } : {}),
-    };
+    return { fullName: profile.fullName, displayName: profile.name, gender: profile.gender,
+      ...(profile.genderDescription ? { genderDescription: profile.genderDescription } : {}) };
   },
 });
 
 export const saveMemberIdentity = mutation({
-  args: {
-    fullName: v.string(),
-    displayName: v.string(),
-    gender: genderValidator,
-    genderDescription: v.optional(v.string()),
-  },
+  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
@@ -277,90 +176,48 @@ export const saveMemberIdentity = mutation({
     const displayName = args.displayName.trim().replace(/\s+/g, " ") || fullName.split(" ")[0];
     const genderDescription = args.genderDescription?.trim().replace(/\s+/g, " ") || "";
     if (genderDescription.length > 80) throw new ConvexError("INVALID_GENDER_DESCRIPTION");
-    if (
-      fullName.length < 2 ||
-      fullName.length > 100 ||
-      !/\p{L}/u.test(fullName) ||
-      displayName.length > 60 ||
-      !/\p{L}/u.test(displayName)
-    ) {
+    if (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName) ||
+        displayName.length > 60 || !/\p{L}/u.test(displayName)) {
       throw new ConvexError("INVALID_NAME");
     }
     const profile = await ensureProfile(ctx, user);
     const existing = await findProfile(ctx, user.id);
     const now = Date.now();
     await ctx.db.patch(profile._id, {
-      fullName,
-      name: displayName,
-      gender: args.gender,
-      genderDescription:
-        args.gender === "other" && genderDescription ? genderDescription : undefined,
-      identityCompletedAt: existing?.identityCompletedAt ?? now,
-      updatedAt: now,
+      fullName, name: displayName, gender: args.gender,
+      genderDescription: args.gender === "other" && genderDescription ? genderDescription : undefined,
+      identityCompletedAt: existing?.identityCompletedAt ?? now, updatedAt: now,
     });
     return null;
   },
 });
 
 const achievementValidator = v.object({
-  key: v.string(),
-  title: v.string(),
-  description: v.string(),
-  category: v.union(
-    v.literal("profile"),
-    v.literal("workouts"),
-    v.literal("water"),
-    v.literal("meals"),
-    v.literal("weight"),
-  ),
-  progress: v.number(),
-  target: v.number(),
-  unlockedAt: v.union(v.number(), v.null()),
+  key: v.string(), title: v.string(), description: v.string(),
+  category: v.union(v.literal("profile"), v.literal("workouts"), v.literal("water"), v.literal("meals"), v.literal("weight")),
+  progress: v.number(), target: v.number(), unlockedAt: v.union(v.number(), v.null()),
 });
 
 async function achievementEvents(ctx: QueryCtx, user: { id: string }) {
-  const [profile, workouts, water, meals, weights] = await Promise.all([
-    findProfile(ctx, user.id),
-    ctx.db
-      .query("workoutSessions")
-      .withIndex("by_user_day", (q) => q.eq("userId", user.id))
-      .order("asc")
-      .take(500),
-    ctx.db
-      .query("hydrationEntries")
-      .withIndex("by_user_day", (q) => q.eq("userId", user.id))
-      .order("asc")
-      .take(1500),
-    ctx.db
-      .query("meals")
-      .withIndex("by_user_day", (q) => q.eq("userId", user.id))
-      .order("asc")
-      .take(1000),
-    ctx.db
-      .query("weightLogs")
-      .withIndex("by_user_day", (q) => q.eq("userId", user.id))
-      .order("asc")
-      .take(500),
-  ]);
-  function uniqueDays(rows: Array<{ day: string; time: number }>) {
-    const days = new Map<string, number>();
-    for (const row of rows) if (!days.has(row.day)) days.set(row.day, row.time);
-    return [...days.values()];
-  }
-  const training = workouts.filter((w) => w.completed).map((w) => w.endedAt ?? w.startedAt);
-  const trainingDays = uniqueDays(
-    workouts
-      .filter((w) => w.completed)
-      .map((w) => ({ day: w.day, time: w.endedAt ?? w.startedAt })),
-  );
-  const waterDays = uniqueDays(
-    water.filter((w) => w.amountMl > 0).map((w) => ({ day: w.day, time: w.createdAt })),
-  );
-  const mealDays = uniqueDays(meals.map((m) => ({ day: m.day, time: m.eatenAt })));
-  const weightDays = uniqueDays(weights.map((w) => ({ day: w.day, time: w.createdAt })));
-  const identity =
-    profile?.fullName && profile.gender ? [profile.identityCompletedAt ?? profile.updatedAt] : [];
-  return { training, trainingDays, waterDays, mealDays, weightDays, identity };
+    const [profile, workouts, water, meals, weights] = await Promise.all([
+      findProfile(ctx, user.id),
+      ctx.db.query("workoutSessions").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(500),
+      ctx.db.query("hydrationEntries").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(1500),
+      ctx.db.query("meals").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(1000),
+      ctx.db.query("weightLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(500),
+    ]);
+    function uniqueDays(rows: Array<{ day: string; time: number }>) {
+      const days = new Map<string, number>();
+      for (const row of rows) if (!days.has(row.day)) days.set(row.day, row.time);
+      return [...days.values()];
+    }
+    const training = workouts.filter(w => w.completed).map(w => w.endedAt ?? w.startedAt);
+    const trainingDays = uniqueDays(workouts.filter(w => w.completed).map(w => ({ day: w.day, time: w.endedAt ?? w.startedAt })));
+    const waterDays = uniqueDays(water.filter(w => w.amountMl > 0).map(w => ({ day: w.day, time: w.createdAt })));
+    const mealDays = uniqueDays(meals.map(m => ({ day: m.day, time: m.eatenAt })));
+    const weightDays = uniqueDays(weights.map(w => ({ day: w.day, time: w.createdAt })));
+    const identity = profile?.fullName && profile.gender ? [profile.identityCompletedAt ?? profile.updatedAt] : [];
+    return { training, trainingDays, waterDays, mealDays, weightDays, identity };
 }
 
 export const getAchievements = query({
@@ -368,105 +225,37 @@ export const getAchievements = query({
   returns: v.array(achievementValidator),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
-    const { training, trainingDays, waterDays, mealDays, weightDays, identity } =
-      await achievementEvents(ctx, user);
+    const { training, trainingDays, waterDays, mealDays, weightDays, identity } = await achievementEvents(ctx, user);
     const badge = (
-      key: string,
-      title: string,
-      description: string,
+      key: string, title: string, description: string,
       category: "profile" | "workouts" | "water" | "meals" | "weight",
-      events: number[],
-      target: number,
+      events: number[], target: number,
     ) => ({
-      key,
-      title,
-      description,
-      category,
-      target,
+      key, title, description, category, target,
       progress: Math.min(events.length, target),
       unlockedAt: events.length >= target ? events[target - 1] : null,
     });
     return [
-      badge(
-        "identity",
-        "Primeiro passo",
-        "Complete seu perfil no Evolut Fit.",
-        "profile",
-        identity,
-        1,
-      ),
-      badge(
-        "workout-first",
-        "Em movimento",
-        "Finalize seu primeiro treino.",
-        "workouts",
-        training,
-        1,
-      ),
+      badge("identity", "Primeiro passo", "Complete seu perfil no Evolut Fit.", "profile", identity, 1),
+      badge("workout-first", "Em movimento", "Finalize seu primeiro treino.", "workouts", training, 1),
       badge("workout-five", "Ritmo ativo", "Finalize 5 treinos.", "workouts", training, 5),
       badge("workout-fifteen", "Constância", "Finalize 15 treinos.", "workouts", training, 15),
-      badge(
-        "workout-days",
-        "Semana em ação",
-        "Treine em 7 dias diferentes.",
-        "workouts",
-        trainingDays,
-        7,
-      ),
-      badge(
-        "water-first",
-        "Dose de água",
-        "Registre sua hidratação pela primeira vez.",
-        "water",
-        waterDays,
-        1,
-      ),
-      badge(
-        "water-days",
-        "Hidratação em dia",
-        "Registre água em 7 dias diferentes.",
-        "water",
-        waterDays,
-        7,
-      ),
+      badge("workout-days", "Semana em ação", "Treine em 7 dias diferentes.", "workouts", trainingDays, 7),
+      badge("water-first", "Dose de água", "Registre sua hidratação pela primeira vez.", "water", waterDays, 1),
+      badge("water-days", "Hidratação em dia", "Registre água em 7 dias diferentes.", "water", waterDays, 7),
       badge("meals-first", "À mesa", "Registre sua primeira refeição.", "meals", mealDays, 1),
-      badge(
-        "meals-days",
-        "Diário presente",
-        "Registre refeições em 7 dias diferentes.",
-        "meals",
-        mealDays,
-        7,
-      ),
-      badge(
-        "weight-days",
-        "Acompanhar é cuidar",
-        "Registre seu peso em 3 dias diferentes, se desejar.",
-        "weight",
-        weightDays,
-        3,
-      ),
+      badge("meals-days", "Diário presente", "Registre refeições em 7 dias diferentes.", "meals", mealDays, 7),
+      badge("weight-days", "Acompanhar é cuidar", "Registre seu peso em 3 dias diferentes, se desejar.", "weight", weightDays, 3),
     ];
   },
 });
 
 const medalLevel = v.union(v.literal("bronze"), v.literal("silver"), v.literal("gold"));
 const medalCollection = v.object({
-  key: v.string(),
-  title: v.string(),
-  description: v.string(),
-  category: v.union(
-    v.literal("profile"),
-    v.literal("workouts"),
-    v.literal("water"),
-    v.literal("meals"),
-    v.literal("weight"),
-    v.literal("movement"),
-  ),
+  key: v.string(), title: v.string(), description: v.string(),
+  category: v.union(v.literal("profile"), v.literal("workouts"), v.literal("water"), v.literal("meals"), v.literal("weight"), v.literal("movement")),
   progress: v.number(),
-  levels: v.array(
-    v.object({ level: medalLevel, target: v.number(), unlockedAt: v.union(v.number(), v.null()) }),
-  ),
+  levels: v.array(v.object({ level: medalLevel, target: v.number(), unlockedAt: v.union(v.number(), v.null()) })),
 });
 
 export const getMedalCollections = query({
@@ -474,13 +263,8 @@ export const getMedalCollections = query({
   returns: v.array(medalCollection),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
-    const { training, trainingDays, waterDays, mealDays, weightDays, identity } =
-      await achievementEvents(ctx, user);
-    const movement = await ctx.db
-      .query("movementLogs")
-      .withIndex("by_user_day", (q) => q.eq("userId", user.id))
-      .order("asc")
-      .take(500);
+    const { training, trainingDays, waterDays, mealDays, weightDays, identity } = await achievementEvents(ctx, user);
+    const movement = await ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).order("asc").take(500);
     const days = new Map<string, { automatic: number; manual: number | null; time: number }>();
     for (const row of movement) {
       const day = days.get(row.day) ?? { automatic: 0, manual: null, time: row.startedAt };
@@ -489,110 +273,39 @@ export const getMedalCollections = query({
       days.set(row.day, day);
     }
     let stepTotal = 0;
-    const stepProgress = [...days.values()].map((day) => ({
-      total: (stepTotal += day.manual ?? day.automatic),
-      time: day.time,
-    }));
-    const routes = movement
-      .filter((row) => row.hasRoute && row.distanceMeters > 0)
-      .map((row) => row.startedAt);
+    const stepProgress = [...days.values()].map(day => ({ total: stepTotal += day.manual ?? day.automatic, time: day.time }));
+    const routes = movement.filter(row => row.hasRoute && row.distanceMeters > 0).map(row => row.startedAt);
     function collection(
-      key: string,
-      title: string,
-      description: string,
-      category: "workouts" | "water" | "meals" | "weight",
-      events: number[],
-      targets: [number, number, number],
+      key: string, title: string, description: string, category: "workouts" | "water" | "meals" | "weight",
+      events: number[], targets: [number, number, number],
     ) {
       return {
-        key,
-        title,
-        description,
-        category,
-        progress: events.length,
+        key, title, description, category, progress: events.length,
         levels: (["bronze", "silver", "gold"] as const).map((level, index) => ({
-          level,
-          target: targets[index],
+          level, target: targets[index],
           unlockedAt: events.length >= targets[index] ? events[targets[index] - 1] : null,
         })),
       };
     }
     return [
-      {
-        key: "identity",
-        title: "Primeiro passo",
-        description: "Complete seu perfil.",
-        category: "profile" as const,
-        progress: identity.length,
-        levels: [{ level: "bronze" as const, target: 1, unlockedAt: identity[0] ?? null }],
-      },
-      {
-        key: "steps",
-        title: "Passos acumulados",
-        description: "Acumule passos registrados nas atividades ou manualmente.",
-        category: "movement" as const,
-        progress: stepTotal,
+      { key: "identity", title: "Primeiro passo", description: "Complete seu perfil.", category: "profile" as const,
+        progress: identity.length, levels: [{ level: "bronze" as const, target: 1, unlockedAt: identity[0] ?? null }] },
+      { key: "steps", title: "Passos acumulados", description: "Acumule passos registrados nas atividades ou manualmente.",
+        category: "movement" as const, progress: stepTotal,
         levels: (["bronze", "silver", "gold"] as const).map((level, index) => {
           const target = [500, 2500, 10000][index];
-          return {
-            level,
-            target,
-            unlockedAt: stepProgress.find((day) => day.total >= target)?.time ?? null,
-          };
-        }),
-      },
-      {
-        key: "routes",
-        title: "Explorador de rotas",
-        description: "Salve percursos com mapa no seu histórico.",
-        category: "movement" as const,
-        progress: routes.length,
+          return { level, target, unlockedAt: stepProgress.find(day => day.total >= target)?.time ?? null };
+        }) },
+      { key: "routes", title: "Explorador de rotas", description: "Salve percursos com mapa no seu histórico.",
+        category: "movement" as const, progress: routes.length,
         levels: (["bronze", "silver", "gold"] as const).map((level, index) => ({
-          level,
-          target: [1, 5, 15][index],
-          unlockedAt: routes[[1, 5, 15][index] - 1] ?? null,
-        })),
-      },
-      collection(
-        "training",
-        "Em movimento",
-        "Finalize sessões de treino.",
-        "workouts",
-        training,
-        [1, 5, 15],
-      ),
-      collection(
-        "training-days",
-        "Constância no treino",
-        "Treine em dias diferentes.",
-        "workouts",
-        trainingDays,
-        [3, 7, 20],
-      ),
-      collection(
-        "water",
-        "Hidratação em dia",
-        "Registre água em dias diferentes.",
-        "water",
-        waterDays,
-        [1, 7, 30],
-      ),
-      collection(
-        "meals",
-        "Diário à mesa",
-        "Registre refeições em dias diferentes.",
-        "meals",
-        mealDays,
-        [1, 7, 30],
-      ),
-      collection(
-        "weight",
-        "Acompanhar é cuidar",
-        "Registre seu peso em dias diferentes, se desejar.",
-        "weight",
-        weightDays,
-        [1, 3, 7],
-      ),
+          level, target: [1, 5, 15][index], unlockedAt: routes[[1, 5, 15][index] - 1] ?? null,
+        })) },
+      collection("training", "Em movimento", "Finalize sessões de treino.", "workouts", training, [1, 5, 15]),
+      collection("training-days", "Constância no treino", "Treine em dias diferentes.", "workouts", trainingDays, [3, 7, 20]),
+      collection("water", "Hidratação em dia", "Registre água em dias diferentes.", "water", waterDays, [1, 7, 30]),
+      collection("meals", "Diário à mesa", "Registre refeições em dias diferentes.", "meals", mealDays, [1, 7, 30]),
+      collection("weight", "Acompanhar é cuidar", "Registre seu peso em dias diferentes, se desejar.", "weight", weightDays, [1, 3, 7]),
     ];
   },
 });
@@ -656,10 +369,8 @@ export const getIntake = query({
   returns: v.union(intakeValidator, v.null()),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
-    const intake = await ctx.db
-      .query("nutritionIntakes")
-      .withIndex("by_user", (q) => q.eq("userId", user.id))
-      .unique();
+    const intake = await ctx.db.query("nutritionIntakes")
+      .withIndex("by_user", (q) => q.eq("userId", user.id)).unique();
     return intake?.answers ?? null;
   },
 });
@@ -668,49 +379,37 @@ export const saveIntake = mutation({
   args: {
     answers: v.union(intakeValidator, v.null()),
     preservePreviousOnSkip: v.optional(v.boolean()),
-    weights: v.optional(
-      v.object({
-        weightKg: v.optional(v.number()),
-        goalWeightKg: v.optional(v.number()),
-        day: v.string(),
-      }),
-    ),
+    weights: v.optional(v.object({
+      weightKg: v.optional(v.number()),
+      goalWeightKg: v.optional(v.number()),
+      day: v.string(),
+    })),
   },
   returns: v.null(),
   handler: async (ctx, { answers, weights, preservePreviousOnSkip }) => {
     const user = await requireUser(ctx);
-    const existing = await ctx.db
-      .query("nutritionIntakes")
-      .withIndex("by_user", (q) => q.eq("userId", user.id))
-      .unique();
+    const existing = await ctx.db.query("nutritionIntakes")
+      .withIndex("by_user", (q) => q.eq("userId", user.id)).unique();
     if (answers === null) {
       if (existing) await ctx.db.delete(existing._id);
       return null;
     }
     if (weights) {
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(weights.day) ||
-        [weights.weightKg, weights.goalWeightKg].some(
-          (value) => value !== undefined && (!Number.isFinite(value) || value < 1 || value > 1000),
-        )
-      ) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(weights.day) ||
+        [weights.weightKg, weights.goalWeightKg].some((value) =>
+          value !== undefined && (!Number.isFinite(value) || value < 1 || value > 1000))) {
         throw new ConvexError("Confira os valores de peso informados.");
       }
       const profile = await ensureProfile(ctx, user);
       const setInitial = weights.weightKg !== undefined && profile.weightKg === 0;
       await ctx.db.patch(profile._id, {
         ...(setInitial ? { weightKg: weights.weightKg!, initialWeightKg: weights.weightKg! } : {}),
-        ...(weights.goalWeightKg !== undefined
-          ? { goals: { ...profile.goals, weightKg: weights.goalWeightKg } }
-          : {}),
+        ...(weights.goalWeightKg !== undefined ? { goals: { ...profile.goals, weightKg: weights.goalWeightKg } } : {}),
         updatedAt: Date.now(),
       });
       if (setInitial) {
         await ctx.db.insert("weightLogs", {
-          userId: user.id,
-          day: weights.day,
-          weightKg: weights.weightKg!,
-          createdAt: Date.now(),
+          userId: user.id, day: weights.day, weightKg: weights.weightKg!, createdAt: Date.now(),
         });
       }
     }
@@ -727,44 +426,29 @@ export const saveIntake = mutation({
     if (setup && setup.accessNotes.length > 200) {
       throw new ConvexError("As observações de acessibilidade ultrapassam o limite de tamanho.");
     }
-    if (
-      setup?.choices &&
-      Object.values(setup.choices).some(
-        ({ selected, other }) =>
-          other.length > 200 ||
-          selected.length > 20 ||
-          selected.some((choice) => choice.length > 80),
-      )
-    ) {
+    if (setup?.choices && Object.values(setup.choices).some(({ selected, other }) =>
+      other.length > 200 || selected.length > 20 || selected.some((choice) => choice.length > 80),
+    )) {
       throw new ConvexError("Uma das opções ultrapassa o limite de tamanho.");
     }
     for (const value of Object.values(responses)) {
-      if (
-        typeof value === "string"
-          ? value.length > 200
-          : value.length > 20 || value.some((item) => item.length > 80)
-      ) {
+      if (typeof value === "string" ? value.length > 200 :
+        value.length > 20 || value.some((item) => item.length > 80)) {
         throw new ConvexError("Uma das respostas ultrapassa o limite de tamanho.");
       }
     }
     const disclosure = answers.setup?.healthDisclosure;
-    let savedAnswers =
-      disclosure === "no" || disclosure === "private"
-        ? { ...answers, healthConditions: [], otherCondition: "" }
-        : answers;
-    if (
-      savedAnswers.setup &&
-      ["no", "private"].includes(savedAnswers.setup.accessibilityDisclosure ?? "")
-    ) {
+    let savedAnswers = disclosure === "no" || disclosure === "private"
+      ? { ...answers, healthConditions: [], otherCondition: "" }
+      : answers;
+    if (savedAnswers.setup && ["no", "private"].includes(savedAnswers.setup.accessibilityDisclosure ?? "")) {
       const setup = savedAnswers.setup;
       savedAnswers = {
         ...savedAnswers,
         setup: {
           ...setup,
           accessNotes: "",
-          ...(setup.choices
-            ? { choices: { ...setup.choices, accessibility: { selected: [], other: "" } } }
-            : {}),
+          ...(setup.choices ? { choices: { ...setup.choices, accessibility: { selected: [], other: "" } } } : {}),
         },
       };
     }
@@ -772,9 +456,7 @@ export const saveIntake = mutation({
       savedAnswers.setup?.healthDisclosure === "yes" ||
       savedAnswers.setup?.accessibilityDisclosure === "yes" ||
       savedAnswers.setup?.accessNotes.trim() ||
-      savedAnswers.setup?.choices?.accessibility.selected.some(
-        (value) => value !== "undisclosed",
-      ) ||
+      savedAnswers.setup?.choices?.accessibility.selected.some((value) => value !== "undisclosed") ||
       savedAnswers.healthConditions.length ||
       savedAnswers.otherCondition.trim() ||
       savedAnswers.otherAllergy.trim() ||
@@ -788,12 +470,11 @@ export const saveIntake = mutation({
     }
     const sensitiveConsentAt = requiresConsent ? Date.now() : undefined;
     if (existing) await ctx.db.patch(existing._id, { answers: savedAnswers, sensitiveConsentAt });
-    else
-      await ctx.db.insert("nutritionIntakes", {
-        userId: user.id,
-        answers: savedAnswers,
-        ...(sensitiveConsentAt !== undefined ? { sensitiveConsentAt } : {}),
-      });
+    else await ctx.db.insert("nutritionIntakes", {
+      userId: user.id,
+      answers: savedAnswers,
+      ...(sensitiveConsentAt !== undefined ? { sensitiveConsentAt } : {}),
+    });
     return null;
   },
 });
@@ -810,10 +491,7 @@ function defaultProfile(name: string) {
 }
 
 async function findProfile(ctx: QueryCtx | MutationCtx, userId: string) {
-  return ctx.db
-    .query("profiles")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
-    .unique();
+  return ctx.db.query("profiles").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
 }
 
 async function ensureProfile(ctx: MutationCtx, user: { id: string; name: string }) {
@@ -841,10 +519,7 @@ function historyStart(day: string) {
 }
 
 function publicProfile(
-  profile: Pick<
-    Doc<"profiles">,
-    "name" | "weightKg" | "initialWeightKg" | "heightCm" | "goals" | "updatedAt"
-  >,
+  profile: Pick<Doc<"profiles">, "name" | "weightKg" | "initialWeightKg" | "heightCm" | "goals" | "updatedAt">,
   name: string,
 ) {
   return {
@@ -857,23 +532,12 @@ function publicProfile(
   };
 }
 
-function publicMeal({
-  _id,
-  day,
-  mealType,
-  eatenAt,
-  foods,
-  calories,
-  proteinGrams,
-  carbsGrams,
-  fatGrams,
-}: Doc<"meals">) {
+function publicMeal({ _id, day, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams }: Doc<"meals">) {
   return { id: _id, day, mealType, eatenAt, foods, calories, proteinGrams, carbsGrams, fatGrams };
 }
 
 async function mealsOnDay(ctx: QueryCtx, userId: string, day: string) {
-  const meals = await ctx.db
-    .query("meals")
+  const meals = await ctx.db.query("meals")
     .withIndex("by_user_day_time", (q) => q.eq("userId", userId).eq("day", day))
     .order("asc")
     .take(200);
@@ -886,11 +550,7 @@ export const getMealsOnDay = query({
   handler: async (ctx, { day }) => {
     const user = await requireUser(ctx);
     const date = new Date(`${day}T00:00:00.000Z`);
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-      !Number.isFinite(date.getTime()) ||
-      date.toISOString().slice(0, 10) !== day
-    ) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== day) {
       throw new ConvexError("Selecione uma data válida.");
     }
     return mealsOnDay(ctx, user.id, day);
@@ -915,105 +575,23 @@ export const getDashboard = query({
     const dayStart = `${month}-01`;
     const nextMonthStart = `${nextMonth(month)}-01`;
     const recentStart = historyStart(day);
-    const [hydration, meals, workouts, monthlyWorkouts, weightLogs, foodCatalog] =
-      await Promise.all([
-        ctx.db
-          .query("hydrationEntries")
-          .withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day))
-          .order("asc")
-          .take(200),
-        mealsOnDay(ctx, user.id, day),
-        ctx.db
-          .query("workoutSessions")
-          .withIndex("by_user_day", (q) =>
-            q.eq("userId", user.id).gte("day", recentStart).lte("day", day),
-          )
-          .order("desc")
-          .take(50),
-        ctx.db
-          .query("workoutSessions")
-          .withIndex("by_user_day", (q) =>
-            q.eq("userId", user.id).gte("day", dayStart).lt("day", nextMonthStart),
-          )
-          .take(200),
-        ctx.db
-          .query("weightLogs")
-          .withIndex("by_user_day", (q) =>
-            q.eq("userId", user.id).gte("day", recentStart).lte("day", day),
-          )
-          .order("desc")
-          .take(100),
-        ctx.db
-          .query("foodCatalog")
-          .withIndex("by_user", (q) => q.eq("userId", user.id))
-          .order("desc")
-          .take(200),
-      ]);
+    const [hydration, meals, workouts, monthlyWorkouts, weightLogs, foodCatalog] = await Promise.all([
+      ctx.db.query("hydrationEntries").withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day)).order("asc").take(200),
+      mealsOnDay(ctx, user.id, day),
+      ctx.db.query("workoutSessions").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", recentStart).lte("day", day)).order("desc").take(50),
+      ctx.db.query("workoutSessions").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", dayStart).lt("day", nextMonthStart)).take(200),
+      ctx.db.query("weightLogs").withIndex("by_user_day", (q) => q.eq("userId", user.id).gte("day", recentStart).lte("day", day)).order("desc").take(100),
+      ctx.db.query("foodCatalog").withIndex("by_user", (q) => q.eq("userId", user.id)).order("desc").take(200),
+    ]);
 
     return {
       profile: profile ? publicProfile(profile, user.name) : defaultProfile(user.name),
-      hydrationEntries: hydration.map(({ _id, day: entryDay, amountMl, createdAt }) => ({
-        id: _id,
-        day: entryDay,
-        amountMl,
-        createdAt,
-      })),
+      hydrationEntries: hydration.map(({ _id, day: entryDay, amountMl, createdAt }) => ({ id: _id, day: entryDay, amountMl, createdAt })),
       hydrationTotalMl: hydration.reduce((total, entry) => total + entry.amountMl, 0),
       meals,
-      workouts: workouts.map(
-        ({
-          _id,
-          day: workoutDay,
-          workoutId,
-          name,
-          startedAt,
-          endedAt,
-          exercises,
-          completed,
-          durationSeconds,
-        }) => ({
-          id: _id,
-          day: workoutDay,
-          workoutId,
-          name,
-          startedAt,
-          endedAt,
-          exercises,
-          completed,
-          durationSeconds,
-        }),
-      ),
-      weightLogs: weightLogs.map(({ _id, day: logDay, weightKg, createdAt }) => ({
-        id: _id,
-        day: logDay,
-        weightKg,
-        createdAt,
-      })),
-      foodCatalog: foodCatalog.map(
-        ({
-          _id,
-          foodKey,
-          name,
-          brand,
-          quantityGrams,
-          calories,
-          proteinGrams,
-          carbsGrams,
-          fatGrams,
-          updatedAt,
-        }) => ({
-          id: _id,
-          foodKey,
-          name,
-          brand,
-          quantityGrams,
-          calories,
-          proteinGrams,
-          carbsGrams,
-          fatGrams,
-          updatedAt,
-        }),
-      ),
+      workouts: workouts.map(({ _id, day: workoutDay, workoutId, name, startedAt, endedAt, exercises, completed, durationSeconds }) => ({ id: _id, day: workoutDay, workoutId, name, startedAt, endedAt, exercises, completed, durationSeconds })),
+      weightLogs: weightLogs.map(({ _id, day: logDay, weightKg, createdAt }) => ({ id: _id, day: logDay, weightKg, createdAt })),
+      foodCatalog: foodCatalog.map(({ _id, foodKey, name, brand, quantityGrams, calories, proteinGrams, carbsGrams, fatGrams, updatedAt }) => ({ id: _id, foodKey, name, brand, quantityGrams, calories, proteinGrams, carbsGrams, fatGrams, updatedAt })),
       workoutsThisMonth: monthlyWorkouts.filter((workout) => workout.completed).length,
     };
   },
@@ -1066,44 +644,25 @@ export const addHydration = mutation({
   args: { amountMl: v.number(), day: v.string() },
   returns: hydrationEntryValidator,
   handler: async (ctx, { amountMl, day }) => {
-    if (!Number.isFinite(amountMl) || amountMl <= 0 || amountMl > 10000)
-      throw new ConvexError("Quantidade de água inválida.");
+    if (!Number.isFinite(amountMl) || amountMl <= 0 || amountMl > 10000) throw new ConvexError("Quantidade de água inválida.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
     const user = await requireUser(ctx);
     const createdAt = Date.now();
-    const id = await ctx.db.insert("hydrationEntries", {
-      userId: user.id,
-      day,
-      amountMl,
-      createdAt,
-    });
+    const id = await ctx.db.insert("hydrationEntries", { userId: user.id, day, amountMl, createdAt });
     return { id, day, amountMl, createdAt };
   },
 });
 
 export const undoHydration = mutation({
   args: { day: v.string() },
-  returns: v.union(
-    v.object({ removedAmountMl: v.number(), hydrationTotalMl: v.number() }),
-    v.null(),
-  ),
+  returns: v.union(v.object({ removedAmountMl: v.number(), hydrationTotalMl: v.number() }), v.null()),
   handler: async (ctx, { day }) => {
     const user = await requireUser(ctx);
-    const latest = await ctx.db
-      .query("hydrationEntries")
-      .withIndex("by_user_day_created", (q) => q.eq("userId", user.id).eq("day", day))
-      .order("desc")
-      .first();
+    const latest = await ctx.db.query("hydrationEntries").withIndex("by_user_day_created", (q) => q.eq("userId", user.id).eq("day", day)).order("desc").first();
     if (!latest) return null;
     await ctx.db.delete(latest._id);
-    const remaining = await ctx.db
-      .query("hydrationEntries")
-      .withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day))
-      .take(200);
-    return {
-      removedAmountMl: latest.amountMl,
-      hydrationTotalMl: remaining.reduce((total, entry) => total + entry.amountMl, 0),
-    };
+    const remaining = await ctx.db.query("hydrationEntries").withIndex("by_user_day", (q) => q.eq("userId", user.id).eq("day", day)).take(200);
+    return { removedAmountMl: latest.amountMl, hydrationTotalMl: remaining.reduce((total, entry) => total + entry.amountMl, 0) };
   },
 });
 
@@ -1124,20 +683,12 @@ export const addMeal = mutation({
   returns: v.id("meals"),
   handler: async (ctx, meal) => {
     const user = await requireUser(ctx);
-    if (!Number.isFinite(meal.grams) || meal.grams <= 0)
-      throw new ConvexError("Quantidade inválida.");
-    if (
-      !meal.name.trim() ||
-      meal.name.length > 200 ||
-      !meal.mealType.trim() ||
-      [meal.calories, meal.proteinGrams, meal.carbsGrams, meal.fatGrams].some(
-        (value) => !Number.isFinite(value) || value < 0,
-      )
-    ) {
+    if (!Number.isFinite(meal.grams) || meal.grams <= 0) throw new ConvexError("Quantidade inválida.");
+    if (!meal.name.trim() || meal.name.length > 200 || !meal.mealType.trim() ||
+      [meal.calories, meal.proteinGrams, meal.carbsGrams, meal.fatGrams].some((value) => !Number.isFinite(value) || value < 0)) {
       throw new ConvexError("Confira o nome, a refeição e os valores nutricionais.");
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(meal.day))
-      throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(meal.day)) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
     const eatenAt = meal.eatenAt ?? Date.now();
     const food = {
       foodKey: `meal:${eatenAt}:${meal.name.trim().toLowerCase()}`,
@@ -1188,12 +739,7 @@ export const saveWorkout = mutation({
   returns: v.id("workoutSessions"),
   handler: async (ctx, { sessionId, completed, day, ...workout }) => {
     const user = await requireUser(ctx);
-    const storedWorkout = {
-      ...workout,
-      completed: completed ?? true,
-      day,
-      workoutId: `workout-${workout.startedAt}`,
-    };
+    const storedWorkout = { ...workout, completed: completed ?? true, day, workoutId: `workout-${workout.startedAt}` };
     if (sessionId) {
       const existing = await ctx.db.get(sessionId);
       if (!existing || existing.userId !== user.id) throw new ConvexError("Treino não encontrado.");
@@ -1208,8 +754,7 @@ export const addWeight = mutation({
   args: { weightKg: v.number(), day: v.string() },
   returns: v.id("weightLogs"),
   handler: async (ctx, { weightKg, day }) => {
-    if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 1000)
-      throw new ConvexError("Peso inválido.");
+    if (!Number.isFinite(weightKg) || weightKg <= 0 || weightKg > 1000) throw new ConvexError("Peso inválido.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new ConvexError("Dia inválido; use YYYY-MM-DD.");
     const user = await requireUser(ctx);
     const createdAt = Date.now();
@@ -1229,30 +774,11 @@ export const saveFood = mutation({
     fatGramsPer100g: v.optional(v.number()),
   },
   returns: v.id("foodCatalog"),
-  handler: async (
-    ctx,
-    { name, caloriesPer100g, proteinGramsPer100g, carbsGramsPer100g = 0, fatGramsPer100g = 0 },
-  ) => {
+  handler: async (ctx, { name, caloriesPer100g, proteinGramsPer100g, carbsGramsPer100g = 0, fatGramsPer100g = 0 }) => {
     const user = await requireUser(ctx);
-    const foodKey = `user:${name
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")}`;
-    const food = {
-      foodKey,
-      name: name.trim(),
-      quantityGrams: 100,
-      calories: caloriesPer100g,
-      proteinGrams: proteinGramsPer100g,
-      carbsGrams: carbsGramsPer100g,
-      fatGrams: fatGramsPer100g,
-    };
-    const existing = await ctx.db
-      .query("foodCatalog")
-      .withIndex("by_user_food_key", (q) => q.eq("userId", user.id).eq("foodKey", food.foodKey))
-      .unique();
+    const foodKey = `user:${name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+    const food = { foodKey, name: name.trim(), quantityGrams: 100, calories: caloriesPer100g, proteinGrams: proteinGramsPer100g, carbsGrams: carbsGramsPer100g, fatGrams: fatGramsPer100g };
+    const existing = await ctx.db.query("foodCatalog").withIndex("by_user_food_key", (q) => q.eq("userId", user.id).eq("foodKey", food.foodKey)).unique();
     const updatedAt = Date.now();
     if (existing) {
       await ctx.db.patch(existing._id, { ...food, updatedAt });
@@ -1272,9 +798,7 @@ const legacyPayloadValidator = v.object({
 });
 
 function asRecord(value: unknown): Record<string, any> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, any>)
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, any> : {};
 }
 
 function finite(value: unknown, fallback = 0) {
@@ -1289,12 +813,7 @@ function legacyDate(value: unknown, fallback: number) {
 
 function dayFromTimestamp(timestamp: number, timeZone = "UTC") {
   try {
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(timestamp);
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(timestamp);
   } catch {
     return new Date(timestamp).toISOString().slice(0, 10);
   }
@@ -1317,41 +836,21 @@ function legacyFood(item: unknown, index: number) {
 }
 
 export const importLegacy = mutation({
-  args: {
-    payload: legacyPayloadValidator,
-    importKey: v.string(),
-    timeZone: v.optional(v.string()),
-  },
-  returns: v.object({
-    imported: v.boolean(),
-    counts: v.object({
-      hydration: v.number(),
-      meals: v.number(),
-      workouts: v.number(),
-      weights: v.number(),
-      foods: v.number(),
-    }),
-  }),
+  args: { payload: legacyPayloadValidator, importKey: v.string(), timeZone: v.optional(v.string()) },
+  returns: v.object({ imported: v.boolean(), counts: v.object({ hydration: v.number(), meals: v.number(), workouts: v.number(), weights: v.number(), foods: v.number() }) }),
   handler: async (ctx, { payload, importKey, timeZone = "UTC" }) => {
     if (!importKey.trim()) throw new ConvexError("importKey é obrigatório.");
     const user = await requireUser(ctx);
     const existing = await findProfile(ctx, user.id);
     if (existing?.legacyImportKeys.includes(importKey)) {
-      return {
-        imported: false,
-        counts: { hydration: 0, meals: 0, workouts: 0, weights: 0, foods: 0 },
-      };
+      return { imported: false, counts: { hydration: 0, meals: 0, workouts: 0, weights: 0, foods: 0 } };
     }
 
     const now = Date.now();
     const legacyUser = asRecord(payload.evolut_usuario);
     const legacyProfile = asRecord(legacyUser.perfil);
     const legacyGoals = asRecord(legacyUser.metas);
-    const base = existing ?? {
-      userId: user.id,
-      ...defaultProfile(user.name),
-      legacyImportKeys: [],
-    };
+    const base = existing ?? { userId: user.id, ...defaultProfile(user.name), legacyImportKeys: [] };
     const profilePatch = {
       name: String(legacyProfile.nome ?? base.name),
       weightKg: finite(legacyProfile.pesoAtual, base.weightKg),
@@ -1372,38 +871,18 @@ export const importLegacy = mutation({
 
     const rawHydration = asRecord(payload.evolut_hidratacao_v2);
     const hydrationHistory = Array.isArray(rawHydration.historico) ? rawHydration.historico : [];
-    const hydrationDay = /^\d{4}-\d{2}-\d{2}$/.test(String(rawHydration.data ?? ""))
-      ? String(rawHydration.data)
-      : dayFromTimestamp(now);
-    const hydrationEntries = hydrationHistory
-      .map((entry: unknown, index: number) => {
-        const record = asRecord(entry);
-        const amountMl = finite(
-          typeof entry === "number" || typeof entry === "string"
-            ? entry
-            : (record.amountMl ?? record.quantidade ?? record.valor),
-        );
-        return {
-          day: String(record.day ?? record.data ?? hydrationDay),
-          amountMl,
-          createdAt: legacyDate(record.createdAt ?? record.dataHora, now + index),
-          legacyId: `hydration-${index}`,
-        };
-      })
-      .filter((entry: { amountMl: number }) => entry.amountMl > 0 && entry.amountMl <= 10000);
+    const hydrationDay = /^\d{4}-\d{2}-\d{2}$/.test(String(rawHydration.data ?? "")) ? String(rawHydration.data) : dayFromTimestamp(now);
+    const hydrationEntries = hydrationHistory.map((entry: unknown, index: number) => {
+      const record = asRecord(entry);
+      const amountMl = finite(typeof entry === "number" || typeof entry === "string" ? entry : record.amountMl ?? record.quantidade ?? record.valor);
+      return { day: String(record.day ?? record.data ?? hydrationDay), amountMl, createdAt: legacyDate(record.createdAt ?? record.dataHora, now + index), legacyId: `hydration-${index}` };
+    }).filter((entry: { amountMl: number }) => entry.amountMl > 0 && entry.amountMl <= 10000);
     if (!hydrationEntries.length) {
       const oldWater = finite(payload.evolut_agua);
       const currentWater = finite(rawHydration.total, oldWater);
-      if (currentWater > 0)
-        hydrationEntries.push({
-          day: hydrationDay,
-          amountMl: currentWater,
-          createdAt: now,
-          legacyId: "hydration-total",
-        });
+      if (currentWater > 0) hydrationEntries.push({ day: hydrationDay, amountMl: currentWater, createdAt: now, legacyId: "hydration-total" });
     }
-    for (const entry of hydrationEntries)
-      await ctx.db.insert("hydrationEntries", { userId: user.id, ...entry });
+    for (const entry of hydrationEntries) await ctx.db.insert("hydrationEntries", { userId: user.id, ...entry });
 
     const nutrition = asRecord(payload.evolut_nutricao_v1 ?? legacyUser.nutricao);
     const rawMeals: unknown[] = Array.isArray(nutrition.refeicoes) ? nutrition.refeicoes : [];
@@ -1415,127 +894,73 @@ export const importLegacy = mutation({
       const eatenAt = legacyDate(meal.data ?? meal.eatenAt, now + index);
       if (!grams) continue;
       const food = {
-        foodKey: String(meal.foodKey ?? `legacy-meal-${meal.id ?? index}`),
-        name,
+        foodKey: String(meal.foodKey ?? `legacy-meal-${meal.id ?? index}`), name,
         brand: String(meal.marca ?? meal.brand ?? "") || undefined,
-        quantityGrams: grams,
-        calories: finite(meal.calorias ?? meal.calories),
-        proteinGrams: finite(meal.proteina ?? meal.proteinGrams),
-        carbsGrams: finite(meal.carboidratos ?? meal.carbsGrams),
+        quantityGrams: grams, calories: finite(meal.calorias ?? meal.calories),
+        proteinGrams: finite(meal.proteina ?? meal.proteinGrams), carbsGrams: finite(meal.carboidratos ?? meal.carbsGrams),
         fatGrams: finite(meal.gorduras ?? meal.fatGrams),
       };
       await ctx.db.insert("meals", {
-        userId: user.id,
-        day: dayFromTimestamp(eatenAt, timeZone),
-        mealType: String(meal.refeicao ?? meal.mealType ?? "lanche"),
-        eatenAt,
-        foods: [food],
-        calories: food.calories,
-        proteinGrams: food.proteinGrams,
-        carbsGrams: food.carbsGrams,
-        fatGrams: food.fatGrams,
+        userId: user.id, day: dayFromTimestamp(eatenAt, timeZone), mealType: String(meal.refeicao ?? meal.mealType ?? "lanche"), eatenAt,
+        foods: [food], calories: food.calories, proteinGrams: food.proteinGrams, carbsGrams: food.carbsGrams, fatGrams: food.fatGrams,
         legacyId: String(meal.id ?? `legacy-meal-${index}`),
       });
       mealCount++;
     }
 
-    const rawWorkouts: unknown[] = Array.isArray(payload.evolut_treinos_historico)
-      ? payload.evolut_treinos_historico
-      : [];
+    const rawWorkouts: unknown[] = Array.isArray(payload.evolut_treinos_historico) ? payload.evolut_treinos_historico : [];
     let workoutCount = 0;
     for (let index = 0; index < rawWorkouts.length; index++) {
       const workout = asRecord(rawWorkouts[index]);
       const startedAt = legacyDate(workout.data ?? workout.startedAt, now + index);
-      const grouped = new Map<
-        string,
-        {
-          exerciseId: string;
-          name: string;
-          sets: Array<{ repetitions: number; weightKg: number; completed: boolean }>;
-        }
-      >();
+      const grouped = new Map<string, { exerciseId: string; name: string; sets: Array<{ repetitions: number; weightKg: number; completed: boolean }> }>();
       for (const rawExercise of Array.isArray(workout.exercicios) ? workout.exercicios : []) {
         const exercise = asRecord(rawExercise);
         const exerciseId = String(exercise.exercicioId ?? exercise.exerciseId ?? "legacy-exercise");
         let target = grouped.get(exerciseId);
         if (!target) {
-          target = {
-            exerciseId,
-            name: String(exercise.exercicioNome ?? exercise.name ?? exerciseId),
-            sets: [],
-          };
+          target = { exerciseId, name: String(exercise.exercicioNome ?? exercise.name ?? exerciseId), sets: [] };
           grouped.set(exerciseId, target);
         }
-        target.sets.push({
-          repetitions: finite(exercise.repeticoes ?? exercise.repetitions),
-          weightKg: finite(exercise.peso ?? exercise.weightKg),
-          completed: Boolean(exercise.concluida ?? exercise.completed),
-        });
+        target.sets.push({ repetitions: finite(exercise.repeticoes ?? exercise.repetitions), weightKg: finite(exercise.peso ?? exercise.weightKg), completed: Boolean(exercise.concluida ?? exercise.completed) });
       }
       const durationMs = finite(workout.duracao);
       await ctx.db.insert("workoutSessions", {
-        userId: user.id,
-        day: dayFromTimestamp(startedAt, timeZone),
-        workoutId: String(workout.treinoId ?? workout.id ?? `legacy-workout-${index}`),
-        name: String(workout.treinoNome ?? workout.name ?? "Treino"),
-        startedAt,
+        userId: user.id, day: dayFromTimestamp(startedAt, timeZone), workoutId: String(workout.treinoId ?? workout.id ?? `legacy-workout-${index}`),
+        name: String(workout.treinoNome ?? workout.name ?? "Treino"), startedAt,
         endedAt: durationMs > 0 ? startedAt + durationMs : undefined,
         durationSeconds: durationMs > 0 ? Math.round(durationMs / 1000) : undefined,
-        exercises: Array.from(grouped.values()),
-        completed: true,
-        legacyId: String(workout.id ?? `legacy-workout-${index}`),
+        exercises: Array.from(grouped.values()), completed: true, legacyId: String(workout.id ?? `legacy-workout-${index}`),
       });
       workoutCount++;
     }
 
     const rawFoods = [
       ...(Array.isArray(nutrition.alimentos) ? nutrition.alimentos : []),
-      ...(Array.isArray(payload.evolut_mapanutri_lista_v2)
-        ? payload.evolut_mapanutri_lista_v2
-        : []),
+      ...(Array.isArray(payload.evolut_mapanutri_lista_v2) ? payload.evolut_mapanutri_lista_v2 : []),
     ];
     let foodCount = 0;
     for (let index = 0; index < rawFoods.length; index++) {
       const food = legacyFood(rawFoods[index], index);
       if (!food) continue;
-      const duplicate = await ctx.db
-        .query("foodCatalog")
-        .withIndex("by_user_food_key", (q) => q.eq("userId", user.id).eq("foodKey", food.foodKey))
-        .unique();
+      const duplicate = await ctx.db.query("foodCatalog").withIndex("by_user_food_key", (q) => q.eq("userId", user.id).eq("foodKey", food.foodKey)).unique();
       if (!duplicate) {
         await ctx.db.insert("foodCatalog", { userId: user.id, ...food, updatedAt: now });
         foodCount++;
       }
     }
 
-    const rawWeightLogs: unknown[] = Array.isArray(asRecord(legacyUser.evolucao).pesos)
-      ? asRecord(legacyUser.evolucao).pesos
-      : [];
+    const rawWeightLogs: unknown[] = Array.isArray(asRecord(legacyUser.evolucao).pesos) ? asRecord(legacyUser.evolucao).pesos : [];
     let weightCount = 0;
     for (let index = 0; index < rawWeightLogs.length; index++) {
       const log = asRecord(rawWeightLogs[index]);
       const weightKg = finite(log.peso ?? log.weightKg);
       if (weightKg > 0) {
-        await ctx.db.insert("weightLogs", {
-          userId: user.id,
-          day: dayFromTimestamp(legacyDate(log.data, now + index), timeZone),
-          weightKg,
-          createdAt: now + index,
-          legacyId: String(log.id ?? `legacy-weight-${index}`),
-        });
+        await ctx.db.insert("weightLogs", { userId: user.id, day: dayFromTimestamp(legacyDate(log.data, now + index), timeZone), weightKg, createdAt: now + index, legacyId: String(log.id ?? `legacy-weight-${index}`) });
         weightCount++;
       }
     }
 
-    return {
-      imported: true,
-      counts: {
-        hydration: hydrationEntries.length,
-        meals: mealCount,
-        workouts: workoutCount,
-        weights: weightCount,
-        foods: foodCount,
-      },
-    };
+    return { imported: true, counts: { hydration: hydrationEntries.length, meals: mealCount, workouts: workoutCount, weights: weightCount, foods: foodCount } };
   },
 });

@@ -1,18 +1,7 @@
 ﻿"use client";
 
 import LocaleNumberInput from "../LocaleNumberInput";
-import {
-  ChevronRight,
-  Footprints,
-  History,
-  LogOut,
-  Medal,
-  Ruler,
-  Settings,
-  Target,
-  Trophy,
-  UserRound,
-} from "lucide-react";
+import { ChevronRight, Footprints, History, LogOut, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
@@ -110,12 +99,7 @@ export function MoreScreen({
 
   const signOutButton = (
     <>
-      <button
-        type="button"
-        className="ev-button ev-button-secondary"
-        onClick={() => void signOut()}
-        disabled={signingOut}
-      >
+      <button type="button" className="ev-button ev-button-secondary" onClick={() => void signOut()} disabled={signingOut}>
         <LogOut size={16} aria-hidden="true" /> {signingOut ? "Saindo…" : "Sair da conta"}
       </button>
       {signOutError && <p role="alert">{signOutError}</p>}
@@ -131,24 +115,12 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
-          <MenuItem
-            icon={<Footprints size={19} />}
-            title="Passos e percursos"
-            description="GPS, passos e histórico de atividades"
-            onClick={onMovement}
-          />
-          <MenuItem
-            icon={<Medal size={19} />}
-            title="Medalhas"
-            description="Suas conquistas e progresso pessoal"
-            onClick={onAchievements}
-          />
-          <MenuItem
-            icon={<UserRound size={19} />}
-            title="Perfil pessoal"
-            description="Nome e gênero"
-            onClick={onIdentity}
-          />
+          <MenuItem icon={<Footprints size={19} />} title="Passos e percursos"
+            description="GPS, passos e histórico de atividades" onClick={onMovement} />
+          <MenuItem icon={<Medal size={19} />} title="Medalhas"
+            description="Suas conquistas e progresso pessoal" onClick={onAchievements} />
+          <MenuItem icon={<UserRound size={19} />} title="Perfil pessoal"
+            description="Nome e gênero" onClick={onIdentity} />
           <MenuItem
             icon={<Target size={19} />}
             title="Metas"
@@ -196,9 +168,7 @@ export function MoreScreen({
         </section>
         <section className="ev-more-card" aria-label="Conta e privacidade">
           {signOutButton}
-          <Link className="ev-button ev-button-secondary" href="/privacidade">
-            Política de privacidade
-          </Link>
+          <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
         </section>
         <style>{styles}</style>
       </div>
@@ -226,12 +196,8 @@ export function MoreScreen({
             Perfil de alimentação e rotina
           </button>
           {signOutButton}
-          <Link className="ev-button ev-button-secondary" href="/privacidade">
-            Política de privacidade
-          </Link>
-          <Link className="ev-button ev-button-secondary" href="/excluir-conta">
-            Excluir conta
-          </Link>
+          <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
+          <Link className="ev-button ev-button-secondary" href="/excluir-conta">Excluir conta</Link>
         </section>
         <style>{styles}</style>
       </div>
@@ -315,7 +281,12 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Peso atual</span>
           <div>
-            <LocaleNumberInput min={0} max={1000} value={weight} onValueChange={setWeight} />
+            <LocaleNumberInput
+              min={0}
+              max={1000}
+              value={weight}
+              onValueChange={setWeight}
+            />
             <i>kg</i>
           </div>
         </label>
@@ -334,7 +305,12 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Altura</span>
           <div>
-            <LocaleNumberInput min={0} max={1000} value={height} onValueChange={setHeight} />
+            <LocaleNumberInput
+              min={0}
+              max={1000}
+              value={height}
+              onValueChange={setHeight}
+            />
             <i>cm</i>
           </div>
         </label>

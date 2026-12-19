@@ -29,13 +29,7 @@ import EvolutionScreen from "./screens/EvolutionScreen";
 import { MoreScreen } from "./screens/MoreScreen";
 import MemberIdentity from "./MemberIdentity";
 import MovementScreen from "./MovementScreen";
-import Achievements, {
-  AchievementCelebration,
-  AchievementSpotlight,
-  earnedMedals,
-  medalKey,
-  type EarnedMedal,
-} from "./Achievements";
+import Achievements, { AchievementCelebration, AchievementSpotlight, earnedMedals, medalKey, type EarnedMedal } from "./Achievements";
 
 import Notifications from "./screens/Notifications";
 import NutritionIntakeQuestionnaire, {
@@ -44,21 +38,14 @@ import NutritionIntakeQuestionnaire, {
 } from "./screens/NutritionIntakeQuestionnaire";
 import "./evolut-theme.css";
 
-type Screen =
-  | "home"
-  | "workouts"
-  | "nutrition"
-  | "evolution"
-  | "more"
-  | "achievements"
-  | "identity"
-  | "movement";
+type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more" | "achievements" | "identity" | "movement";
 type SetEntry = { repetitions: number; weightKg: number; completed: boolean };
 type SessionExercise = { exercise: Exercise; sets: SetEntry[] };
 const today = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
+
 
 export default function EvolutApp() {
   const [day, setDay] = useState(today);
@@ -81,32 +68,20 @@ export default function EvolutApp() {
   const addWeight = useMutation(api.evolut.addWeight);
   const saveFood = useMutation(api.evolut.saveFood);
   const [navigation, setNavigation] = useState<{ screen: Screen; history: Screen[] }>({
-    screen: "home",
-    history: [],
+    screen: "home", history: [],
   });
   const [movementActive, setMovementActive] = useState(false);
   const { screen, history } = navigation;
   const setScreen = (next: Screen) => {
-    if (
-      movementActive &&
-      next !== "movement" &&
-      !window.confirm("Sair desta tela e descartar a sessão em andamento?")
-    )
-      return;
+    if (movementActive && next !== "movement" && !window.confirm("Sair desta tela e descartar a sessão em andamento?")) return;
     if (next !== "movement") setMovementActive(false);
     if (next !== "nutrition") setShowIntake(false);
-    setNavigation((current) =>
-      current.screen === next
-        ? current
-        : {
-            screen: next,
-            history: [...current.history, current.screen].slice(-20),
-          },
-    );
+    setNavigation((current) => current.screen === next ? current : {
+      screen: next, history: [...current.history, current.screen].slice(-20),
+    });
   };
   const goBack = () => {
-    if (movementActive && !window.confirm("Sair desta tela e descartar a sessão em andamento?"))
-      return;
+    if (movementActive && !window.confirm("Sair desta tela e descartar a sessão em andamento?")) return;
     if (movementActive) setMovementActive(false);
     if (showIntake) {
       setShowIntake(false);
@@ -130,7 +105,7 @@ export default function EvolutApp() {
     if (!achievements) return;
     const earned = earnedMedals(achievements);
     if (seenAchievements.current) {
-      const next = earned.find((item) => !seenAchievements.current!.has(medalKey(item)));
+      const next = earned.find(item => !seenAchievements.current!.has(medalKey(item)));
       if (next) setCelebration(next);
     }
     seenAchievements.current = new Set(earned.map(medalKey));
@@ -171,16 +146,10 @@ export default function EvolutApp() {
 
   const profile = data?.profile;
   const workoutProfile = getWorkoutProfile(intake);
-  const suggestedWorkout = getWorkoutSuggestion(
-    workoutProfile,
-    workoutProfile.location,
-    data?.workoutsThisMonth ?? 0,
-  );
-  const nextWorkout =
-    suggestedWorkout ??
+  const suggestedWorkout = getWorkoutSuggestion(workoutProfile, workoutProfile.location, data?.workoutsThisMonth ?? 0);
+  const nextWorkout = suggestedWorkout ??
     (intake !== undefined && !workoutProfile.needsReview && !workoutProfile.hasPreferences
-      ? plannedWorkouts[0]
-      : undefined);
+      ? plannedWorkouts[0] : undefined);
   const hasFoodRestriction = [...(intake?.allergies ?? []), ...(intake?.restrictions ?? [])].some(
     (choice) => choice !== "Nenhuma" && choice !== "Prefiro não informar",
   );
@@ -211,19 +180,11 @@ export default function EvolutApp() {
     setSession(
       selected.map((item) => ({
         exercise: item,
-        sets: Array.from(
-          {
-            length:
-              Array.isArray(selection) || !selection
-                ? Math.min(workoutProfile.beginner ? 1 : 2, item.defaultSets)
-                : item.defaultSets,
-          },
-          () => ({
-            repetitions: item.minRepetitions,
-            weightKg: 0,
-            completed: false,
-          }),
-        ),
+        sets: Array.from({ length: Array.isArray(selection) || !selection ? Math.min(workoutProfile.beginner ? 1 : 2, item.defaultSets) : item.defaultSets }, () => ({
+          repetitions: item.minRepetitions,
+          weightKg: 0,
+          completed: false,
+        })),
       })),
     );
     setSessionName(
@@ -302,12 +263,7 @@ export default function EvolutApp() {
       <main className="ev-main">
         <header className="ev-topbar">
           {(history.length > 0 || showIntake) && (
-            <button
-              className="ev-back"
-              type="button"
-              onClick={goBack}
-              aria-label="Voltar à tela anterior"
-            >
+            <button className="ev-back" type="button" onClick={goBack} aria-label="Voltar à tela anterior">
               <ArrowLeft size={17} /> <span>Voltar</span>
             </button>
           )}
@@ -320,62 +276,32 @@ export default function EvolutApp() {
         <div className="ev-content">
           {screen === "home" && (
             <>
-              <button
-                type="button"
-                className="ev-movement-shortcut"
-                onClick={() => setScreen("movement")}
-              >
-                <span>
-                  <Footprints size={22} />
-                </span>
-                <span>
-                  <small>MOVIMENTO</small>
-                  <strong>Passos e percursos</strong>
-                </span>
-                <span aria-hidden="true">→</span>
-              </button>
-              {achievements && (
-                <AchievementSpotlight
-                  items={achievements}
-                  onOpen={() => setScreen("achievements")}
-                />
-              )}
-              <HomeScreen
-                data={data}
-                busy={busy}
-                focus={intake?.focus}
-                onNavigate={setScreen}
-                onWater={(amountMl) =>
-                  mutate(() => addHydration({ amountMl, day }), `+${amountMl} ml de água`)
-                }
-                onUndo={() =>
-                  void mutate(() => undoHydration({ day }), "Último registro removido.")
-                }
-                onStart={() => {
-                  if (nextWorkout) beginWorkout(nextWorkout.exerciseIds, nextWorkout.name);
-                  else setScreen("workouts");
-                }}
-                nextWorkout={nextWorkout}
-              />
+            <button type="button" className="ev-movement-shortcut" onClick={() => setScreen("movement")}>
+              <span><Footprints size={22} /></span><span><small>MOVIMENTO</small><strong>Passos e percursos</strong></span>
+              <span aria-hidden="true">→</span>
+            </button>
+            {achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
+            <HomeScreen
+              data={data}
+              busy={busy}
+              focus={intake?.focus}
+              onNavigate={setScreen}
+              onWater={(amountMl) =>
+                mutate(() => addHydration({ amountMl, day }), `+${amountMl} ml de água`)
+              }
+              onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")}
+              onStart={() => {
+                if (nextWorkout) beginWorkout(nextWorkout.exerciseIds, nextWorkout.name);
+                else setScreen("workouts");
+              }}
+              nextWorkout={nextWorkout}
+            />
             </>
           )}
-          {screen === "achievements" &&
-            (achievements ? (
-              <Achievements items={achievements} />
-            ) : (
-              <p role="status">Carregando medalhas…</p>
-            ))}
+          {screen === "achievements" && (achievements ? <Achievements items={achievements} /> : <p role="status">Carregando medalhas…</p>)}
           {screen === "movement" && <MovementScreen day={day} onActiveChange={setMovementActive} />}
-          {screen === "identity" &&
-            (identity ? (
-              <MemberIdentity
-                key={identity.fullName + identity.gender}
-                initial={identity}
-                onDone={goBack}
-              />
-            ) : (
-              <p role="status">Carregando perfil…</p>
-            ))}
+          {screen === "identity" && (identity ? <MemberIdentity key={identity.fullName + identity.gender}
+            initial={identity} onDone={goBack} /> : <p role="status">Carregando perfil…</p>)}
           {screen === "workouts" && (
             <WorkoutsScreen
               workoutsThisMonth={data.workoutsThisMonth}
@@ -434,14 +360,8 @@ export default function EvolutApp() {
               {hasFoodRestriction && !showIntake && (
                 <details className="ev-food-care">
                   <summary>Cuidados alimentares</summary>
-                  <p>
-                    Seu perfil inclui cuidados com alimentos. Confira os ingredientes e rótulos ao
-                    escolher refeições.
-                  </p>
-                  <button
-                    className="ev-button ev-button-secondary"
-                    onClick={() => setShowIntake(true)}
-                  >
+                  <p>Seu perfil inclui cuidados com alimentos. Confira os ingredientes e rótulos ao escolher refeições.</p>
+                  <button className="ev-button ev-button-secondary" onClick={() => setShowIntake(true)}>
                     Revisar preferências
                   </button>
                 </details>
@@ -524,16 +444,8 @@ export default function EvolutApp() {
           {notice}
         </div>
       )}
-      {celebration && (
-        <AchievementCelebration
-          item={celebration}
-          onClose={() => setCelebration(null)}
-          onOpen={() => {
-            setCelebration(null);
-            setScreen("achievements");
-          }}
-        />
-      )}
+      {celebration && <AchievementCelebration item={celebration} onClose={() => setCelebration(null)}
+        onOpen={() => { setCelebration(null); setScreen("achievements"); }} />}
     </div>
   );
 }
@@ -667,99 +579,78 @@ function SessionDialog({
                 open={session.length === 1 ? true : undefined}
                 onToggle={(event) => {
                   if (event.currentTarget.open) setActiveDemo(item.exercise.id);
-                  else setActiveDemo((current) => (current === item.exercise.id ? null : current));
+                  else setActiveDemo((current) => current === item.exercise.id ? null : current);
                 }}
               >
-                <summary className="ev-row-title">
-                  <div>
-                    <strong>{item.exercise.name}</strong>
-                    <small>
-                      {item.exercise.kind === "cardio"
-                        ? "Cardio · duração em minutos"
-                        : `${item.exercise.muscleGroup} · descanso ${item.exercise.restSeconds}s`}
-                    </small>
-                  </div>
-                  <span className="ev-count-pill">
-                    {item.exercise.kind === "cardio" ? "Cardio" : `${item.sets.length} séries`}
-                  </span>
-                  <ChevronDown size={18} className="ev-exercise-chevron" aria-hidden="true" />
-                </summary>
-                <div className="ev-exercise-instructions">
-                  {activeDemo === item.exercise.id && (
-                    <ExerciseDemonstration
-                      exerciseId={item.exercise.id}
-                      name={item.exercise.name}
-                    />
-                  )}
-                  <p>{item.exercise.instructions}</p>
-                  <p>{item.exercise.tip}</p>
+              <summary className="ev-row-title">
+                <div>
+                  <strong>{item.exercise.name}</strong>
+                  <small>
+                    {item.exercise.kind === "cardio" ? "Cardio · duração em minutos" : `${item.exercise.muscleGroup} · descanso ${item.exercise.restSeconds}s`}
+                  </small>
                 </div>
-                <div className="ev-set-header">
-                  <span>{item.exercise.kind === "cardio" ? "ATIV." : "SÉRIE"}</span>
-                  <span>{item.exercise.kind === "cardio" ? "TEMPO" : "CARGA (KG)"}</span>
-                  <span>{item.exercise.kind === "cardio" ? "MINUTOS" : "REPS"}</span>
-                  <span>FEITO</span>
+                <span className="ev-count-pill">{item.exercise.kind === "cardio" ? "Cardio" : `${item.sets.length} séries`}</span>
+                <ChevronDown size={18} className="ev-exercise-chevron" aria-hidden="true" />
+              </summary>
+              <div className="ev-exercise-instructions">
+                {activeDemo === item.exercise.id && (
+                  <ExerciseDemonstration exerciseId={item.exercise.id} name={item.exercise.name} />
+                )}
+                <p>{item.exercise.instructions}</p>
+                <p>{item.exercise.tip}</p>
+              </div>
+              <div className="ev-set-header">
+                <span>{item.exercise.kind === "cardio" ? "ATIV." : "SÉRIE"}</span>
+                <span>{item.exercise.kind === "cardio" ? "TEMPO" : "CARGA (KG)"}</span>
+                <span>{item.exercise.kind === "cardio" ? "MINUTOS" : "REPS"}</span>
+                <span>FEITO</span>
+              </div>
+              {item.sets.map((set, setIndex) => (
+                <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}>
+                  <b>{setIndex + 1}</b>
+                  {item.exercise.kind === "cardio" ? <span>—</span> : <LocaleNumberInput
+                    aria-label="Carga em kg"
+                    min={0}
+                    decimals={2}
+                    max={10000}
+                    placeholder="kg"
+                    value={set.weightKg || ""}
+                    onValueChange={(value) =>
+                      updateSet(exerciseIndex, setIndex, { weightKg: Number(value) || 0 })
+                    }
+                  />}
+                  <LocaleNumberInput
+                    aria-label={item.exercise.kind === "cardio" ? "Duração em minutos" : "Repetições"}
+                    min={1}
+                    max={1000}
+                    decimals={item.exercise.kind === "cardio" ? 1 : 0}
+                    placeholder={item.exercise.kind === "cardio" ? "min" : "Reps"}
+                    value={set.repetitions || ""}
+                    onValueChange={(value) =>
+                      updateSet(exerciseIndex, setIndex, { repetitions: Number(value) || 0 })
+                    }
+                  />
+                  <input
+                    aria-label="Série concluída"
+                    type="checkbox"
+                    checked={set.completed}
+                    onChange={(e) => {
+                      updateSet(exerciseIndex, setIndex, { completed: e.target.checked });
+                      if (e.target.checked && item.exercise.restSeconds > 0) setRest(item.exercise.restSeconds);
+                    }}
+                  />
                 </div>
-                {item.sets.map((set, setIndex) => (
-                  <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}>
-                    <b>{setIndex + 1}</b>
-                    {item.exercise.kind === "cardio" ? (
-                      <span>—</span>
-                    ) : (
-                      <LocaleNumberInput
-                        aria-label="Carga em kg"
-                        min={0}
-                        decimals={2}
-                        max={10000}
-                        placeholder="kg"
-                        value={set.weightKg || ""}
-                        onValueChange={(value) =>
-                          updateSet(exerciseIndex, setIndex, { weightKg: Number(value) || 0 })
-                        }
-                      />
-                    )}
-                    <LocaleNumberInput
-                      aria-label={
-                        item.exercise.kind === "cardio" ? "Duração em minutos" : "Repetições"
-                      }
-                      min={1}
-                      max={1000}
-                      decimals={item.exercise.kind === "cardio" ? 1 : 0}
-                      placeholder={item.exercise.kind === "cardio" ? "min" : "Reps"}
-                      value={set.repetitions || ""}
-                      onValueChange={(value) =>
-                        updateSet(exerciseIndex, setIndex, { repetitions: Number(value) || 0 })
-                      }
-                    />
-                    <input
-                      aria-label="Série concluída"
-                      type="checkbox"
-                      checked={set.completed}
-                      onChange={(e) => {
-                        updateSet(exerciseIndex, setIndex, { completed: e.target.checked });
-                        if (e.target.checked && item.exercise.restSeconds > 0)
-                          setRest(item.exercise.restSeconds);
-                      }}
-                    />
-                  </div>
-                ))}
-                <div className="ev-session-actions">
-                  {item.exercise.kind !== "cardio" && (
-                    <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
-                      <Plus size={15} /> Adicionar série
-                    </button>
-                  )}
-                  {session.length > 1 && (
-                    <button
-                      className="ev-text-button"
-                      onClick={() =>
-                        onChange(session.filter((_, index) => index !== exerciseIndex))
-                      }
-                    >
-                      Retirar exercício
-                    </button>
-                  )}
-                </div>
+              ))}
+              <div className="ev-session-actions">
+                {item.exercise.kind !== "cardio" && <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
+                  <Plus size={15} /> Adicionar série
+                </button>}
+                {session.length > 1 && (
+                  <button className="ev-text-button" onClick={() => onChange(session.filter((_, index) => index !== exerciseIndex))}>
+                    Retirar exercício
+                  </button>
+                )}
+              </div>
               </details>
             </Card>
           ))}
@@ -780,23 +671,9 @@ function SessionDialog({
           <span>
             {completed}/{count} séries · {time}
           </span>
-          <button
-            className="ev-button"
-            onClick={onFinish}
-            disabled={
-              busy ||
-              completed === 0 ||
-              session.some((item) =>
-                item.sets.some(
-                  (set) =>
-                    set.weightKg < 0 ||
-                    set.weightKg > 10000 ||
-                    set.repetitions > 1000 ||
-                    (set.completed && set.repetitions < 1),
-                ),
-              )
-            }
-          >
+          <button className="ev-button" onClick={onFinish} disabled={busy || completed === 0 || session.some(item => item.sets.some(set =>
+            set.weightKg < 0 || set.weightKg > 10000 || set.repetitions > 1000 || (set.completed && set.repetitions < 1)
+          ))}>
             <Activity size={17} /> Finalizar e salvar
           </button>
         </footer>

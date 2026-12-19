@@ -136,19 +136,14 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
   const [error, setError] = useState("");
   const [welcomed, setWelcomed] = useState(false);
 
-  if (intake === undefined || identity === undefined)
-    return <LoadingScreen label="Carregando sua conta…" />;
-  if (!intake?.setup?.status && welcomeName && !welcomed)
-    return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
-  if (!identity)
-    return (
-      <main className={`ev-app ev-first-visit ${entryStyles.screenReveal}`}>
-        <div className="ev-first-visit-brand">
-          <span aria-hidden="true" /> EVOLUT FIT
-        </div>
-        <MemberIdentity suggestedName={welcomeName} onDone={() => undefined} />
-      </main>
-    );
+  if (intake === undefined || identity === undefined) return <LoadingScreen label="Carregando sua conta…" />;
+  if (!intake?.setup?.status && welcomeName && !welcomed) return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
+  if (!identity) return (
+    <main className={`ev-app ev-first-visit ${entryStyles.screenReveal}`}>
+      <div className="ev-first-visit-brand"><span aria-hidden="true" /> EVOLUT FIT</div>
+      <MemberIdentity suggestedName={welcomeName} onDone={() => undefined} />
+    </main>
+  );
   if (intake?.setup?.status) return <EvolutApp />;
 
   async function save(
@@ -185,9 +180,7 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
         busy={busy}
         error={error}
         onSave={(answers, weights) => void save(answers, weights)}
-        onSkip={(weights) =>
-          void save({ ...emptyIntakeResponses, setup: emptyDiarySetup }, weights, true)
-        }
+        onSkip={(weights) => void save({ ...emptyIntakeResponses, setup: emptyDiarySetup }, weights, true)}
       />
     </main>
   );
