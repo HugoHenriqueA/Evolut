@@ -1,0 +1,151 @@
+.screen {
+  overflow: clip;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: min(100%, 520px);
+  min-height: 240px;
+  place-items: center;
+}
+
+.stage::before {
+  position: absolute;
+  z-index: -1;
+  width: min(100%, 280px);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, var(--auth-accent) 0%, transparent 68%);
+  opacity: 0.15;
+  content: "";
+}
+
+.lockup {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.logo {
+  border-radius: 23%;
+  box-shadow: 0 16px 42px #0004;
+}
+
+.name {
+  color: var(--auth-ink);
+  font-size: clamp(31px, 9vw, 51px);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.name span {
+  color: var(--auth-accent);
+}
+.trails {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trails {
+    position: absolute;
+    display: block;
+    z-index: -1;
+    inset: 0;
+    pointer-events: none;
+    perspective: 240px;
+  }
+
+  .trails span {
+    position: absolute;
+    top: 43%;
+    left: 50%;
+    width: clamp(140px, 48vw, 320px);
+    height: 2px;
+    border-radius: 999px;
+    transform-origin: left center;
+    background: linear-gradient(90deg, transparent 8%, var(--auth-accent) 72%, transparent);
+    animation: trail-toward-viewer 750ms cubic-bezier(0.25, 0.52, 0.25, 1) both;
+  }
+
+  .trails span:nth-child(1) {
+    --angle: -25deg;
+  }
+  .trails span:nth-child(2) {
+    --angle: 22deg;
+    animation-delay: 35ms;
+  }
+  .trails span:nth-child(3) {
+    --angle: 154deg;
+    animation-delay: 15ms;
+  }
+  .trails span:nth-child(4) {
+    --angle: 190deg;
+    animation-delay: 55ms;
+  }
+  .trails span:nth-child(5) {
+    --angle: -67deg;
+    animation-delay: 25ms;
+  }
+
+  .logo {
+    animation: logo-toward-viewer 640ms cubic-bezier(0.18, 0.72, 0.24, 1) both;
+  }
+
+  .name {
+    animation: reveal 420ms 200ms ease-out both;
+  }
+
+  .screenReveal {
+    animation: screen-reveal 280ms ease-out both;
+  }
+
+  @keyframes trail-toward-viewer {
+    0% {
+      transform: rotate(var(--angle)) translateX(8px) translateZ(-180px) scaleX(0.08);
+      opacity: 0;
+    }
+    27% {
+      opacity: 0.8;
+    }
+    68% {
+      opacity: 0.48;
+    }
+    100% {
+      transform: rotate(var(--angle)) translateX(78px) translateZ(100px);
+      opacity: 0;
+    }
+  }
+
+  @keyframes logo-toward-viewer {
+    from {
+      transform: scale(0.4);
+      opacity: 0.1;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes reveal {
+    from {
+      transform: translateY(8px);
+      opacity: 0.15;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes screen-reveal {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

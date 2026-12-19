@@ -7,6 +7,9 @@ import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import type { SignupState } from "@/components/auth-form";
 import AccountWelcome from "@/components/account-welcome";
+import AuthArrival from "@/components/auth-arrival";
+import AuthInterlude from "@/components/auth-interlude";
+import entryStyles from "@/components/auth-interlude.module.css";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
 import EvolutApp from "./EvolutApp";
 import NutritionIntakeQuestionnaire, {
@@ -24,6 +27,16 @@ export default function EvolutEntry() {
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [signupState, setSignupState] = useState<SignupState>("idle");
   const [importState, setImportState] = useState<"checking" | "ready" | "error">("checking");
+  const [opening, setOpening] = useState(true);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpening(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setOpening(false), 820);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (user === undefined) return;
@@ -66,25 +79,17 @@ export default function EvolutEntry() {
       });
   }, [importLegacy, user]);
 
-  if (user === undefined) {
-    return <LoadingScreen label="Carregando seu Evolut Fit..." />;
-  }
+  if (opening || user === undefined) return <LoadingScreen label="Abrindo o Evolut Fit…" />;
 
   if (!user) {
     return (
-      <main className="evolut-auth-screen">
-        <div className="evolut-auth-brand">
-          <span className="brand-mark" />
-          <span className="brand-name">EVOLUT FIT</span>
-        </div>
-        <section className="evolut-auth-card">
-          {mode === "sign-in" ? (
-            <SignInForm onSwitchToSignUp={() => setMode("sign-up")} />
-          ) : (
-            <SignUpForm onSwitchToSignIn={() => setMode("sign-in")} onSignupState={setSignupState} />
-          )}
-        </section>
-      </main>
+      <AuthArrival mode={mode}>
+        {mode === "sign-in" ? (
+          <SignInForm onSwitchToSignUp={() => setMode("sign-up")} />
+        ) : (
+          <SignUpForm onSwitchToSignIn={() => setMode("sign-in")} onSignupState={setSignupState} />
+        )}
+      </AuthArrival>
     );
   }
 
@@ -149,7 +154,7 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
   }
 
   return (
-    <main className="ev-app ev-first-visit">
+    <main className={`ev-app ev-first-visit ${entryStyles.screenReveal}`}>
       <div className="ev-first-visit-brand">
         <span aria-hidden="true" /> EVOLUT FIT
       </div>
@@ -166,11 +171,5 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
 }
 
 function LoadingScreen({ label }: { label: string }) {
-  return (
-    <main className="evolut-auth-screen">
-      <div className="evolut-loading" role="status">
-        {label}
-      </div>
-    </main>
-  );
+  return <AuthInterlude label={label} />;
 }

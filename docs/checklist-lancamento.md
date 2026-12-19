@@ -6,7 +6,8 @@ O endereço público é [evolutvida.fit](https://evolutvida.fit). Use contas de 
 
 - [x] Preparar confirmação de e-mail com link que expira em uma hora, reenvio limitado e bloqueio de acesso a dados enquanto a confirmação estiver pendente, quando o recurso estiver ativo.
 - [ ] Validar envio real para Outlook ou Hotmail, Gmail e um domínio próprio. Conferir entrega, spam, link expirado, reenvio, endereço digitado errado, endereço inexistente e login após a confirmação.
-- [ ] Ativar `AUTH_REQUIRE_VERIFIED_EMAIL=true` no Convex de produção após testar a entrega. Confirmar a experiência de quem já tinha cadastro e ainda precisa verificar o endereço.
+- [x] Ativar a confirmação de e-mail no Convex de produção após validar a página pública e o envio técnico.
+- [ ] Validar com uma conta antiga em produção o reenvio e o retorno ao onboarding.
 - [x] Verificar o domínio do remetente no Resend e validar o envio para o endereço técnico de simulação.
 - [ ] Conferir SPF, DKIM e DMARC e acompanhar rejeições e reclamações. [Guia de entrega do Resend](https://resend.com/docs/knowledge-base/how-do-i-avoid-gmails-spam-folder)
 - [ ] Testar isolamento entre duas contas para refeições, água, treinos e respostas do questionário. Revisar rotas e permissões antes de cada lançamento.
