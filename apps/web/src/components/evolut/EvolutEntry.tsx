@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
+import SignupPlanPicker from "@/components/signup-plan-picker";
 import type { SignupState } from "@/components/auth-form";
 import AccountWelcome from "@/components/account-welcome";
 import AuthArrival from "@/components/auth-arrival";
@@ -95,6 +96,11 @@ export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?:
   }
 
   if (signupState === "pending") return <LoadingScreen label="Finalizando seu cadastro…" />;
+  if (signupState === "plans") return (
+    <AuthArrival mode="sign-up">
+      <SignupPlanPicker requiresEmail={false} onFree={() => setSignupState("welcome")} />
+    </AuthArrival>
+  );
   if (signupState === "welcome") {
     return <AccountWelcome name={user.name} onContinue={() => setSignupState("idle")} />;
   }

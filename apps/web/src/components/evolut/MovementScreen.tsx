@@ -7,6 +7,8 @@ import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Activity, Check, Clock3, Footprints, MapPin, Pause, Play, Route, ShieldCheck, Square, Trash2, type LucideIcon } from "lucide-react";
 import RouteMap from "./RouteMap";
+import { authClient } from "@/lib/auth-client";
+import { isNativeResult, nativePost } from "./native-movement";
 import { acceptPoint, distanceBetween, formatDuration, localDay, StepDetector, type RoutePoint } from "./movement-math";
 import "./movement.css";
 
@@ -30,25 +32,27 @@ const km = (n: number) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export default function MovementScreen({ day, onActiveChange }: { day: string; onActiveChange: (active: boolean) => void }) {
+  const { data: session } = authClient.useSession();
   const overview = useQuery(api.evolut.getMovementOverview, { day });
   const save = useMutation(api.evolut.saveMovement);
   const remove = useMutation(api.evolut.deleteMovement);
   const clear = useMutation(api.evolut.deleteMovementHistory);
   const convex = useConvex();
-  return <MovementExperience overview={overview} onActiveChange={onActiveChange}
+  return <MovementExperience overview={overview} onActiveChange={onActiveChange} nativeOwner={session?.user.id}
     onSave={async input => { await save(input); }}
     onDelete={async id => { await remove({ id }); }}
     onClear={async () => { while (await clear({})) { /* Processa o próximo lote. */ } }}
     onRoute={id => convex.query(api.evolut.getMovementRoute, { id })} />;
 }
 
-export function MovementExperience({ overview, onSave, onDelete, onClear, onRoute, onActiveChange }: {
+export function MovementExperience({ overview, onSave, onDelete, onClear, onRoute, onActiveChange, nativeOwner }: {
   overview: Overview | undefined;
   onSave: (input: SaveInput) => Promise<void>;
   onDelete: (id: Id<"movementLogs">) => Promise<void>;
   onClear: () => Promise<void>;
   onRoute: (id: Id<"movementLogs">) => Promise<RoutePoint[] | null>;
   onActiveChange: (active: boolean) => void;
+  nativeOwner?: string;
 }) {
   const [kind, setKind] = useState<Kind>("walk");
   const [status, setStatus] = useState<Status>("idle");
@@ -56,6 +60,7 @@ export function MovementExperience({ overview, onSave, onDelete, onClear, onRout
     steps: null, distance: 0, seconds: 0, points: [],
   });
   const [message, setMessage] = useState("");
+  const [nativeAvailable, setNativeAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveRoute, setSaveRoute] = useState(true);
   const [manual, setManual] = useState("");
@@ -67,6 +72,40 @@ export function MovementExperience({ overview, onSave, onDelete, onClear, onRout
   const statusRef = useRef<Status>("idle");
   const starting = useRef(false);
   const mounted = useRef(true);
+  const nativeId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const detect = () => setNativeAvailable(Boolean(window.__EVOLUT_NATIVE__ && window.ReactNativeWebView));
+    detect();
+    window.addEventListener("evolut-native-bridge", detect);
+    return () => window.removeEventListener("evolut-native-bridge", detect);
+  }, []);
+
+  useEffect(() => {
+    if (!nativeOwner) return;
+    const receive = (event: Event) => {
+      const result: unknown = (event as CustomEvent).detail;
+      if (!isNativeResult(result, nativeOwner) || statusRef.current !== "idle") return;
+      nativeId.current = result.id;
+      session.current = { id: result.id, kind: result.kind, startedAt: result.startedAt,
+        elapsed: result.seconds * 1000, since: 0, steps: result.steps, distance: result.distance,
+        points: result.points, segment: 0 };
+      setKind(result.kind);
+      setSaveRoute(true);
+      setSnapshot({ steps: result.steps, distance: result.distance, seconds: result.seconds, points: result.points });
+      statusRef.current = "review";
+      setStatus("review");
+      onActiveChange(true);
+    };
+    window.addEventListener("evolut-native-result", receive);
+    const announce = () => { nativePost({ type: "ready", owner: nativeOwner }); };
+    window.addEventListener("evolut-native-bridge", announce);
+    announce();
+    return () => {
+      window.removeEventListener("evolut-native-result", receive);
+      window.removeEventListener("evolut-native-bridge", announce);
+    };
+  }, [nativeOwner, onActiveChange]);
 
   const stopSensors = useCallback(() => {
     if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
@@ -122,6 +161,8 @@ export function MovementExperience({ overview, onSave, onDelete, onClear, onRout
   }
   async function start() {
     if (starting.current) return;
+    if (nativeAvailable && !nativeOwner) { setMessage("Aguarde a confirmação da sua conta e tente novamente."); return; }
+    if (!session.current && nativeOwner && nativePost({ type: "start", owner: nativeOwner, kind })) return;
     starting.current = true;
     setMessage("");
     const currentKind = session.current?.kind ?? kind;
@@ -198,6 +239,8 @@ export function MovementExperience({ overview, onSave, onDelete, onClear, onRout
     changeStatus("review");
   }
   function reset() {
+    if (nativeId.current && nativeOwner) nativePost({ type: "ack", owner: nativeOwner, id: nativeId.current });
+    nativeId.current = null;
     stopSensors();
     session.current = null;
     changeStatus("idle");
@@ -270,7 +313,7 @@ export function MovementExperience({ overview, onSave, onDelete, onClear, onRout
             onClick={() => setKind(key)}><Icon size={19} /> {label}</button>)}
         </div>}
         <RouteMap key={session.current?.id ?? "empty"} points={snapshot.points} />
-        <p className="ev-movement-note"><ShieldCheck size={17} /> GPS e sensor pedem permissão. Os passos são estimados com a página aberta. Ao exibir o mapa, a área consultada é enviada ao OpenStreetMap.</p>
+        <p className="ev-movement-note"><ShieldCheck size={17} /> {nativeAvailable ? "No app, o GPS pode continuar com a tela bloqueada durante uma atividade autorizada." : "No navegador, GPS e passos pausam quando a página sai de primeiro plano."} Ao exibir o mapa, a área consultada é enviada ao OpenStreetMap.</p>
         {status === "review" && snapshot.points.length > 1 && <label className="ev-save-route">
           <input type="checkbox" checked={saveRoute} onChange={e => setSaveRoute(e.target.checked)} />
           Salvar o percurso GPS na minha conta privada

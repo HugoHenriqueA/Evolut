@@ -168,8 +168,12 @@ function createAuth(ctx: GenericCtx<DataModel>) {
         expiresIn: verificationExpirySeconds,
         sendOnSignIn: false,
         sendOnSignUp: true,
-        sendVerificationEmail: ({ user, token }: { user: { email: string }; token: string }) =>
-          sendVerificationEmail(user.email, token),
+        async sendVerificationEmail({ user, token, url }, request) {
+          // New signups request their first email after choosing the free plan.
+          if (request && new URL(request.url).pathname.endsWith("/sign-up/email") &&
+            new URL(url).searchParams.get("callbackURL") === "/planos?cadastro=pendente") return;
+          await sendVerificationEmail(user.email, token);
+        },
       },
     } : {}),
     emailAndPassword: {
