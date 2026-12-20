@@ -4,8 +4,7 @@ export function getConfirmationLink(value: string, origin: string): string | nul
     if (url.origin !== origin || url.pathname !== "/confirmar-email" || url.username || url.password) {
       return null;
     }
-    url.hash = "";
-    return url.href;
+    return origin + url.pathname + url.search;
   } catch {
     return null;
   }
