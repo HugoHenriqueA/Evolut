@@ -42,7 +42,12 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew :app:assembleRelease --no-daemon --max-workers=2
+          for attempt in 1 2 3; do
+            ./gradlew :app:assembleRelease --no-daemon --max-workers=2 && exit 0
+            echo "Build attempt $attempt failed, retrying dependency resolution"
+            sleep 20
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: Evolut-Fit-Familia-APK
