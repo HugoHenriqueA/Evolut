@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
-import { useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 import { signupPlanCallback } from "@/lib/plans";
@@ -37,6 +37,10 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   const [name, setName] = useState("");
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
+  const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [passwordMismatch, setPasswordMismatch] = useState(false);
+  const confirmationField = useRef<HTMLInputElement>(null);
+  const confirmationErrorId = useId();
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -46,16 +50,27 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   const [notice, setNotice] = useState("");
   const isSignUp = mode === "sign-up";
 
+  function clearPasswords() {
+    setPassword("");
+    setPasswordConfirmation("");
+    setPasswordMismatch(false);
+    setVisible(false);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    setBusy(true);
     setError("");
     if (isSignUp && (!/\p{L}/u.test(password) || !/\p{N}/u.test(password))) {
       setError("Use pelo menos 8 caracteres, com uma letra e um número. Símbolos são opcionais.");
-      setBusy(false);
       return;
     }
+    if (isSignUp && password !== passwordConfirmation) {
+      setPasswordMismatch(true);
+      confirmationField.current?.focus();
+      return;
+    }
+    setBusy(true);
     try {
       const credentials = { email: email.trim().toLowerCase(), password };
       if (isSignUp) onSignupState?.("pending");
@@ -69,8 +84,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         if (result.error) {
           setError("");
           setNotice("Se você já tem uma conta, entre com a senha usada antes ou solicite um link para redefini-la.");
-          setPassword("");
-          setVisible(false);
+          clearPasswords();
           setRecovering(true);
           return;
         }
@@ -87,8 +101,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       if (created) {
         if (!result.data?.token) {
           onSignupState?.("idle");
-          setPassword("");
-          setVisible(false);
+          clearPasswords();
           setChoosingPlan(true);
           return;
         }
@@ -108,14 +121,12 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   function switchMode() {
     setError("");
     setNotice("");
-    setPassword("");
-    setVisible(false);
+    clearPasswords();
     onSwitch?.();
   }
 
   function openConfirmation(afterSignup: boolean) {
-    setPassword("");
-    setVisible(false);
+    clearPasswords();
     setConfirming(true);
     setNotice(afterSignup ? "Se o endereço puder ser confirmado, você receberá um link. Confira também a pasta de spam." : "Confirme seu endereço pelo link recebido. Se precisar, solicite outro abaixo.");
   }
@@ -175,8 +186,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   function openRecovery() {
     setError("");
     setNotice("");
-    setPassword("");
-    setVisible(false);
+    clearPasswords();
     setRecovering(true);
   }
 
@@ -250,12 +260,38 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         <label className={styles.field}>
           Senha
           <span className={styles.password}>
-            <input type={visible ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} required minLength={isSignUp ? 8 : undefined} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} placeholder={isSignUp ? "8 caracteres, letras e números" : "Sua senha"} />
+            <input type={visible ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} required minLength={isSignUp ? 8 : undefined} maxLength={128} value={password} onChange={(event) => {
+              setPassword(event.target.value);
+              setPasswordMismatch(false);
+            }} placeholder={isSignUp ? "8 caracteres, letras e números" : "Sua senha"} />
             <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Ocultar senha" : "Mostrar senha"}>
               {visible ? "Ocultar" : "Mostrar"}
             </button>
           </span>
         </label>
+        {isSignUp && (
+          <label className={styles.field}>
+            Confirmar senha
+            <input
+              ref={confirmationField}
+              type="password"
+              autoComplete="new-password"
+              required
+              maxLength={128}
+              value={passwordConfirmation}
+              aria-invalid={passwordMismatch || undefined}
+              aria-describedby={passwordMismatch ? confirmationErrorId : undefined}
+              onChange={(event) => {
+                setPasswordConfirmation(event.target.value);
+                setPasswordMismatch(false);
+              }}
+              placeholder="Digite a mesma senha"
+            />
+          </label>
+        )}
+        {isSignUp && passwordMismatch && (
+          <p id={confirmationErrorId} className={styles.error} role="alert">As senhas precisam ser iguais.</p>
+        )}
         {error && <p className={styles.error} role="alert">{error}</p>}
         <button className={styles.primary} type="submit" disabled={busy}>
           {busy ? "Aguarde…" : isSignUp ? "Criar minha conta" : "Entrar"}
