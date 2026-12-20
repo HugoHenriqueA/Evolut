@@ -96,8 +96,18 @@
 .ev-emblem-meals { --medal-light: #ffcb96; --medal-mid: #d68239; --medal-dark: #874817; }
 .ev-emblem-weight { --medal-light: #e1b9ff; --medal-mid: #9a68c8; --medal-dark: #614289; }
 .ev-emblem.ev-level-bronze { --medal-light: #f0bd87; --medal-mid: #bd793e; --medal-dark: #75411d; }
-.ev-emblem.ev-level-silver { --medal-light: #e9f3fa; --medal-mid: #98aab8; --medal-dark: #526574; }
-.ev-emblem.ev-level-gold { --medal-light: #ffe294; --medal-mid: #d49a29; --medal-dark: #805514; }
+.ev-emblem.ev-level-silver {
+  --medal-light: #f8fcff;
+  --medal-mid: #a8c6de;
+  --medal-dark: #394f65;
+  --medal-rim: #607d98;
+}
+.ev-emblem.ev-level-gold {
+  --medal-light: #fff2a6;
+  --medal-mid: #ffc442;
+  --medal-dark: #653503;
+  --medal-rim: #a65d08;
+}
 .ev-medal-levels { display: flex; flex-wrap: wrap; gap: 5px; }
 .ev-level-chip {
   padding: 6px 9px; min-height: 34px; border: 1px solid var(--ev-line); border-radius: 99px;
@@ -124,6 +134,14 @@
 }
 .ev-emblem-core svg { width: 53%; height: 53%; }
 .ev-emblem.is-locked { filter: grayscale(.85); opacity: .62; }
+.ev-emblem:is(.ev-level-silver, .ev-level-gold) .ev-emblem-rim {
+  background: linear-gradient(145deg, var(--medal-light) 12%, var(--medal-mid) 36%, var(--medal-rim) 62%, var(--medal-mid) 83%, var(--medal-rim));
+  box-shadow: inset 0 0 0 1px var(--medal-rim), inset 0 0 0 3px var(--medal-light), 0 4px 10px #0003;
+}
+.ev-emblem:is(.ev-level-silver, .ev-level-gold).is-locked {
+  filter: saturate(.72);
+  opacity: .86;
+}
 .ev-emblem.is-small { width: 44px; height: 51px; }
 .ev-achievement-spotlight {
   width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;

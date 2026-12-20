@@ -138,6 +138,53 @@
   font-weight: 750;
   letter-spacing: -0.8px;
 }
+.ev-app .ev-weather {
+  margin-block: 10px 4px;
+}
+.ev-app .ev-weather-current {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: var(--ev-ink);
+}
+.ev-app .ev-weather-city,
+.ev-app .ev-weather-estimate {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ev-app .ev-weather-city {
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ev-app .ev-weather-city svg,
+.ev-app .ev-weather-icon {
+  flex: none;
+}
+.ev-app .ev-weather-temperature {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--ev-line);
+  border-radius: 8px;
+  background: var(--ev-raised);
+  color: var(--ev-ink);
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ev-app .ev-weather-estimate {
+  margin-top: 5px;
+  color: var(--ev-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ev-app .ev-weather-icon {
+  display: inline-flex;
+}
 .ev-app .ev-topbar {
   height: 72px;
   padding-inline: 20px;
