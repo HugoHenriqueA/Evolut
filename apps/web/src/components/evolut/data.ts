@@ -39,7 +39,7 @@ export const plannedWorkouts = [
     group: "Inferiores",
     name: "Quadríceps + Panturrilhas",
     duration: 65,
-    exerciseIds: ["agachamento", "leg-press", "cadeira-extensora", "afundo", "panturrilha", "panturrilha-sentada", "panturrilha-leg", "panturrilha-unilateral"],
+    exerciseIds: ["agachamento", "leg-press", "cadeira-extensora", "afundo", "panturrilha", "panturrilha-maquina-sentada", "panturrilha-leg", "panturrilha-unilateral"],
   },
   {
     id: "posteriores",
@@ -268,7 +268,7 @@ import { additionalExercises, cardioExercises } from "./exercise-catalog";
 export const exercises: Exercise[] = [...strengthExercises, ...additionalExercises, ...cardioExercises];
 
 const homeExerciseIds: Record<string, string[]> = {
-  "peito-triceps": ["flexao-parede", "flexao-inclinada", "flexao-joelhos", "flexao-peito", "triceps-parede", "triceps-inclinada", "triceps-joelhos", "triceps-extensao-manual"],
+  "peito-triceps": ["flexao-parede", "flexao-inclinada", "flexao-joelhos", "flexao-peito", "triceps-parede", "triceps-inclinada", "triceps-joelhos", "triceps-diamante"],
   "costas-biceps": ["elevacao-w", "anjo-reverso", "nadador-alternado", "remada-manual", "rosca-manual", "rosca-manual-lenta", "rosca-toalha", "rosca-isometrica"],
   ombros: ["ombro-parede", "ombro-frontal-livre", "ombro-lateral-livre", "ombro-isometrico"],
   pernas: ["agachamento-livre", "sentar-levantar", "afundo-apoiado", "agachamento-parede", "panturrilha", "panturrilha-sentada", "panturrilha-unilateral", "panturrilha-pausada"],

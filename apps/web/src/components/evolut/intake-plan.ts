@@ -1,3 +1,4 @@
+import { getPlannedWorkouts } from "./data";
 import { readIntakeChoices, type NutritionIntakeResponses } from "./screens/NutritionIntakeQuestionnaire";
 
 export function hasHealthCondition(intake?: NutritionIntakeResponses | null) {
@@ -90,6 +91,7 @@ export type WorkoutSuggestion = {
   cardioMinutes: number;
 };
 
+export type WorkoutProfile = ReturnType<typeof getWorkoutProfile>;
 const workoutGoals = ["weightLoss", "muscleGain", "maintainWeight", "fitness", "healthyHabits"];
 
 export function getWorkoutProfile(intake?: NutritionIntakeResponses | null) {
@@ -115,53 +117,83 @@ export function getWorkoutProfile(intake?: NutritionIntakeResponses | null) {
   };
 }
 
+export function makeWorkoutPlan(
+  profile: WorkoutProfile,
+  name: string,
+  exerciseIds: string[],
+  reason = "",
+): WorkoutSuggestion {
+  const lighter = profile.beginner || profile.lowImpact || !profile.hasPreferences;
+  return {
+    name, exerciseIds, reason,
+    strengthSets: 3,
+    strengthRepetitions: lighter ? 6 : 8,
+    cardioMinutes: lighter ? 5 : 10,
+  };
+}
+
+export function getWorkoutCardio(location: WorkoutLocation) {
+  return location === "gym" ? "bicicleta" : location === "home" ? "marcha-no-lugar" : "caminhada";
+}
+
+export function getGroupWorkout(
+  profile: WorkoutProfile,
+  plan: ReturnType<typeof getPlannedWorkouts>[number],
+  cardio?: string,
+) {
+  const ids = [...plan.exerciseIds];
+  if (cardio) ids.push(cardio);
+  return makeWorkoutPlan(profile, plan.name, ids);
+}
+
+const basicRoutines: Record<WorkoutLocation, [string[], string[]]> = {
+  gym: [
+    ["cadeira-extensora", "remada-baixa", "supino-maquina", "flexora-sentada", "elevacao-lateral", "panturrilha-leg"],
+    ["leg-press", "puxada-frontal", "supino-maquina", "mesa-flexora", "voador-inverso", "rosca-martelo"],
+  ],
+  home: [
+    ["sentar-levantar", "flexao-parede", "elevacao-pelvica", "elevacao-w", "panturrilha", "abducao-em-pe"],
+    ["agachamento-livre", "flexao-inclinada", "dobradica-livre", "anjo-reverso", "coice", "panturrilha-unilateral"],
+  ],
+  outdoors: [
+    ["agachamento-livre", "dobradica-livre", "flexao-inclinada", "panturrilha", "abducao-em-pe", "flexao-joelho-livre"],
+    ["agachamento-livre", "dobradica-livre", "flexao-inclinada", "panturrilha-pausada", "abducao-em-pe", "flexao-joelho-livre"],
+  ],
+};
+
 export function getWorkoutSuggestion(
-  profile: ReturnType<typeof getWorkoutProfile>,
+  profile: WorkoutProfile,
   location: WorkoutLocation,
   workoutsThisMonth: number,
 ): WorkoutSuggestion | undefined {
   if (profile.needsReview) return undefined;
-  const startLight = profile.beginner || profile.lowImpact || !profile.hasPreferences;
-  const gym = location === "gym";
-  const home = location === "home";
-  const cardio = gym ? "bicicleta" : home ? "marcha-no-lugar" : "caminhada";
-  const legs = gym ? "cadeira-extensora" : home && startLight ? "sentar-levantar" : "agachamento-livre";
-  const secondStrength = gym ? "remada-baixa" : home ? "flexao-parede" : "dobradica-livre";
-  const dose = {
-    strengthSets: startLight ? 1 : 2,
-    strengthRepetitions: startLight ? 6 : 8,
-    cardioMinutes: startLight ? 5 : 10,
-  };
-
+  const cardio = getWorkoutCardio(location);
+  const strength = basicRoutines[location][workoutsThisMonth % 2] ?? basicRoutines[location][0];
   switch (profile.primaryGoal) {
     case "muscleGain": {
-      const alternate = !startLight && workoutsThisMonth % 2 === 1;
-      const exerciseIds = gym
-        ? (alternate ? ["leg-press", "puxada-frontal", "desenvolvimento"] : [legs, secondStrength, "supino-maquina"])
-        : home
-          ? (alternate ? ["agachamento-livre", "flexao-inclinada", "elevacao-w"] : [legs, secondStrength, "elevacao-pelvica"])
-          : [legs, secondStrength, "panturrilha"];
-      return {
-        ...dose, name: "Fortalecimento básico", exerciseIds,
-        reason: "Você quer ganhar massa muscular. Comece praticando movimentos simples de força com controle.",
-      };
+      const groups = getPlannedWorkouts(location).filter((plan) => plan.exerciseIds.length === 8);
+      const group = location === "gym" ? groups[workoutsThisMonth % groups.length]
+        : location === "home" && workoutsThisMonth % 2 === 0 ? groups.find(({ id }) => id === "peito-triceps")
+        : undefined;
+      if (group && !profile.lowImpact) {
+        const ids = profile.beginner
+          ? [...group.exerciseIds.slice(0, 3), ...group.exerciseIds.slice(4, 7)]
+          : group.exerciseIds;
+        return makeWorkoutPlan(profile, group.name, ids,
+          "Você marcou ganho de massa muscular. A sugestão varia conforme os treinos que você registra.");
+      }
+      return makeWorkoutPlan(profile, "Fortalecimento geral", strength,
+        "Você marcou ganho de massa muscular. A ficha reúne movimentos de força adequados ao local escolhido.");
     }
     case "weightLoss":
-      return {
-        ...dose, name: "Movimento e força", exerciseIds: [cardio, legs, secondStrength],
-        reason: "Você quer emagrecer. A sugestão combina movimento em ritmo confortável com fortalecimento.",
-      };
+      return makeWorkoutPlan(profile, "Força e movimento", [...strength, cardio],
+        "Você marcou emagrecimento. A ficha combina fortalecimento e atividade em ritmo confortável.");
     case "fitness":
-      return {
-        ...dose, name: "Condicionamento leve", exerciseIds: [cardio],
-        reason: "Você quer melhorar o condicionamento. Escolha um ritmo em que consiga conversar.",
-      };
+      return makeWorkoutPlan(profile, "Condicionamento e força", [cardio, ...strength],
+        "Você marcou condicionamento. Comece em um ritmo em que consiga conversar e depois passe ao fortalecimento.");
     default:
-      return {
-        ...dose, name: "Começo leve", exerciseIds: [cardio, legs],
-        reason: profile.hasPreferences
-          ? "Uma sessão curta para incluir movimento e força na sua rotina."
-          : "Duas atividades leves para experimentar enquanto você define suas preferências.",
-      };
+      return makeWorkoutPlan(profile, "Força para o dia a dia", strength,
+        profile.hasPreferences ? "Uma ficha de fortalecimento geral para a sua rotina."
+          : "Uma ficha de fortalecimento geral. Responda ao questionário para ajustar as próximas sugestões.");
   }
 }

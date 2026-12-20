@@ -498,7 +498,7 @@ export function HomeScreen({
           </div>
         )}
         <button onClick={onStart}>
-          {nextWorkout ? "COMEÇAR TREINO" : "VER OPÇÕES DE TREINO"} <ArrowRight size={16} />
+          {nextWorkout ? "VER TREINO" : "VER OPÇÕES DE TREINO"} <ArrowRight size={16} />
         </button>
       </section>
       <section className="ev-home-evolution">

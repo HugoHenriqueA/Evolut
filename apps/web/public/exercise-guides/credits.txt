@@ -28,3 +28,4 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 Evolut Fit original AI-generated guides using OpenAI ImageGen: caminhada-leve and sentar-levantar. The library illustrations served as a visual style reference.
 Evolut Fit original AI-generated guide using OpenAI ImageGen: triceps-corda.
+Evolut Fit guides generated with OpenAI ImageGen: triceps-flexao-parede, triceps-flexao-inclinada and triceps-flexao-joelhos.

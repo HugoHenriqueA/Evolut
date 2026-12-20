@@ -69,6 +69,26 @@ export const exerciseInstructions: Readonly<Partial<Record<string, readonly stri
     "Dobre os cotovelos e levante a barra sem balançar o tronco.",
     "Desça a barra devagar até a posição inicial.",
   ],
+  "triceps-parede": [
+    "Fique de frente para a parede e apoie as mãos próximas, na altura do peito.",
+    "Dobre os cotovelos para baixo e para trás. Seu peito deve se aproximar da parede.",
+    "Empurre a parede e volte devagar, mantendo os pés onde estão.",
+  ],
+  "triceps-inclinada": [
+    "Apoie as mãos próximas em um banco firme e dê um passo para trás.",
+    "Dobre os cotovelos junto do tronco e aproxime o peito do banco.",
+    "Empurre o banco para voltar, mantendo quadril e tronco alinhados.",
+  ],
+  "triceps-joelhos": [
+    "Apoie os joelhos e coloque as mãos próximas abaixo do peito.",
+    "Dobre os cotovelos para trás e aproxime o peito do chão.",
+    "Empurre o chão com as mãos para voltar. Mantenha o quadril alinhado com os ombros e os joelhos.",
+  ],
+  "triceps-diamante": [
+    "Coloque as mãos próximas abaixo do peito e apoie a ponta dos pés no chão.",
+    "Dobre os cotovelos para trás e desça mantendo o corpo alinhado.",
+    "Empurre o chão para voltar. Se estiver difícil controlar a descida, escolha a variação com joelhos apoiados.",
+  ],
   "agachamento-parede": [
     "Apoie as costas na parede e dê um pequeno passo para a frente.",
     "Deslize as costas para baixo até a altura em que consiga manter os pés firmes.",

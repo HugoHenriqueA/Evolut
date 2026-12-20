@@ -21,10 +21,10 @@ import { api } from "@app-mobile/backend/convex/_generated/api";
 import { exercises, type Exercise } from "./data";
 import { getWorkoutProfile, getWorkoutSuggestion, type WorkoutSuggestion } from "./intake-plan";
 import LocaleNumberInput from "./LocaleNumberInput";
-import ExerciseDemonstration from "./ExerciseDemonstration";
-import { exerciseInstructions } from "./exercise-instructions";
+import { ExerciseTechnique } from "./ExerciseDemonstration";
 import { HomeScreen } from "./screens/HomeScreen";
 import WorkoutsScreen from "./screens/WorkoutsScreen";
+import WorkoutPreview from "./screens/WorkoutPreview";
 import NutritionScreen from "./screens/NutritionScreen";
 import MealIdeas from "./screens/MealIdeas";
 import EvolutionScreen from "./screens/EvolutionScreen";
@@ -104,6 +104,7 @@ export default function EvolutApp() {
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
   const [notice, setNotice] = useState("");
+  const [workoutPreview, setWorkoutPreview] = useState<WorkoutSuggestion | null>(null);
   const [session, setSession] = useState<SessionExercise[] | null>(null);
   const [sessionName, setSessionName] = useState("Treino do dia");
   const [sessionStarted, setSessionStarted] = useState(0);
@@ -178,25 +179,21 @@ export default function EvolutApp() {
       setBusy(false);
     }
   };
-  const beginWorkout = (selection: Exercise | string[], name?: string, suggestion?: WorkoutSuggestion) => {
-    const selected = Array.isArray(selection)
-      ? selection.flatMap((id) => exercises.find((exercise) => exercise.id === id) ?? [])
-      : [selection];
+  const beginWorkout = (plan: WorkoutSuggestion) => {
+    const selected = plan.exerciseIds.flatMap((id) => exercises.find((exercise) => exercise.id === id) ?? []);
     if (!selected.length) return;
+    setWorkoutPreview(null);
     setSession(
       selected.map((item) => ({
         exercise: item,
-        sets: Array.from({ length: item.kind === "cardio" ? 1
-          : suggestion?.strengthSets ?? (Array.isArray(selection)
-            ? Math.min(workoutProfile.beginner ? 1 : 2, item.defaultSets) : item.defaultSets),
-        }, () => ({
-          repetitions: suggestion ? (item.kind === "cardio" ? suggestion.cardioMinutes : suggestion.strengthRepetitions) : item.minRepetitions,
+        sets: Array.from({ length: item.kind === "cardio" ? 1 : plan.strengthSets }, () => ({
+          repetitions: item.kind === "cardio" ? plan.cardioMinutes : plan.strengthRepetitions,
           weightKg: 0,
           completed: false,
         })),
       })),
     );
-    setSessionName(name ?? selected[0].name);
+    setSessionName(plan.name);
     setSessionStarted(Date.now());
     setSeconds(0);
     setRest(0);
@@ -298,7 +295,7 @@ export default function EvolutApp() {
               }
               onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")}
               onStart={() => {
-                if (nextWorkout) beginWorkout(nextWorkout.exerciseIds, nextWorkout.name, nextWorkout);
+                if (nextWorkout) setWorkoutPreview(nextWorkout);
                 else setScreen("workouts");
               }}
               nextWorkout={nextWorkout}
@@ -315,13 +312,11 @@ export default function EvolutApp() {
               monthlyGoal={data.profile.goals.workoutsPerMonth}
               recentWorkouts={data.workouts}
               preferences={workoutProfile}
-              onStartWorkout={beginWorkout}
-              onStartSuggestion={(suggestion) => beginWorkout(suggestion.exerciseIds, suggestion.name, suggestion)}
+              onPreview={setWorkoutPreview}
               onPreferences={() => {
                 setScreen("nutrition");
                 setShowIntake(true);
               }}
-              onStartExercise={(exercise) => beginWorkout(exercise)}
             />
           ))}
           {screen === "nutrition" && (
@@ -443,6 +438,13 @@ export default function EvolutApp() {
           </button>
         ))}
       </nav>
+      {workoutPreview && (
+        <WorkoutPreview
+          plan={workoutPreview}
+          onClose={() => setWorkoutPreview(null)}
+          onStart={() => beginWorkout(workoutPreview)}
+        />
+      )}
       {session && (
         <SessionDialog
           name={sessionName}
@@ -669,15 +671,7 @@ function SessionDialog({
                 }}
               >
                 <summary>Como fazer <ChevronDown size={15} aria-hidden="true" /></summary>
-                {openGuide === item.exercise.id && (
-                  <>
-                    <ExerciseDemonstration exercise={item.exercise} />
-                    {exerciseInstructions[item.exercise.id] ? (
-                      <ol>{exerciseInstructions[item.exercise.id]?.map((step) => <li key={step}>{step}</li>)}</ol>
-                    ) : <p>{item.exercise.instructions}</p>}
-                    <p>{item.exercise.tip}</p>
-                  </>
-                )}
+                {openGuide === item.exercise.id && <ExerciseTechnique exercise={item.exercise} />}
               </details>
               <div className="ev-set-header">
                 <span>{item.exercise.kind === "cardio" ? "ATIV." : "SÉRIE"}</span>

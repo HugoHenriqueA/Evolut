@@ -1,21 +1,19 @@
 "use client";
 
-import { ArrowRight, ChevronDown, Dumbbell } from "lucide-react";
+import { ArrowRight, Dumbbell } from "lucide-react";
 import { useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@app-mobile/backend/convex/_generated/api";
-import { exercises, getPlannedWorkouts, type Exercise } from "../data";
+import { exercises, getPlannedWorkouts } from "../data";
 import { exerciseIllustrations } from "../exercise-illustrations";
-import { getWorkoutSuggestion, type getWorkoutProfile, type WorkoutLocation, type WorkoutSuggestion } from "../intake-plan";
+import { getWorkoutSuggestion, getGroupWorkout, getWorkoutCardio, makeWorkoutPlan, type WorkoutProfile, type WorkoutLocation, type WorkoutSuggestion } from "../intake-plan";
 
 export type WorkoutsScreenProps = {
   workoutsThisMonth: number;
   monthlyGoal: number;
   recentWorkouts: FunctionReturnType<typeof api.evolut.getDashboard>["workouts"];
-  preferences: ReturnType<typeof getWorkoutProfile>;
-  onStartWorkout: (exerciseIds: string[], name: string) => void;
-  onStartSuggestion: (suggestion: WorkoutSuggestion) => void;
-  onStartExercise: (exercise: Exercise) => void;
+  preferences: WorkoutProfile;
+  onPreview: (plan: WorkoutSuggestion) => void;
   onPreferences: () => void;
 };
 
@@ -30,8 +28,7 @@ const findExercise = (id: string) => exercises.find((exercise) => exercise.id ==
 const searchKey = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 export default function WorkoutsScreen({
-  workoutsThisMonth, monthlyGoal, recentWorkouts, preferences, onStartWorkout,
-  onStartSuggestion, onStartExercise, onPreferences,
+  workoutsThisMonth, monthlyGoal, recentWorkouts, preferences, onPreview, onPreferences,
 }: WorkoutsScreenProps) {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("suggested");
   const [location, setLocation] = useState(preferences.location);
@@ -41,7 +38,7 @@ export default function WorkoutsScreen({
   const [includeCardio, setIncludeCardio] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(libraryPageSize);
   const suggestion = getWorkoutSuggestion(preferences, location, workoutsThisMonth);
-  const cardioId = location === "gym" ? "bicicleta" : location === "home" ? "marcha-no-lugar" : "caminhada";
+  const cardioId = getWorkoutCardio(location);
   const query = searchKey(search);
   const library = exercises.filter(
     (exercise) =>
@@ -83,22 +80,11 @@ export default function WorkoutsScreen({
               <h2 id="workout-suggestion">{suggestion.name}</h2>
               <p>{suggestion.reason}</p>
               {locationPicker}
-              <ol className="ev-workout-preview-list">
-                {suggestion.exerciseIds.map((id) => {
-                  const exercise = findExercise(id);
-                  if (!exercise) return null;
-                  const series = suggestion.strengthSets === 1 ? "1 série" : `${suggestion.strengthSets} séries`;
-                  return (
-                    <li key={id}>
-                      <b>{exercise.name}</b>
-                      <span>{exercise.kind === "cardio" ? `${suggestion.cardioMinutes} min`
-                        : `${series} de ${suggestion.strengthRepetitions} repetições`}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <button type="button" className="ev-button" onClick={() => onStartSuggestion(suggestion)}>
-                Começar treino <ArrowRight size={16} />
+              <p className="ev-workout-dose">
+                {suggestion.exerciseIds.length} exercícios · {suggestion.strengthSets} séries por exercício de força
+              </p>
+              <button type="button" className="ev-button" onClick={() => onPreview(suggestion)}>
+                Ver treino <ArrowRight size={16} />
               </button>
             </>
           ) : (
@@ -124,15 +110,14 @@ export default function WorkoutsScreen({
             Incluir {findExercise(cardioId)?.name.toLowerCase()} ao final
           </label>
           {getPlannedWorkouts(location).map((plan) => {
-            const ids = includeCardio ? [...plan.exerciseIds, cardioId] : plan.exerciseIds;
+            const workout = getGroupWorkout(preferences, plan, includeCardio ? cardioId : undefined);
             return (
-              <details key={plan.id}>
-                <summary><b>{plan.name}</b> <span>{ids.length} exercícios</span><ChevronDown size={16} aria-hidden="true" /></summary>
-                <ul>{ids.map((id) => <li key={id}>{findExercise(id)?.name}</li>)}</ul>
-                <button className="ev-button" type="button" onClick={() => onStartWorkout(ids, plan.name)}>
-                  Começar sessão <ArrowRight size={16} />
+              <div className="ev-workouts-plan-row" key={plan.id}>
+                <div><b>{plan.name}</b><small>{workout.exerciseIds.length} exercícios · {workout.strengthSets} séries por exercício de força</small></div>
+                <button className="ev-button ev-button-secondary" type="button" onClick={() => onPreview(workout)} aria-label={`Ver treino: ${plan.name}`}>
+                  Ver treino
                 </button>
-              </details>
+              </div>
             );
           })}
         </section>
@@ -166,7 +151,7 @@ export default function WorkoutsScreen({
             {library.slice(page * libraryPageSize, (page + 1) * libraryPageSize).map((exercise) => (
               <li key={exercise.id}>
                 <div><b>{exercise.name}</b><small>{exercise.muscleGroup} · {exercise.equipment}</small></div>
-                <button type="button" className="ev-button ev-button-secondary" onClick={() => onStartExercise(exercise)} aria-label={`Abrir exercício: ${exercise.name}`}>
+                <button type="button" className="ev-button ev-button-secondary" onClick={() => onPreview(makeWorkoutPlan(preferences, exercise.name, [exercise.id]))} aria-label={`Abrir exercício: ${exercise.name}`}>
                   {exerciseIllustrations[exercise.id] ? "Ver execução" : "Ver exercício"}
                 </button>
               </li>
@@ -184,7 +169,8 @@ export default function WorkoutsScreen({
 
       {tab === "history" && (
         <>
-          <WorkoutHistory recentWorkouts={recentWorkouts.slice(0, historyLimit)} onRepeat={onStartWorkout} />
+          <WorkoutHistory recentWorkouts={recentWorkouts.slice(0, historyLimit)}
+            onRepeat={(ids, name) => onPreview(makeWorkoutPlan(preferences, name, ids))} />
           {recentWorkouts.length > historyLimit && (
             <button className="ev-button ev-button-secondary" type="button" onClick={() => setHistoryLimit(historyLimit + libraryPageSize)}>Ver mais treinos</button>
           )}
@@ -195,7 +181,7 @@ export default function WorkoutsScreen({
 }
 
 export function WorkoutHistory({ recentWorkouts, onRepeat }: Pick<WorkoutsScreenProps, "recentWorkouts"> & {
-  onRepeat?: WorkoutsScreenProps["onStartWorkout"];
+  onRepeat?: (exerciseIds: string[], name: string) => void;
 }) {
   return (
       <section className="ev-card ev-history-card">

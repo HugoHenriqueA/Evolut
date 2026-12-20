@@ -4,6 +4,7 @@ import type { Exercise } from "./data";
 import { anterior, posterior } from "./exercise-anatomy-polygons";
 import { exerciseIllustrations } from "./exercise-illustrations";
 import { getMuscleFocus, muscleRegions, type MuscleRegion } from "./exercise-muscles";
+import { exerciseInstructions } from "./exercise-instructions";
 
 const poseLabels: Record<string, string> = {
   "start.webp": "Posição inicial",
@@ -12,6 +13,17 @@ const poseLabels: Record<string, string> = {
 };
 
 type MuscleFocus = NonNullable<ReturnType<typeof getMuscleFocus>>;
+
+export function ExerciseTechnique({ exercise }: { exercise: Exercise }) {
+  const steps = exerciseInstructions[exercise.id];
+  return (
+    <>
+      <ExerciseDemonstration exercise={exercise} />
+      {steps ? <ol>{steps.map((step) => <li key={step}>{step}</li>)}</ol> : <p>{exercise.instructions}</p>}
+      <p>{exercise.tip}</p>
+    </>
+  );
+}
 const neutral = "#56665f";
 const auxiliary = "#66c3b9";
 const featured = "#cff477";
