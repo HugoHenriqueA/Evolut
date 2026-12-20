@@ -1,9 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "../index.css";
 
 import { getToken } from "@/lib/auth-server";
 import Providers from "@/components/providers";
 import PwaRegistration from "@/components/pwa-registration";
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "Evolut Fit",

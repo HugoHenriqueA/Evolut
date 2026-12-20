@@ -185,6 +185,15 @@
 .ev-app .ev-weather-icon {
   display: inline-flex;
 }
+.ev-app .ev-sidebar {
+  inset: env(safe-area-inset-top, 0px) auto env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.ev-app .ev-bottom-nav {
+  inset-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+.ev-app .ev-modal-backdrop {
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
 .ev-app .ev-topbar {
   height: 72px;
   padding-inline: 20px;
