@@ -254,9 +254,12 @@
     justify-content: space-between;
   }
   .ev-app .ev-topbar .ev-mobile-brand {
-    font-size: 18px;
-    letter-spacing: 1.5px;
-    gap: 10px;
+    margin-inline-end: auto;
+    gap: 8px;
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.025em;
   }
 }
 .ev-app

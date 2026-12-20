@@ -262,15 +262,15 @@ export default function EvolutApp() {
       </aside>
       <main className="ev-main">
         <header className="ev-topbar">
+          <div className="ev-brand ev-mobile-brand" role="img" aria-label="Evolut Fit">
+            <span className="ev-mark" />
+            <span>Evo</span>
+          </div>
           {(history.length > 0 || showIntake) && (
             <button className="ev-back" type="button" onClick={goBack} aria-label="Voltar à tela anterior">
               <ArrowLeft size={17} /> <span>Voltar</span>
             </button>
           )}
-          <div className="ev-brand ev-mobile-brand">
-            <span className="ev-mark" />
-            <span>EVOLUT FIT</span>
-          </div>
           <Notifications />
         </header>
         <div className="ev-content">
