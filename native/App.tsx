@@ -4,6 +4,7 @@ import { Alert, AppState, Linking, Modal, Platform, Pressable, SafeAreaView, Scr
 import { Pedometer } from "expo-sensors";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { elapsed, type Kind, type Session } from "./src/tracking/model";
+import { getConfirmationLink } from "./src/confirmation-link";
 import RoutePreview from "./src/tracking/RoutePreview";
 import { beginSession, clearSession, finishTracking, invalidateSteps, loadSession, pauseTracking,
   recoverSession, requestPermissions, resumeTracking, updateSteps } from "./src/tracking/store";
@@ -32,6 +33,32 @@ export default function App() {
   const [visible, setVisible] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [loaded, setLoaded] = useState(false);
+  const [page, setPage] = useState<{ uri: string; revision: number }>();
+
+  useEffect(() => {
+    let active = true;
+
+    function openConfirmation(value: string) {
+      const uri = getConfirmationLink(value, ORIGIN);
+      if (!active || !uri) return;
+      setLoaded(false);
+      setPage(previous => ({ uri, revision: (previous?.revision ?? 0) + 1 }));
+    }
+
+    const subscription = Linking.addEventListener("url", ({ url }) => openConfirmation(url));
+    void Linking.getInitialURL().catch(() => null).then(url => {
+      if (!active) return;
+      setPage(previous => previous ?? {
+        uri: (url && getConfirmationLink(url, ORIGIN)) || ORIGIN,
+        revision: 0,
+      });
+    });
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
 
   const deliver = useCallback((s: Session | null) => {
     if (!s || s.phase !== "review" || s.owner !== owner.current) return;
@@ -131,7 +158,7 @@ export default function App() {
     ]);
   }
   return <SafeAreaView style={styles.root}>
-    <WebView<{}> ref={web} source={{ uri: ORIGIN }} style={styles.web}
+    {page && <WebView<{}> key={page.revision} ref={web} source={{ uri: page.uri }} style={styles.web}
       originWhitelist={[ORIGIN]}
       injectedJavaScriptBeforeContentLoaded="window.__EVOLUT_NATIVE__=true;true;"
       injectedJavaScript="window.__EVOLUT_NATIVE__=true;window.dispatchEvent(new Event('evolut-native-bridge'));true;"
@@ -143,7 +170,7 @@ export default function App() {
       onMessage={event => void onMessage(event).catch(() => Alert.alert("Evolut", "Falha ao processar a atividade."))}
       onLoadEnd={() => setLoaded(true)}
       renderError={() => <View style={styles.error}><Text style={styles.text}>Sem conexão com o Evolut.</Text>
-        <Action title="Tentar novamente" onPress={() => web.current?.reload()} /></View>} />
+        <Action title="Tentar novamente" onPress={() => web.current?.reload()} /></View>} />}
     {__DEV__ && !session && <Pressable accessibilityRole="button" style={styles.banner}
       onPress={() => void start("dev-local", "walk")}><Text style={styles.actionText}>Testar GPS nativo</Text></Pressable>}
     {loaded && session && session.phase !== "review" && !visible &&

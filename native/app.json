@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Evolut Fit",
+    "name": "Evolut Fit Familia",
     "slug": "evolut-fit",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,8 +11,16 @@
       "bundleIdentifier": "fit.evolutvida.app"
     },
     "android": {
-      "package": "fit.evolutvida.app",
-      "versionCode": 2,
+      "package": "fit.evolutvida.familia",
+      "versionCode": 3,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": { "scheme": "https", "host": "evolutvida.fit", "path": "/confirmar-email" },
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "permissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.health.READ_STEPS",
@@ -52,7 +60,8 @@
         "expo-build-properties",
         {
           "android": {
-            "minSdkVersion": 26
+            "minSdkVersion": 26,
+            "buildArchs": ["arm64-v8a"]
           }
         }
       ]
