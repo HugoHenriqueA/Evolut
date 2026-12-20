@@ -1,11 +1,11 @@
 "use client";
 
-import LocaleNumberInput from "../LocaleNumberInput";
 import { useEffect, useMemo, useState } from "react";
-import { Search, Utensils, X } from "lucide-react";
+import { Copy, Search, Utensils, X } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import type { Id } from "@app-mobile/backend/convex/_generated/dataModel";
+import LocaleNumberInput from "../LocaleNumberInput";
 
 export type NutritionFood = {
   id?: string;
@@ -48,6 +48,7 @@ export type NutritionScreenProps = {
     mealType: string;
   }) => Promise<boolean>;
   onDeleteMeal: (id: Id<"meals">) => void;
+  onRepeatMeal: (id: Id<"meals">) => Promise<boolean>;
   onSaveFood: (food: {
     name: string;
     caloriesPer100g: number;
@@ -150,6 +151,7 @@ export default function NutritionScreen({
   proteinGoal,
   busy = false,
   onAddMeal,
+  onRepeatMeal,
   onDeleteMeal,
   onSaveFood,
 }: NutritionScreenProps) {
@@ -540,6 +542,15 @@ export default function NutritionScreen({
             {isToday ? "Refeições de hoje" : "Refeições da data selecionada"}{" "}
             <span>{meals.length}</span>
           </div>
+          {isToday && (
+            <button className="ev-button ev-button-secondary" type="button" onClick={() => {
+              const yesterday = new Date(`${day}T12:00:00Z`);
+              yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+              setHistoryDay(yesterday.toISOString().slice(0, 10));
+            }}>
+              Ver refeições de ontem
+            </button>
+          )}
           {meals.length ? (
             meals.map((meal) => (
               <div className="ev-meal-row" key={meal.id}>
@@ -555,6 +566,19 @@ export default function NutritionScreen({
                   </small>
                 </span>
                 <strong>{format(meal.calories)} kcal</strong>
+                <button
+                  type="button"
+                  className="ev-icon-button"
+                  title="Repetir no diário de hoje"
+                  aria-label={`Repetir hoje: ${meal.foods.map((food) => food.name).join(", ")}`}
+                  disabled={busy || !meal.foods.length}
+                  onClick={async () => {
+                    if (await onRepeatMeal(meal.id)) setHistoryDay("");
+                  }}
+                >
+                  <Copy size={17} />
+                  <span className="ev-repeat-label">Repetir</span>
+                </button>
                 {isToday && (
                   <button
                     className="ev-icon-button danger"

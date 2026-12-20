@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-
-import LocaleNumberInput from "../LocaleNumberInput";
 import { ChevronRight, Footprints, History, LogOut, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
+import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
+import LocaleNumberInput from "../LocaleNumberInput";
+import { WorkoutHistory, type WorkoutsScreenProps } from "./WorkoutsScreen";
 import { authClient } from "@/lib/auth-client";
 
 type Goals = {
@@ -22,7 +22,8 @@ type Profile = {
   heightCm: number;
   goals: Goals;
 };
-type MoreAction = "goals" | "settings" | "records" | "history" | "body";
+type MorePage = "hub" | "goals" | "settings" | "records" | "history" | "body";
+type Workout = WorkoutsScreenProps["recentWorkouts"][number];
 const initialGoalFields: Array<{
   key: keyof Goals;
   label: string;
@@ -40,6 +41,8 @@ const initialGoalFields: Array<{
 
 export function MoreScreen({
   profile,
+  recentWorkouts,
+  onEvolution,
   busy,
   onPreferences,
   onProfile,
@@ -49,6 +52,8 @@ export function MoreScreen({
   onIdentity,
 }: {
   profile: Profile;
+  recentWorkouts: Workout[];
+  onEvolution: () => void;
   busy: boolean;
   onPreferences: () => void;
   onProfile: (patch: {
@@ -62,7 +67,7 @@ export function MoreScreen({
   onMovement: () => void;
   onIdentity: () => void;
 }) {
-  const [page, setPage] = useState<"hub" | "goals" | "settings">("hub");
+  const [page, setPage] = useState<MorePage>("hub");
   const { theme, setTheme } = useTheme();
   const [name, setName] = useState(profile.name);
   const [weight, setWeight] = useState(String(profile.weightKg || ""));
@@ -75,11 +80,10 @@ export function MoreScreen({
   const fmt = (value: number) =>
     new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(value || 0);
 
-  const openAction = (action: MoreAction) => {
-    if (action === "settings") setPage("settings");
+  const openAction = (action: MorePage) => {
+    setPage(action);
     if (action === "goals") {
       setGoals(profile.goals);
-      setPage("goals");
       setFeedback("");
     }
   };
@@ -142,21 +146,18 @@ export function MoreScreen({
             icon={<Trophy size={19} />}
             title="Recordes"
             description="Melhores resultados nos treinos"
-            disabled
             onClick={() => openAction("records")}
           />
           <MenuItem
             icon={<History size={19} />}
             title="Histórico"
-            description="Seus registros e atividades"
-            disabled
+            description="Sessões de treino salvas"
             onClick={() => openAction("history")}
           />
           <MenuItem
             icon={<Ruler size={19} />}
             title="Dados corporais"
-            description="Peso, medidas e evolução"
-            disabled
+            description="Peso, altura e evolução"
             onClick={() => openAction("body")}
           />
         </section>
@@ -178,6 +179,63 @@ export function MoreScreen({
         <style>{styles}</style>
       </div>
     );
+
+  if (page === "history") {
+    return (
+      <section className="ev-more">
+        <button type="button" className="ev-more-back" onClick={() => setPage("hub")}>‹ Voltar</button>
+        <section className="ev-more-welcome"><h1>Histórico de treinos</h1></section>
+        <WorkoutHistory recentWorkouts={recentWorkouts} />
+        <style>{styles}</style>
+      </section>
+    );
+  }
+
+  if (page === "records" || page === "body") {
+    const records = new Map<string, { name: string; weight: number }>();
+    if (page === "records") {
+      for (const workout of recentWorkouts) {
+        if (!workout.completed) continue;
+        for (const exercise of workout.exercises) {
+          const weight = Math.max(0, ...exercise.sets.filter((set) => set.completed).map((set) => set.weightKg));
+          if (weight > (records.get(exercise.exerciseId)?.weight ?? 0)) {
+            records.set(exercise.exerciseId, { name: exercise.name, weight });
+          }
+        }
+      }
+    }
+    return (
+      <section className="ev-more">
+        <button type="button" className="ev-more-back" onClick={() => setPage("hub")}>‹ Voltar</button>
+        <section className="ev-more-welcome">
+          <h1>{page === "records" ? "Recordes recentes" : "Dados corporais"}</h1>
+        </section>
+        {page === "records" ? (
+          <div className="ev-more-card">
+            {records.size ? (
+              <dl>
+                {[...records.entries()].sort(([, a], [, b]) => a.name.localeCompare(b.name, "pt-BR")).map(([id, record]) => (
+                  <div className="ev-list-row" key={id}><dt>{record.name}</dt><dd>{fmt(record.weight)} kg</dd></div>
+                ))}
+              </dl>
+            ) : <p>Conclua uma série com carga para ver seu recorde aqui.</p>}
+            <button type="button" className="ev-button ev-button-secondary" onClick={() => openAction("history")}>Ver histórico de treinos</button>
+          </div>
+        ) : (
+          <div className="ev-more-card">
+            <dl>
+              <div className="ev-list-row"><dt>Peso atual</dt><dd>{profile.weightKg ? fmt(profile.weightKg) + " kg" : "A informar"}</dd></div>
+              <div className="ev-list-row"><dt>Peso inicial</dt><dd>{profile.initialWeightKg ? fmt(profile.initialWeightKg) + " kg" : "A informar"}</dd></div>
+              <div className="ev-list-row"><dt>Altura</dt><dd>{profile.heightCm ? fmt(profile.heightCm) + " cm" : "A informar"}</dd></div>
+            </dl>
+            <button type="button" className="ev-button ev-button-secondary" onClick={() => openAction("goals")}>Editar dados</button>
+            <button type="button" className="ev-button ev-button-secondary" onClick={onEvolution}>Ver evolução</button>
+          </div>
+        )}
+        <style>{styles}</style>
+      </section>
+    );
+  }
 
   if (page === "settings") {
     return (
@@ -224,7 +282,7 @@ export function MoreScreen({
         onSubmit={(event) => {
           event.preventDefault();
           onGoals(goals);
-          setFeedback("Metas atualizadas.");
+
         }}
       >
         {initialGoalFields.map(({ key, label, unit, min, max, step }) => (
@@ -332,22 +390,18 @@ function MenuItem({
   icon,
   title,
   description,
-  disabled,
   onClick,
 }: {
   icon: React.ReactNode;
   title: string;
   description: string;
-  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       className="ev-more-item"
       type="button"
-      disabled={disabled}
       onClick={onClick}
-      aria-disabled={disabled}
     >
       <span className="ev-more-icon">{icon}</span>
       <span className="ev-more-copy">
@@ -355,7 +409,6 @@ function MenuItem({
         <small>{description}</small>
       </span>
       <ChevronRight className="ev-more-arrow" size={18} />
-      {disabled && <small className="ev-more-unavailable">Indisponível</small>}
     </button>
   );
 }

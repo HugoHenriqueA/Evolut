@@ -3,6 +3,7 @@ import type { Exercise } from "./data";
 type Entry = [string, string, string, string, string];
 
 const strength: Entry[] = [
+  ["supino-maquina", "Supino na máquina", "Peito", "Máquina", "Sente-se com as costas apoiadas. Empurre as alças à frente e volte devagar."],
   ["flexao-peito", "Flexão de peito", "Peito", "Peso corporal", "Com as mãos apoiadas, flexione os cotovelos e empurre o chão. Apoie os joelhos se necessário."],
   ["flexao-parede", "Flexão na parede", "Peito", "Peso corporal", "Apoie as mãos na parede e aproxime o peito antes de empurrar."],
   ["flexao-joelhos", "Flexão com joelhos apoiados", "Peito", "Peso corporal", "Apoie os joelhos no chão e flexione os braços com controle."],
@@ -65,6 +66,7 @@ export const additionalExercises: Exercise[] = strength.map(([id, name, muscleGr
 }));
 
 export const cardioExercises: Exercise[] = [
+  { id: "marcha-no-lugar", name: "Marcha no lugar", muscleGroup: "Cardio", equipment: "Peso corporal", kind: "cardio", defaultSets: 1, minRepetitions: 5, maxRepetitions: 10, restSeconds: 0, instructions: "Em pé, alterne os passos sem sair do lugar. Mantenha um ritmo confortável.", tip: "Você pode levantar os pés apenas um pouco e fazer pausas." },
   { id: "caminhada", name: "Caminhada", muscleGroup: "Cardio", equipment: "Peso corporal", kind: "cardio", defaultSets: 1, minRepetitions: 10, maxRepetitions: 20, restSeconds: 0, instructions: "Caminhe em ritmo confortável, ajustando a duração.", tip: "Escolha um percurso seguro." },
   { id: "bicicleta", name: "Bicicleta ergométrica", muscleGroup: "Cardio", equipment: "Máquina", kind: "cardio", defaultSets: 1, minRepetitions: 10, maxRepetitions: 20, restSeconds: 0, instructions: "Pedale em ritmo confortável e ajuste a resistência.", tip: "Ajuste o banco antes de começar." },
 ];

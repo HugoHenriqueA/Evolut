@@ -1,6 +1,8 @@
-import LocaleNumberInput from "../LocaleNumberInput";
 import { Activity, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { useState } from "react";
+import LocaleNumberInput from "../LocaleNumberInput";
+import WeeklyRecap, { type WeeklyWorkout } from "./WeeklyRecap";
+import type { Achievement } from "../Achievements";
 
 export type EvolutionEntry = {
   id: string;
@@ -16,6 +18,9 @@ export type EvolutionScreenProps = {
     goals: { weightKg: number };
   };
   weightLogs: EvolutionEntry[];
+  day: string;
+  workouts: WeeklyWorkout[];
+  achievements: Achievement[];
   busy: boolean;
   onSave: (weightKg: number) => void;
 };
@@ -26,6 +31,9 @@ const format = (value: number, decimals = 1) =>
 export default function EvolutionScreen({
   profile,
   weightLogs,
+  day,
+  workouts,
+  achievements,
   busy,
   onSave,
 }: EvolutionScreenProps) {
@@ -46,7 +54,7 @@ export default function EvolutionScreen({
         <div>
           <div className="ev-eyebrow">CADA PASSO CONTA</div>
           <h1>Evolução</h1>
-          <p>Acompanhe seu peso e reconheça seu progresso.</p>
+          <p>Acompanhe seus treinos, conquistas e histórico de peso.</p>
         </div>
         <form
           className="ev-inline-form"
@@ -72,6 +80,8 @@ export default function EvolutionScreen({
           </button>
         </form>
       </div>
+
+      <WeeklyRecap day={day} workouts={workouts} achievements={achievements} />
 
       <div className="ev-grid ev-summary-grid">
         <section className="ev-card">

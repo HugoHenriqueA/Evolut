@@ -1,4 +1,3 @@
-import { getPlannedWorkouts } from "./data";
 import { readIntakeChoices, type NutritionIntakeResponses } from "./screens/NutritionIntakeQuestionnaire";
 
 export function hasHealthCondition(intake?: NutritionIntakeResponses | null) {
@@ -82,21 +81,32 @@ export function getMealPlan(intake: NutritionIntakeResponses, day: string) {
 }
 
 export type WorkoutLocation = "home" | "gym" | "outdoors";
-export type WorkoutSuggestion = { name: string; exerciseIds: string[]; reason: string };
+export type WorkoutSuggestion = {
+  name: string;
+  exerciseIds: string[];
+  reason: string;
+  strengthSets: number;
+  strengthRepetitions: number;
+  cardioMinutes: number;
+};
+
+const workoutGoals = ["weightLoss", "muscleGain", "maintainWeight", "fitness", "healthyHabits"];
 
 export function getWorkoutProfile(intake?: NutritionIntakeResponses | null) {
   const { goal, movement, accessibility } = readIntakeChoices(intake);
   const places = movement.selected;
   const adjustments = accessibility.selected.filter((answer) => answer !== "undisclosed");
-  const location: WorkoutLocation = places.includes("gym") ? "gym" : places.includes("home") ? "home" :
-    places.includes("outdoors") ? "outdoors" : "gym";
+  const firstPlace = places.find((place): place is WorkoutLocation => place === "gym" || place === "home" || place === "outdoors");
+  const location = firstPlace ?? "home";
+  const primaryGoal = goal.selected.find((answer) => workoutGoals.includes(answer));
   return {
     location,
-    goals: goal.selected,
-    beginner: places.includes("starting"),
+    primaryGoal,
+    beginner: places.includes("starting") || intake?.setup?.status !== "complete",
     needsReview: hasHealthCondition(intake) || places.includes("adaptations") ||
-      adjustments.some((answer) => answer !== "stepByStep") ||
+      adjustments.some((answer) => !["stepByStep", "lowImpact"].includes(answer)) ||
       (!adjustments.length && intake?.setup?.accessibilityDisclosure === "yes"),
+    lowImpact: adjustments.includes("lowImpact"),
     hasPreferences: intake?.setup?.status === "complete" && (
       places.some((answer) => answer !== "undisclosed") ||
       goal.selected.some((answer) => answer !== "undisclosed") ||
@@ -110,37 +120,48 @@ export function getWorkoutSuggestion(
   location: WorkoutLocation,
   workoutsThisMonth: number,
 ): WorkoutSuggestion | undefined {
-  if (!profile.hasPreferences || profile.needsReview) return undefined;
+  if (profile.needsReview) return undefined;
+  const startLight = profile.beginner || profile.lowImpact || !profile.hasPreferences;
   const gym = location === "gym";
-  const cardio = gym ? "bicicleta" : "caminhada";
-  const strength = profile.goals.includes("muscleGain");
-  const conditioning = profile.goals.includes("fitness");
+  const home = location === "home";
+  const cardio = gym ? "bicicleta" : home ? "marcha-no-lugar" : "caminhada";
+  const legs = gym ? "cadeira-extensora" : home && startLight ? "sentar-levantar" : "agachamento-livre";
+  const secondStrength = gym ? "remada-baixa" : home ? "flexao-parede" : "dobradica-livre";
+  const dose = {
+    strengthSets: startLight ? 1 : 2,
+    strengthRepetitions: startLight ? 6 : 8,
+    cardioMinutes: startLight ? 5 : 10,
+  };
 
-  if (profile.beginner) return {
-    name: "Primeiros passos",
-    exerciseIds: gym ? ["remada-baixa", "cadeira-extensora", cardio] : ["flexao-parede", "sentar-levantar", cardio],
-    reason: "Uma sessão curta para quem está começando.",
-  };
-  if (conditioning && !strength) return {
-    name: gym ? "Bicicleta em ritmo confortável" : "Caminhada em ritmo confortável",
-    exerciseIds: [cardio],
-    reason: "Você marcou melhorar o condicionamento físico.",
-  };
-  if (strength) {
-    const plans = getPlannedWorkouts(location);
-    const plan = plans[workoutsThisMonth % plans.length];
-    const middle = Math.floor(plan.exerciseIds.length / 2);
-    return {
-      name: plan.name,
-      exerciseIds: [...plan.exerciseIds.slice(0, 2), ...plan.exerciseIds.slice(middle, middle + 2), ...(conditioning ? [cardio] : [])],
-      reason: "Você marcou ganhar massa muscular. A sugestão alterna grupos musculares conforme seus treinos registrados.",
-    };
+  switch (profile.primaryGoal) {
+    case "muscleGain": {
+      const alternate = !startLight && workoutsThisMonth % 2 === 1;
+      const exerciseIds = gym
+        ? (alternate ? ["leg-press", "puxada-frontal", "desenvolvimento"] : [legs, secondStrength, "supino-maquina"])
+        : home
+          ? (alternate ? ["agachamento-livre", "flexao-inclinada", "elevacao-w"] : [legs, secondStrength, "elevacao-pelvica"])
+          : [legs, secondStrength, "panturrilha"];
+      return {
+        ...dose, name: "Fortalecimento básico", exerciseIds,
+        reason: "Você quer ganhar massa muscular. Comece praticando movimentos simples de força com controle.",
+      };
+    }
+    case "weightLoss":
+      return {
+        ...dose, name: "Movimento e força", exerciseIds: [cardio, legs, secondStrength],
+        reason: "Você quer emagrecer. A sugestão combina movimento em ritmo confortável com fortalecimento.",
+      };
+    case "fitness":
+      return {
+        ...dose, name: "Condicionamento leve", exerciseIds: [cardio],
+        reason: "Você quer melhorar o condicionamento. Escolha um ritmo em que consiga conversar.",
+      };
+    default:
+      return {
+        ...dose, name: "Começo leve", exerciseIds: [cardio, legs],
+        reason: profile.hasPreferences
+          ? "Uma sessão curta para incluir movimento e força na sua rotina."
+          : "Duas atividades leves para experimentar enquanto você define suas preferências.",
+      };
   }
-  return {
-    name: "Força e movimento",
-    exerciseIds: gym ? ["remada-baixa", "cadeira-extensora", cardio] : ["flexao-parede", "sentar-levantar", cardio],
-    reason: profile.goals.includes("weightLoss")
-      ? "Para o objetivo de emagrecer, a sugestão ajuda a organizar uma rotina com fortalecimento e movimento."
-      : "Uma combinação curta de fortalecimento e movimento para sua rotina.",
-  };
 }

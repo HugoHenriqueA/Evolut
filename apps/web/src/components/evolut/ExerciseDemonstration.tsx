@@ -1,188 +1,195 @@
-import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Exercise } from "./data";
+import { anterior, posterior } from "./exercise-anatomy-polygons";
+import { exerciseIllustrations } from "./exercise-illustrations";
+import { getMuscleFocus, muscleRegions, type MuscleRegion } from "./exercise-muscles";
 
-type Point = readonly [number, number];
-type Pose = readonly [Point, Point, Point, Point, Point, Point, Point];
-type Segment = readonly [Point, Point];
-type Movement = { start: Pose; end: Pose; supports: Segment[]; equipment?: "bar" | "cable" | "dumbbell" };
-
-const floor: Segment = [[28, 139], [258, 139]];
-const wall: Segment = [[226, 30], [226, 139]];
-const platform: Segment = [[185, 96], [235, 96]];
-
-function pushUp(variant: "floor" | "knees" | "incline" | "wall", closeGrip = false): Movement {
-  const hand: Record<typeof variant, Point> = {
-    floor: [194, 135],
-    knees: [194, 135],
-    incline: [198, 94],
-    wall: [222, 75],
-  };
-  const poses: Record<typeof variant, [Pose, Pose]> = {
-    floor: [
-      [[212, 73], [188, 83], [194, 110], hand.floor, [123, 100], [91, 114], [60, 135]],
-      [[214, 104], [185, 114], [159, 117], hand.floor, [123, 124], [91, 129], [60, 135]],
-    ],
-    knees: [
-      [[210, 75], [187, 83], [193, 110], hand.knees, [139, 105], [102, 135], [65, 111]],
-      [[211, 103], [185, 113], [160, 118], hand.knees, [140, 124], [102, 135], [65, 111]],
-    ],
-    incline: [
-      [[194, 42], [168, 53], [183, 73], hand.incline, [124, 83], [94, 105], [65, 135]],
-      [[216, 63], [188, 70], [161, 84], hand.incline, [134, 95], [100, 111], [65, 135]],
-    ],
-    wall: [
-      [[170, 50], [168, 74], [194, 75], hand.wall, [143, 99], [126, 117], [112, 135]],
-      [[207, 52], [198, 74], [190, 102], hand.wall, [163, 99], [138, 117], [112, 135]],
-    ],
-  };
-  const [start, lowered] = poses[variant];
-  const end: Pose = closeGrip && variant !== "wall"
-    ? [lowered[0], lowered[1], [lowered[2][0] - 7, lowered[2][1] - 2], lowered[3], lowered[4], lowered[5], lowered[6]]
-    : lowered;
-  return { start, end, supports: variant === "wall" ? [floor, wall] : variant === "incline" ? [floor, platform] : [floor] };
-}
-
-function press(incline: boolean): Movement {
-  const head: Point = incline ? [113, 47] : [75, 82];
-  const shoulder: Point = incline ? [127, 66] : [101, 88];
-  const hip: Point = [162, 104];
-  const knee: Point = [203, 106];
-  const foot: Point = [206, 135];
-  return {
-    start: [head, shoulder, [shoulder[0] + 10, shoulder[1] + 22], [shoulder[0] + 21, shoulder[1] - 7], hip, knee, foot],
-    end: [head, shoulder, [shoulder[0] + 8, shoulder[1] - 29], [shoulder[0] + 17, shoulder[1] - 58], hip, knee, foot],
-    supports: [floor, incline ? [[108, 59], [162, 112]] : [[60, 102], [164, 111]], [[162, 112], [211, 112]]],
-    equipment: "bar",
-  };
-}
-
-function pushDown(rope: boolean): Movement {
-  return {
-    start: [[125, 48], [129, 70], [142, 95], [172, 86], [120, 101], [126, 119], [121, 135]],
-    end: [[125, 48], [129, 70], [142, 95], [147, 125], [120, 101], [126, 119], [121, 135]],
-    supports: [floor, [[210, 18], [210, 139]], [[160, 18], [210, 18]]],
-    equipment: rope ? "cable" : "bar",
-  };
-}
-
-const overhead: Movement = {
-  start: [[147, 60], [137, 80], [130, 49], [105, 66], [132, 105], [132, 120], [131, 135]],
-  end: [[147, 60], [137, 80], [130, 49], [130, 19], [132, 105], [132, 120], [131, 135]],
-  supports: [floor],
-  equipment: "dumbbell",
+const poseLabels: Record<string, string> = {
+  "start.webp": "Posição inicial",
+  "mid.webp": "Durante o movimento",
+  "end.webp": "Posição final",
 };
 
-const movements: Record<string, Movement> = {
-  "supino-reto": press(false),
-  "supino-inclinado": press(true),
-  "crucifixo-maquina": {
-    start: [[140, 55], [140, 76], [182, 81], [190, 57], [140, 110], [154, 119], [158, 136]],
-    end: [[140, 55], [140, 76], [153, 93], [155, 71], [140, 110], [154, 119], [158, 136]],
-    supports: [floor, [[112, 74], [112, 115]], [[112, 115], [161, 115]]],
-  },
-  "flexao-peito": pushUp("floor"),
-  "flexao-parede": pushUp("wall"),
-  "flexao-inclinada": pushUp("incline"),
-  "flexao-joelhos": pushUp("knees"),
-  "triceps-parede": pushUp("wall", true),
-  "triceps-inclinada": pushUp("incline", true),
-  "triceps-joelhos": pushUp("knees", true),
-  "triceps-pulley": pushDown(false),
-  "triceps-corda": pushDown(true),
-  "triceps-frances": overhead,
-  "triceps-testa": {
-    start: [[87, 85], [108, 91], [113, 59], [87, 69], [160, 95], [198, 105], [202, 135]],
-    end: [[87, 85], [108, 91], [113, 59], [118, 29], [160, 95], [198, 105], [202, 135]],
-    supports: [floor, [[70, 103], [197, 111]]],
-    equipment: "dumbbell",
-  },
-  "triceps-extensao-manual": {
-    start: [[140, 54], [136, 75], [144, 102], [173, 91], [129, 106], [135, 121], [134, 135]],
-    end: [[140, 54], [136, 75], [144, 102], [153, 130], [129, 106], [135, 121], [134, 135]],
-    supports: [floor],
-  },
-};
+type MuscleFocus = NonNullable<ReturnType<typeof getMuscleFocus>>;
+const neutral = "#56665f";
+const auxiliary = "#66c3b9";
+const featured = "#cff477";
 
-function draw(ctx: CanvasRenderingContext2D, movement: Movement, progress: number, id: string) {
-  const point = (index: number): Point => {
-    const [fromX, fromY] = movement.start[index];
-    const [toX, toY] = movement.end[index];
-    return [fromX + (toX - fromX) * progress, fromY + (toY - fromY) * progress];
-  };
-  const [head, shoulder, elbow, hand, hip, knee, foot] = Array.from({ length: 7 }, (_, i) => point(i));
-  const line = (points: Point[], color: string, width: number) => {
-    ctx.beginPath();
-    ctx.moveTo(...points[0]);
-    points.slice(1).forEach(([x, y]) => ctx.lineTo(x, y));
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  };
+function drawAnatomy(
+  context: CanvasRenderingContext2D,
+  shapes: typeof anterior,
+  focus: MuscleFocus,
+) {
+  context.setTransform(0.24, 0, 0, 0.24, 0, 0);
+  context.clearRect(0, 0, 1000, 2200);
+  context.lineJoin = "round";
+  const regionPaths = new Map<string, Path2D>();
+  for (const [key, polygons] of shapes) {
+    const path = new Path2D();
+    for (const polygon of polygons) {
+      const points = polygon.split(/\s+/).map(Number);
+      path.moveTo(points[0], points[1]);
+      for (let i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
+      path.closePath();
+    }
+    regionPaths.set(key, path);
+    context.fillStyle = neutral;
+    context.fill(path);
+    context.strokeStyle = "#202a26";
+    context.lineWidth = 9;
+    context.stroke(path);
+  }
 
-  ctx.clearRect(0, 0, 280, 154);
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  movement.supports.forEach(([a, b]) => line([a, b], "#789278", 3));
-  if (id === "triceps-corda" || id === "triceps-pulley") {
-    line([[160, 18], hand], "#9eb09d", 2);
+  function highlight(regions: readonly MuscleRegion[], color: string) {
+    for (const key of regions) {
+      const region = muscleRegions[key];
+      context.save();
+      if (key === "panturrilhas" && shapes === anterior) {
+        context.restore();
+        continue;
+      }
+      if ("clip" in region && region.clip === "upper-chest") {
+        context.beginPath();
+        context.rect(0, 0, 1000, 493);
+        context.clip();
+      } else if ("clip" in region && region.clip === "outer-hip") {
+        context.beginPath();
+        context.rect(260, 955, 144, 210);
+        context.rect(596, 955, 144, 210);
+        context.clip();
+      }
+      context.fillStyle = color;
+      for (const name of region.shapes) {
+        const path = regionPaths.get(name);
+        if (path) context.fill(path);
+      }
+      context.restore();
+    }
   }
-  if (id === "triceps-extensao-manual") {
-    line([[shoulder[0] - 5, shoulder[1] + 4], [114, 98], hand], "#9eb09d", 4);
-  }
-  if (id === "crucifixo-maquina") {
-    const mirror = ([x, y]: Point): Point => [280 - x, y];
-    line([shoulder, mirror(elbow), mirror(hand)], "#afd95e", 5);
-  }
-  line([head, shoulder, hip, knee, foot, [foot[0] + 9, foot[1]]], "#e3eadf", 6);
-  line([shoulder, elbow, hand], "#b8f23d", 5);
-  ctx.beginPath();
-  ctx.arc(...head, 9, 0, 2 * Math.PI);
-  ctx.fillStyle = "#e3eadf";
-  ctx.fill();
-  if (movement.equipment === "bar" || movement.equipment === "dumbbell") {
-    const [x, y] = hand;
-    line([[x - 12, y], [x + 12, y]], "#e3eadf", 3);
-    line([[x - 10, y - 6], [x - 10, y + 6]], "#e3eadf", 4);
-    line([[x + 10, y - 6], [x + 10, y + 6]], "#e3eadf", 4);
-  }
+
+  highlight(focus.secondary, auxiliary);
+  highlight(focus.primary, featured);
 }
 
-export default function ExerciseDemonstration({ exerciseId, name }: { exerciseId: string; name: string }) {
+function BodyMap({ orientation, focus }: {
+  orientation: "front" | "back";
+  focus: MuscleFocus;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const [finalPose, setFinalPose] = useState(false);
-  const movement = movements[exerciseId];
+  const front = orientation === "front";
 
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
-    if (!movement || !context) return;
-    context.setTransform(2, 0, 0, 2, 0, 0);
-    draw(context, movement, Number(finalPose), exerciseId);
-    if (!playing) return;
-
-    let frame: number;
-    const start = performance.now();
-    const animate = (now: number) => {
-      const cycle = ((now - start) % 3200) / 3200;
-      draw(context, movement, (1 - Math.cos(cycle * 2 * Math.PI)) / 2, exerciseId);
-      frame = requestAnimationFrame(animate);
-    };
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
-  }, [exerciseId, finalPose, movement, playing]);
-
-  if (!movement) return <p>Veja as instruções de execução abaixo.</p>;
+    if (context) drawAnatomy(context, front ? anterior : posterior, focus);
+  }, [focus, front]);
 
   return (
-    <figure className="ev-exercise-demo">
-      <canvas width={560} height={308} ref={canvas} role="img" aria-label={`Ilustração de ${name}`} />
-      <figcaption>
-        <button type="button" className="ev-text-button" onClick={() => setPlaying(!playing)}>
-          {playing ? "Pausar demonstração" : "Reproduzir demonstração"}
-        </button>
-        <button type="button" className="ev-text-button" disabled={playing} onClick={() => setFinalPose(!finalPose)}>
-          {finalPose ? "Ver posição inicial" : "Ver posição final"}
-        </button>
-      </figcaption>
-    </figure>
+    <div>
+      <canvas ref={canvas} width={240} height={528} aria-hidden="true" />
+      <span>{front ? "Frente" : "Costas"}</span>
+    </div>
+  );
+}
+
+export default function ExerciseDemonstration({ exercise }: {
+  exercise: Pick<Exercise, "id" | "name" | "muscleGroup">;
+}) {
+  const illustration = exerciseIllustrations[exercise.id];
+  const focus = useMemo(() => getMuscleFocus(exercise.id, exercise.muscleGroup), [exercise.id, exercise.muscleGroup]);
+  const [frame, setFrame] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [badFrames, setBadFrames] = useState<string[]>([]);
+  const currentFrame = illustration?.frames[frame];
+  const stepsAlternate = exercise.id === "caminhada" || exercise.id === "marcha-no-lugar";
+  const poseLabel = (image: string, position: number) => stepsAlternate
+    ? `Passo ${position + 1}`
+    : poseLabels[image] ?? `Posição ${position + 1}`;
+  const pose = illustration?.frames.length === 1 ? "Posição de referência"
+    : currentFrame ? poseLabel(currentFrame, frame) : "";
+  const frameCount = illustration?.frames.length ?? 0;
+
+  useEffect(() => {
+    if (!playing || frameCount < 2) return;
+    const timer = window.setInterval(() => setFrame((position) => (position + 1) % frameCount), 1800);
+    return () => window.clearInterval(timer);
+  }, [frameCount, playing]);
+
+  if (!illustration && !focus) return null;
+
+  return (
+    <section className={illustration ? "ev-exercise-guide has-poses" : "ev-exercise-guide"} aria-label={`Guia de ${exercise.name}`}>
+      {illustration && currentFrame && (
+        <figure className="ev-exercise-pose">
+          <div className="ev-exercise-pose-view">
+            {badFrames.includes(currentFrame) ? (
+              <p role="status">Imagem indisponível. Confira os músculos e as instruções.</p>
+            ) : (
+              <Image
+                src={`/exercise-guides/${illustration.folder}/${currentFrame}`}
+                alt={`${exercise.name} · ${pose.toLocaleLowerCase("pt-BR")}`}
+                fill
+                unoptimized
+                sizes="(max-width: 620px) 90vw, 430px"
+                onError={() => setBadFrames((frames) => [...frames, currentFrame])}
+              />
+            )}
+          </div>
+          <figcaption>
+            {illustration.frames.length > 1 ? (
+              <div className="ev-exercise-pose-tabs" aria-label="Etapas da demonstração">
+                {illustration.frames.map((image, index) => (
+                  <button
+                    key={image}
+                    type="button"
+                    aria-pressed={frame === index}
+                    onClick={() => {
+                      setPlaying(false);
+                      setFrame(index);
+                    }}
+                  >
+                    {poseLabel(image, index)}
+                  </button>
+                ))}
+              </div>
+            ) : <span>{pose}</span>}
+            {frameCount > 1 && (
+              <button
+                className="ev-button ev-button-secondary"
+                type="button"
+                aria-pressed={playing}
+                onClick={() => setPlaying(!playing)}
+              >
+                {playing ? "Pausar sequência" : "Reproduzir sequência"}
+              </button>
+            )}
+            {(exercise.id === "panturrilha" || exercise.id === "panturrilha-unilateral" ||
+              exercise.id === "panturrilha-pausada") && <p>Ilustração com degrau.</p>}
+            {exercise.id === "panturrilha-pausada" && <p>Faça a pausa no ponto mais alto, como indica a instrução.</p>}
+          </figcaption>
+        </figure>
+      )}
+      {focus && (
+        <section className="ev-exercise-muscles" aria-label="Músculos trabalhados">
+          <h4>Músculos trabalhados</h4>
+          <div className="ev-exercise-body-maps" aria-hidden="true">
+            <BodyMap orientation="front" focus={focus} />
+            <BodyMap orientation="back" focus={focus} />
+          </div>
+          <dl>
+            <div>
+              <dt className="ev-exercise-primary">Foco principal</dt>
+              <dd>{focus.primary.map((region) => muscleRegions[region].label).join(", ")}</dd>
+            </div>
+            {focus.secondary.length > 0 && (
+              <div>
+                <dt className="ev-exercise-secondary">Auxiliares</dt>
+                <dd>{focus.secondary.map((region) => muscleRegions[region].label).join(", ")}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      )}
+    </section>
   );
 }

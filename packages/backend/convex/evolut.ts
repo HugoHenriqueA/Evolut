@@ -713,6 +713,31 @@ export const addMeal = mutation({
   },
 });
 
+export const repeatMeal = mutation({
+  args: { mealId: v.id("meals"), day: v.string() },
+  returns: v.id("meals"),
+  handler: async (ctx, { mealId, day }) => {
+    const user = await requireUser(ctx);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new ConvexError("Data inválida.");
+    const source = await ctx.db.get(mealId);
+    if (!source || source.userId !== user.id) {
+      throw new ConvexError("Esta refeição não está mais disponível.");
+    }
+    const { mealType, foods, calories, proteinGrams, carbsGrams, fatGrams } = source;
+    return ctx.db.insert("meals", {
+      userId: user.id,
+      day,
+      eatenAt: Date.now(),
+      mealType,
+      foods,
+      calories,
+      proteinGrams,
+      carbsGrams,
+      fatGrams,
+    });
+  },
+});
+
 export const deleteMeal = mutation({
   args: { mealId: v.id("meals") },
   returns: v.boolean(),
