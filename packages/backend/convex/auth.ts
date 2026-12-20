@@ -100,6 +100,7 @@ export const deleteEvolutData = internalMutation({
   handler: async (ctx, { userId }) => {
     const batchSize = 10;
     const batches = await Promise.all([
+      ctx.db.query("billingOrders").withIndex("by_user_status", (q) => q.eq("userId", userId)).take(batchSize),
       ctx.db.query("profiles").withIndex("by_user", (q) => q.eq("userId", userId)).take(batchSize),
       ctx.db.query("nutritionIntakes").withIndex("by_user", (q) => q.eq("userId", userId)).take(batchSize),
       ctx.db.query("hydrationEntries").withIndex("by_user_day", (q) => q.eq("userId", userId)).take(batchSize),

@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getAppUser } from "./auth";
+import { requireSandboxPlus } from "./billing";
 import {
   foodValidator,
   goalsValidator,
@@ -51,6 +52,7 @@ export const getMovementOverview = query({
   returns: v.object({ todaySteps: v.number(), manualSteps: v.union(v.number(), v.null()), recent: v.array(movementSummary) }),
   handler: async (ctx, { day }) => {
     const user = await requireUser(ctx);
+    await requireSandboxPlus(ctx, user.id);
     const [today, recent] = await Promise.all([
       ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id).eq("day", day)).take(200),
       ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", user.id)).order("desc").take(30),
@@ -69,6 +71,7 @@ export const getMovementRoute = query({
   returns: v.union(v.null(), v.array(movementPoint)),
   handler: async (ctx, { id }) => {
     const user = await requireUser(ctx);
+    await requireSandboxPlus(ctx, user.id);
     const row = await ctx.db.get(id);
     if (!row || row.userId !== user.id) return null;
     const route = await ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", user.id).eq("logId", id)).unique();
@@ -84,6 +87,7 @@ export const saveMovement = mutation({
   returns: v.id("movementLogs"),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
+    await requireSandboxPlus(ctx, user.id);
     const date = new Date(args.day + "T12:00:00Z");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(args.day) || !Number.isFinite(date.getTime()) ||
         date.toISOString().slice(0, 10) !== args.day || !/^[a-zA-Z0-9:_-]{1,100}$/.test(args.clientId) ||

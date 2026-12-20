@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "convex dev",
-    "dev:setup": "convex dev --configure --until-success"
+    "dev:setup": "convex dev --configure --until-success",
+    "test": "vitest run --config vitest.config.ts"
   },
   "author": "",
   "license": "ISC",
@@ -11,7 +12,10 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "typescript": "catalog:",
-    "@app-mobile/config": "workspace:*"
+    "@app-mobile/config": "workspace:*",
+    "@edge-runtime/vm": "^5.0.0",
+    "convex-test": "^0.0.76",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "zod": "catalog:",
