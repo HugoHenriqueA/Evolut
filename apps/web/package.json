@@ -10,31 +10,33 @@
     "env:generate": "varlock codegen"
   },
   "dependencies": {
+    "@app-mobile/backend": "workspace:*",
     "@app-mobile/ui": "workspace:*",
+    "@convex-dev/better-auth": "catalog:",
     "@swc/helpers": "^0.5.24",
+    "@tanstack/react-form": "^1.33.6",
+    "@varlock/nextjs-integration": "2.0.1",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "better-auth": "catalog:",
+    "convex": "catalog:",
     "lucide-react": "catalog:",
+    "maplibre-gl": "^6.23.0",
     "next": "^16.5.2",
     "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "sonner": "catalog:",
-    "babel-plugin-react-compiler": "^1.0.0",
-    "zod": "catalog:",
-    "@app-mobile/backend": "workspace:*",
     "varlock": "catalog:",
-    "@varlock/nextjs-integration": "2.0.1",
-    "convex": "catalog:",
-    "better-auth": "catalog:",
-    "@convex-dev/better-auth": "catalog:",
-    "@tanstack/react-form": "^1.33.6"
+    "zod": "catalog:"
   },
   "devDependencies": {
+    "@app-mobile/config": "workspace:*",
     "@tailwindcss/postcss": "catalog:",
+    "@types/geojson": "^7946.0.16",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:",
-    "@app-mobile/config": "workspace:*"
+    "typescript": "catalog:"
   }
 }
