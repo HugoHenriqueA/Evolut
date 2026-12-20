@@ -43,7 +43,7 @@ jobs:
           chmod +x android/gradlew
           cd android
           for attempt in 1 2 3; do
-            ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --max-workers=2 && exit 0
+            ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a -Pexpo.useLegacyPackaging=true --no-daemon --max-workers=2 && exit 0
             echo "Build attempt $attempt failed, retrying dependency resolution"
             sleep 20
           done
