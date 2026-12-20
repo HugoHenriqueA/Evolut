@@ -8,7 +8,7 @@ O checkout da oferta de lançamento cobra R$ 14,90 uma única vez por três mese
 2. Use uma implantação Convex de desenvolvimento dedicada e uma URL de preview Vercel terminada em `.vercel.app`. Configure a autenticação do preview para aceitar essa origem. Não use a implantação de produção.
 3. Configure no painel dessa implantação Convex as variáveis `ASAAS_SANDBOX_API_KEY`, `ASAAS_SANDBOX_WEBHOOK_TOKEN` (valor aleatório com pelo menos 32 caracteres) e `BILLING_SANDBOX_SITE_URL` (origem HTTPS do preview). Guarde a chave e o token como segredos.
 4. No Asaas sandbox, configure um webhook para `https://<deployment>.convex.site/asaas/sandbox-webhook` com o mesmo token e os eventos `CHECKOUT_PAID`, `CHECKOUT_CANCELED` e `CHECKOUT_EXPIRED`.
-5. Somente após configurar e validar o destino do webhook, defina `ASAAS_SANDBOX_ENABLED=true` na implantação Convex de desenvolvimento. Publique o código dessa implantação e o preview web correspondente.
+5. Somente após configurar e validar o destino do webhook, defina `ASAAS_SANDBOX_ENABLED=true` na implantação Convex de desenvolvimento e `NEXT_PUBLIC_BILLING_SANDBOX=true` no preview Vercel correspondente. Publique os dois projetos juntos.
 6. Entre no preview, abra `/planos` e teste o checkout. Confirme que o evento de pagamento libera o Plus, que eventos repetidos não estendem o prazo e que cancelamentos não liberam acesso.
 
 ## Limites

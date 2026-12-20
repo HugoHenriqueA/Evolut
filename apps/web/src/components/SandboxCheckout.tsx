@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useAction, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
+import { ENV } from "@/env";
 import styles from "../app/planos/plans.module.css";
 
 export default function SandboxCheckout() {
-  const billing = useQuery(api.billing.getStatus, {});
+  const billing = useQuery(api.billing.getStatus, ENV.NEXT_PUBLIC_BILLING_SANDBOX ? {} : "skip");
   const checkout = useAction(api.billing.createLaunchCheckout);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,6 +25,8 @@ export default function SandboxCheckout() {
     }
   }
 
+  if (!ENV.NEXT_PUBLIC_BILLING_SANDBOX)
+    return <p className={styles.availability} role="status">Pagamentos em breve. O cadastro gratuito já está disponível.</p>;
   if (!billing)
     return (
       <p className={styles.availability} role="status">

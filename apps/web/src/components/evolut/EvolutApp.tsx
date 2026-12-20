@@ -19,6 +19,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
+import { ENV } from "@/env";
 import { exercises, plannedWorkouts, type Exercise } from "./data";
 import { getWorkoutProfile, getWorkoutSuggestion } from "./intake-plan";
 import { HomeScreen } from "./screens/HomeScreen";
@@ -54,7 +55,7 @@ export default function EvolutApp() {
   const intake = useQuery(api.evolut.getIntake);
   const identity = useQuery(api.evolut.getMemberIdentity);
   const achievements = useQuery(api.evolut.getMedalCollections);
-  const billing = useQuery(api.billing.getStatus, {});
+  const billing = useQuery(api.billing.getStatus, ENV.NEXT_PUBLIC_BILLING_SANDBOX ? {} : "skip");
   const seenAchievements = useRef<Set<string> | null>(null);
   const [celebration, setCelebration] = useState<EarnedMedal | null>(null);
   const saveIntake = useMutation(api.evolut.saveIntake);
@@ -300,8 +301,8 @@ export default function EvolutApp() {
             </>
           )}
           {screen === "achievements" && (achievements ? <Achievements items={achievements} /> : <p role="status">Carregando medalhas…</p>)}
-          {screen === "movement" && (billing === undefined ? <p role="status">Carregando acesso…</p> :
-            billing.enabled && !billing.accessUntil ? <section className="ev-card">
+          {screen === "movement" && (ENV.NEXT_PUBLIC_BILLING_SANDBOX && billing === undefined ? <p role="status">Carregando acesso…</p> :
+            billing?.enabled && !billing.accessUntil ? <section className="ev-card">
               <h2>Passos e percursos no Plus</h2>
               <p>Ative a oferta de teste para acessar seus registros de movimento.</p>
               <a className="ev-movement-shortcut" href="/planos">Conhecer oferta de teste →</a>
