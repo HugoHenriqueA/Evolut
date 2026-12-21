@@ -7,6 +7,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onC
   onValueChange: (value: string) => void;
   decimals?: number;
   fixedDecimals?: boolean;
+  acceptCentimeters?: boolean;
   min?: number;
   max?: number;
 };
@@ -32,7 +33,8 @@ function formatDraft(value: string) {
 }
 
 export default function LocaleNumberInput({
-  value, onValueChange, decimals = 1, fixedDecimals = false, min = 0, max = 10000, onFocus, onBlur, ...props
+  value, onValueChange, decimals = 1, fixedDecimals = false, acceptCentimeters = false,
+  min = 0, max = 10000, onFocus, onBlur, ...props
 }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -71,12 +73,18 @@ export default function LocaleNumberInput({
           : input.value;
         const groupedEdit = (event.nativeEvent as InputEvent).inputType !== "insertFromPaste" &&
           /^\d{1,3}(?:\.\d{3})+$/.test(formatted) && !raw.includes(",") && inserted !== ".";
-        let next = normalizeLocaleNumber(groupedEdit ? raw.replaceAll(".", "") : raw, decimals);
+        const centimeters = acceptCentimeters && /^\d{2,4}$/.test(raw.trim());
+        let next = centimeters
+          ? String(Number(raw) / 100)
+          : normalizeLocaleNumber(groupedEdit ? raw.replaceAll(".", "") : raw, decimals);
         const digitOnlyWeight = fixedDecimals && decimals === 1 && max === 1000 && position === raw.length &&
           (event.nativeEvent as InputEvent).inputType === "insertText" && /^\d{4}$/.test(raw) && Number(raw) > max;
         if (digitOnlyWeight) next = raw.slice(0, -1) + "." + raw.slice(-1);
         if (next === null || Number(next) > max) return;
-        const text = formatDraft(next);
+        // Two digits can be the start of a three-digit height, such as 177.
+        const text = centimeters && raw.trim().length === 2
+          ? raw.trim()
+          : formatDraft(centimeters ? Number(next).toFixed(decimals) : next);
         const before = raw.slice(0, position).replaceAll(".", "").length;
         let caret = 0;
         let seen = 0;
@@ -84,7 +92,7 @@ export default function LocaleNumberInput({
           if (text[caret] !== ".") seen++;
           caret++;
         }
-        cursor.current = digitOnlyWeight ? text.length : caret;
+        cursor.current = digitOnlyWeight || (centimeters && position === input.value.length) ? text.length : caret;
         setDraft(text);
         onValueChange(next);
         input.setCustomValidity(next !== "" && Number(next) < min

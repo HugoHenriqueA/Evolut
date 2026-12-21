@@ -372,8 +372,10 @@ export function MoreScreen({
             <LocaleNumberInput
               decimals={2}
               fixedDecimals
+              acceptCentimeters
               min={0}
               max={10}
+              placeholder="1,77"
               value={height}
               onValueChange={setHeight}
             />
