@@ -4,12 +4,14 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight, Check, Fingerprint, ShieldCheck, UserRound } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
+import { normalizePhone } from "@app-mobile/backend/convex/phone";
+import { trackConversion } from "@/lib/conversion-analytics";
 import "./member-experience.css";
 
 export type Gender = "male" | "female" | "nonbinary" | "other" | "undisclosed" | "genderfluid" | "agender";
 type PrimaryGender = "male" | "female" | "other" | "undisclosed";
 type OtherGender = "nonbinary" | "genderfluid" | "agender" | "other";
-export type MemberIdentityData = { fullName: string; displayName: string; gender: Gender; genderDescription?: string };
+export type MemberIdentityData = { fullName: string; displayName: string; gender: Gender; genderDescription?: string; phone?: string };
 
 const genders: Array<{ value: PrimaryGender; label: string }> = [
   { value: "male", label: "Masculino" },
@@ -34,6 +36,7 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
   const save = useMutation(api.evolut.saveMemberIdentity);
   const [fullName, setFullName] = useState(initial?.fullName ?? suggestedName);
   const [displayName, setDisplayName] = useState(initial?.displayName ?? "");
+  const [phone, setPhone] = useState(initial?.phone ?? "");
   const [primary, setPrimary] = useState<PrimaryGender | null>(() => {
     const value = initial?.gender;
     if (isOther(value)) return "other";
@@ -46,14 +49,17 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
   const [error, setError] = useState("");
   const validName = fullName.trim().length >= 2 && /\p{L}/u.test(fullName);
   const validDisplay = !displayName.trim() || /\p{L}/u.test(displayName);
+  const validPhone = !phone.trim() || Boolean(normalizePhone(phone));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!validName || !validDisplay || !gender || busy) return;
+    if (!validName || !validDisplay || !validPhone || !gender || busy) return;
     setBusy(true);
     setError("");
     try {
-      await save({ fullName, displayName, gender, ...(gender === "other" ? { genderDescription: description } : {}) });
+      await save({ fullName, displayName, gender, phone: phone.trim() ? normalizePhone(phone)! : "",
+        ...(gender === "other" ? { genderDescription: description } : {}) });
+      if (!initial) trackConversion("onboarding_completed");
       onDone();
     } catch {
       setError("Não foi possível salvar seu perfil. Tente novamente.");
@@ -78,6 +84,13 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
           <span>Como devemos chamar você? <small>Opcional</small></span>
           <input autoComplete="nickname" maxLength={60} value={displayName}
             onChange={e => setDisplayName(e.target.value)} placeholder={fullName.trim().split(/\s+/)[0] || "Nome de preferência"} />
+        </label>
+        <label className="ev-identity-field">
+          <span>Telefone <small>Opcional</small></span>
+          <input type="tel" autoComplete="tel" inputMode="tel" maxLength={30} value={phone}
+            aria-invalid={!validPhone || undefined} onChange={e => setPhone(e.target.value)} placeholder="(11) 99999-9999" />
+          <small>Inclua o DDD. O telefone fica no seu perfil e não é usado para marketing.</small>
+          {!validPhone && <small role="alert">Informe um telefone válido com DDD ou código do país.</small>}
         </label>
         <fieldset className="ev-gender-field">
           <legend>Como você identifica seu gênero? <small>Obrigatório</small></legend>
@@ -109,7 +122,7 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
         </fieldset>}
         <p className="ev-identity-privacy"><ShieldCheck size={17} /> Você pode escolher “Prefiro não informar” e alterar essa escolha depois.</p>
         {error && <p role="alert" className="ev-experience-error">{error}</p>}
-        <button className="ev-experience-primary" disabled={!validName || !validDisplay || !gender || busy}>
+        <button className="ev-experience-primary" disabled={!validName || !validDisplay || !validPhone || !gender || busy}>
           {busy ? "Salvando…" : "Salvar e continuar"} <ArrowRight size={19} />
         </button>
       </form>

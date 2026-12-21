@@ -79,6 +79,11 @@ export const workoutExerciseValidator = v.object({
 });
 
 export const schema = defineSchema({
+  conversionFeedback: defineTable({
+    reason: v.union(v.literal("price"), v.literal("trust"), v.literal("time"), v.literal("features"), v.literal("error"), v.literal("other")),
+    visitorId: v.string(),
+    createdAt: v.number(),
+  }).index("by_created", ["createdAt"]).index("by_visitor_created", ["visitorId", "createdAt"]),
   movementLogs: defineTable({
     userId: v.string(), clientId: v.string(), day: v.string(), kind: movementKind,
     steps: v.union(v.number(), v.null()), distanceMeters: v.number(), durationSeconds: v.number(),
@@ -96,6 +101,7 @@ export const schema = defineSchema({
   }).index("by_user", ["userId"]),
   profiles: defineTable({
     userId: v.string(),
+    phoneE164: v.optional(v.string()),
     name: v.string(),
     fullName: v.optional(v.string()),
     genderDescription: v.optional(v.string()),

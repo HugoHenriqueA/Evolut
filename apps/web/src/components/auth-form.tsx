@@ -4,11 +4,14 @@ import Link from "next/link";
 
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 import { signupPlanCallback } from "@/lib/plans";
 import SignupPlanPicker from "./signup-plan-picker";
+import AnalyticsConsent from "./analytics-consent";
+import ConversionFeedback from "./conversion-feedback";
+import { trackConversion, trackLandingOnce } from "@/lib/conversion-analytics";
 import styles from "./auth-form.module.css";
 
 export type SignupState = "idle" | "pending" | "plans" | "welcome";
@@ -49,6 +52,12 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   const [choosingPlan, setChoosingPlan] = useState(false);
   const [notice, setNotice] = useState("");
   const isSignUp = mode === "sign-up";
+  const started = useRef(false);
+  useEffect(() => {
+    trackLandingOnce();
+    window.addEventListener("evolut-analytics-consent", trackLandingOnce);
+    return () => window.removeEventListener("evolut-analytics-consent", trackLandingOnce);
+  }, []);
 
   function clearPasswords() {
     setPassword("");
@@ -99,6 +108,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         return;
       }
       if (created) {
+        trackConversion("signup_submitted");
         if (!result.data?.token) {
           onSignupState?.("idle");
           clearPasswords();
@@ -108,6 +118,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         onSignupState?.("plans");
         return;
       }
+      trackConversion("login_success");
       router.replace("/");
       router.refresh();
     } catch {
@@ -246,7 +257,9 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       <p className={styles.intro}>
         {isSignUp ? "Comece a acompanhar sua evolução em um só lugar." : "Acesse seus registros e continue sua jornada."}
       </p>
-      <form onSubmit={submit} className={styles.form}>
+      <form onSubmit={submit} className={styles.form} onFocus={() => {
+        if (isSignUp && !started.current) { started.current = true; trackConversion("signup_started"); }
+      }}>
         {isSignUp && (
           <label className={styles.field}>
             Seu nome
@@ -309,6 +322,8 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       )}
       {onSwitch && <p className={styles.switch}><Link href="/planos">Conhecer os planos</Link></p>}
       <p className={styles.note}>Use um e-mail ao qual você tenha acesso e uma senha criada para o Evolut Fit.</p>
+      {isSignUp && <ConversionFeedback />}
+      <AnalyticsConsent />
     </div>
   );
 }

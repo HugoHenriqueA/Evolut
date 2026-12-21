@@ -129,7 +129,7 @@ export function MoreScreen({
           <MenuItem icon={<Medal size={19} />} title="Medalhas"
             description="Suas conquistas e progresso pessoal" onClick={onAchievements} />
           <MenuItem icon={<UserRound size={19} />} title="Perfil pessoal"
-            description="Nome e gênero" onClick={onIdentity} />
+            description="Nome, gênero e telefone" onClick={onIdentity} />
           <MenuItem
             icon={<Target size={19} />}
             title="Metas"

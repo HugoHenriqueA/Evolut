@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "@/components/auth-form.module.css";
+import AnalyticsConsent from "@/components/analytics-consent";
 
 export const metadata: Metadata = {
   title: "Política de privacidade | Evolut Fit",
@@ -22,10 +23,13 @@ export default function PrivacidadePage() {
           <p>Para mostrar seu diário, metas e evolução, guardamos o que você decide registrar, como perfil, dados corporais, alimentos, água, treinos, passos e atividades. Se você autorizar os sensores, o aparelho pode calcular passos e distância. Se escolher salvar um percurso, armazenamos pontos de localização e horários vinculados à sua conta. Você pode revogar a permissão de localização e movimento nas configurações do aparelho ou navegador.</p>
 
           <h2>Dados opcionais e bases legais</h2>
+          <p>O telefone informado no perfil é opcional e pode ser alterado ou removido nas configurações de identidade. Não o usamos para marketing sem autorização específica.</p>
           <p>Tratamos os dados necessários à conta e às funções que você solicita para prestar o serviço. Podemos tratar dados para cumprir obrigações legais e exercer direitos. Os registros técnicos necessários à segurança e à prevenção de abuso servem a essas finalidades.</p>
           <p>Condições de saúde, alergias e informações de acessibilidade podem revelar dados sensíveis. O perfil de alimentação e rotina é opcional. Quando você inclui essas informações, pedimos consentimento específico para guardá-las e usá-las na organização do diário e na personalização de sugestões. Você pode pular o perfil, mudar suas escolhas ou retirar o consentimento apagando as respostas em <strong>Mais → Configurações → Perfil de alimentação e rotina</strong> ou escrevendo ao canal de privacidade.</p>
 
           <h2>Fornecedores e transferência internacional</h2>
+          <p>Se você autorizar a análise de uso, enviamos ao PostHog e ao Google Analytics eventos limitados de navegação e cadastro, com um identificador aleatório de sessão. Não incluímos nome, e-mail, telefone ou dados de saúde nesses eventos. Você pode retirar a autorização abaixo. O feedback voluntário sobre o cadastro registra apenas a categoria escolhida e um identificador aleatório temporário, com exclusão após 90 dias.</p>
+          <AnalyticsConsent settings />
           <p>A Vercel hospeda o aplicativo e o Convex mantém a autenticação e os registros. A entrega de e-mails de confirmação e recuperação usa Resend ou Brevo, conforme o provedor configurado. A busca de alimentos consulta MapaNutri e Open Food Facts. A previsão consulta Open-Meteo e pode usar BigDataCloud para identificar a cidade a partir da sua localização. Os mapas consultam o OpenStreetMap para obter imagens da área exibida.</p>
           <p>Essas consultas podem enviar ao fornecedor o endereço IP e, conforme a função, o termo buscado, a localização aproximada solicitada ao serviço de clima ou a área do mapa. Fornecedores podem processar dados fora do Brasil. Escreva para o canal de privacidade para saber quais dados foram compartilhados e obter informações sobre o destino e as salvaguardas aplicáveis.</p>
 

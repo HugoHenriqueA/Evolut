@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getAppUser } from "./auth";
+import { normalizePhone } from "./phone";
 import {
   foodValidator,
   goalsValidator,
@@ -156,25 +157,28 @@ const genderValidator = v.union(
 export const getMemberIdentity = query({
   args: {},
   returns: v.union(v.null(), v.object({
-    fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()),
+    fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()), phone: v.optional(v.string()),
   })),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
     const profile = await findProfile(ctx, user.id);
     if (!profile?.fullName || !profile.gender) return null;
     return { fullName: profile.fullName, displayName: profile.name, gender: profile.gender,
+      ...(profile.phoneE164 ? { phone: profile.phoneE164 } : {}),
       ...(profile.genderDescription ? { genderDescription: profile.genderDescription } : {}) };
   },
 });
 
 export const saveMemberIdentity = mutation({
-  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()) },
+  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()), phone: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const fullName = args.fullName.trim().replace(/\s+/g, " ");
     const displayName = args.displayName.trim().replace(/\s+/g, " ") || fullName.split(" ")[0];
     const genderDescription = args.genderDescription?.trim().replace(/\s+/g, " ") || "";
+    const phone = args.phone === undefined ? undefined : normalizePhone(args.phone);
+    if (args.phone?.trim() && !phone) throw new ConvexError("INVALID_PHONE");
     if (genderDescription.length > 80) throw new ConvexError("INVALID_GENDER_DESCRIPTION");
     if (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName) ||
         displayName.length > 60 || !/\p{L}/u.test(displayName)) {
@@ -185,6 +189,7 @@ export const saveMemberIdentity = mutation({
     const now = Date.now();
     await ctx.db.patch(profile._id, {
       fullName, name: displayName, gender: args.gender,
+      ...(phone !== undefined ? { phoneE164: phone ?? undefined } : {}),
       genderDescription: args.gender === "other" && genderDescription ? genderDescription : undefined,
       identityCompletedAt: existing?.identityCompletedAt ?? now, updatedAt: now,
     });
