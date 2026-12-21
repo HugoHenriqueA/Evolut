@@ -12,9 +12,11 @@ O endereço público é [evolutvida.fit](https://evolutvida.fit). Use contas de 
 - [x] Verificar o domínio do remetente no Resend e validar o envio para o endereço técnico de simulação.
 - [x] Conferir SPF e DKIM no Resend e o registro DMARC público do domínio. O DMARC está em modo de monitoramento.
 - [ ] Acompanhar rejeições, reclamações e eventos de autenticação do remetente. [Guia de entrega do Resend](https://resend.com/docs/knowledge-base/how-do-i-avoid-gmails-spam-folder)
-- [ ] Testar isolamento entre duas contas para refeições, água, treinos e respostas do questionário. Revisar rotas e permissões antes de cada lançamento.
+- [x] Validar em produção com duas contas descartáveis o isolamento de água, refeições, treinos, questionário e exportação. As tentativas de editar treino ou excluir refeição da outra conta foram rejeitadas.
 - [x] Testar em produção com conta descartável a confirmação, recuperação de senha, recusa de reutilização do token e login com a nova senha.
-- [ ] Validar encerramento de sessões abertas após recuperação e os limites de tentativas. Conferir autenticação em duas etapas nas contas administrativas da Vercel, do Convex, do GitHub e do provedor de e-mail.
+- [x] Validar em produção que a recuperação encerra duas sessões da conta, revoga o acesso pelos tokens anteriores do Convex e permite entrar com a senha nova.
+- [x] Confirmar que o endpoint de reenvio responde de forma genérica para endereço desconhecido e limita a quarta solicitação dentro do mesmo minuto.
+- [ ] Conferir autenticação em duas etapas nas contas administrativas da Vercel, do Convex, do GitHub e do provedor de e-mail.
 - [ ] Separar desenvolvimento, testes e produção. Configurar alertas de falha, rotina de atualização de dependências, backups e um teste de restauração.
 
 ## Privacidade e saúde
@@ -35,7 +37,7 @@ O endereço público é [evolutvida.fit](https://evolutvida.fit). Use contas de 
 
 O checkout do Evolut ainda está em preparação. A conta comum do Asaas e o Sandbox têm cadastros e credenciais próprios. [Guia oficial do Sandbox](https://docs.asaas.com/docs/sandbox)
 
-Configure um cliente exclusivo de teste e as variáveis locais ASAAS_SANDBOX_API_KEY e ASAAS_SANDBOX_CUSTOMER_ID.
+O titular inicia com [Criar conta Sandbox](https://sandbox.asaas.com/onboarding/createAccount?customerSignUpOriginChannel=HOME), define a própria senha, aceita os termos do Asaas e conclui a verificação solicitada. Depois, configure um cliente exclusivo de teste e as variáveis locais ASAAS_SANDBOX_API_KEY e ASAAS_SANDBOX_CUSTOMER_ID.
 
 1. Execute **bun scripts/check-asaas-sandbox.mjs preparar** para criar uma assinatura mensal e outra anual, conferir as primeiras cobranças e cancelar a anual.
 2. Confirme a cobrança Pix mensal na interface do Sandbox.
