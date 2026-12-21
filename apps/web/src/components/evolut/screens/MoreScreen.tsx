@@ -4,6 +4,7 @@ import { ChevronRight, Footprints, History, LogOut, Medal, Ruler, Settings, Targ
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
+import AccountExportButton from "../AccountExportButton";
 import LocaleNumberInput from "../LocaleNumberInput";
 import { WorkoutHistory, type WorkoutsScreenProps } from "./WorkoutsScreen";
 import { authClient } from "@/lib/auth-client";
@@ -176,6 +177,7 @@ export function MoreScreen({
           {signOutButton}
           <Link className="ev-button ev-button-secondary" href="/termos">Termos e Condições</Link>
           <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
+          <AccountExportButton />
         </section>
         <style>{styles}</style>
       </div>
@@ -262,6 +264,7 @@ export function MoreScreen({
           {signOutButton}
           <Link className="ev-button ev-button-secondary" href="/termos">Termos e Condições</Link>
           <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
+          <AccountExportButton />
           <Link className="ev-button ev-button-secondary" href="/excluir-conta">Excluir conta</Link>
         </section>
         <style>{styles}</style>

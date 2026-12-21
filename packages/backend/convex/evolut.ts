@@ -507,6 +507,61 @@ async function ensureProfile(ctx: MutationCtx, user: { id: string; name: string 
   return { _id: id, ...profile };
 }
 
+const exportTables = {
+  profile: (ctx: QueryCtx, userId: string) => ctx.db.query("profiles").withIndex("by_user", q => q.eq("userId", userId)),
+  nutritionPreferences: (ctx: QueryCtx, userId: string) => ctx.db.query("nutritionIntakes").withIndex("by_user", q => q.eq("userId", userId)),
+  water: (ctx: QueryCtx, userId: string) => ctx.db.query("hydrationEntries").withIndex("by_user_day", q => q.eq("userId", userId)),
+  meals: (ctx: QueryCtx, userId: string) => ctx.db.query("meals").withIndex("by_user_day", q => q.eq("userId", userId)),
+  workouts: (ctx: QueryCtx, userId: string) => ctx.db.query("workoutSessions").withIndex("by_user_day", q => q.eq("userId", userId)),
+  weight: (ctx: QueryCtx, userId: string) => ctx.db.query("weightLogs").withIndex("by_user_day", q => q.eq("userId", userId)),
+  foodCatalog: (ctx: QueryCtx, userId: string) => ctx.db.query("foodCatalog").withIndex("by_user", q => q.eq("userId", userId)),
+  activities: (ctx: QueryCtx, userId: string) => ctx.db.query("movementLogs").withIndex("by_user_day", q => q.eq("userId", userId)),
+  routes: (ctx: QueryCtx, userId: string) => ctx.db.query("movementRoutes").withIndex("by_user_log", q => q.eq("userId", userId)),
+  challengeMemberships: (ctx: QueryCtx, userId: string) => ctx.db.query("challengeMembers").withIndex("by_user_week", q => q.eq("userId", userId)),
+};
+
+const privateExportFields = new Set(["userId", "legacyImportKeys", "legacyId", "clientId", "roomId"]);
+
+export const getExportAccount = query({
+  args: {},
+  returns: v.object({ id: v.string(), name: v.string(), email: v.string(), emailVerified: v.boolean(), createdAt: v.number() }),
+  handler: async (ctx) => {
+    const user = await getAppUser(ctx);
+    if (!user) throw new ConvexError("UNAUTHENTICATED");
+    return { id: String(user._id), name: user.name, email: user.email, emailVerified: user.emailVerified, createdAt: user.createdAt };
+  },
+});
+
+export const getExportPage = query({
+  args: {
+    accountId: v.string(),
+    category: v.union(
+      v.literal("profile"), v.literal("nutritionPreferences"), v.literal("water"), v.literal("meals"),
+      v.literal("workouts"), v.literal("weight"), v.literal("foodCatalog"), v.literal("activities"),
+      v.literal("routes"), v.literal("challengeMemberships"),
+    ),
+    cursor: v.union(v.string(), v.null()),
+  },
+  returns: v.object({
+    records: v.array(v.record(v.string(), v.any())),
+    done: v.boolean(),
+    cursor: v.string(),
+  }),
+  handler: async (ctx, { accountId, category, cursor }) => {
+    const user = await getAppUser(ctx);
+    if (!user || String(user._id) !== accountId) throw new ConvexError("UNAUTHENTICATED");
+    const page = await exportTables[category](ctx, accountId).paginate({ cursor, numItems: 20, maximumBytesRead: 2_000_000 });
+    return {
+      records: page.page
+        .filter(row => row.userId === accountId)
+        .map(row => Object.fromEntries(Object.entries(row).filter(([key]) => !privateExportFields.has(key)))),
+      done: page.isDone,
+      cursor: page.continueCursor,
+    };
+  },
+});
+
+
 export const recordSignup = internalMutation({
   args: { userId: v.string(), name: v.string(), mobilePhone: v.string(), acceptedVersion: v.literal(termsVersion) },
   returns: v.null(),

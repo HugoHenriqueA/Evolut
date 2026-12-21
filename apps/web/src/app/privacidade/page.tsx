@@ -38,6 +38,7 @@ export default function PrivacidadePage() {
 
           <h2>Seus direitos</h2>
           <p>Você pode pedir confirmação e acesso aos dados, correção, informação sobre compartilhamento, anonimização, bloqueio ou exclusão quando aplicável, portabilidade conforme a regulamentação, retirada do consentimento e revisão de decisões automatizadas nas hipóteses previstas em lei.</p>
+          <p>Para baixar uma cópia dos dados da sua conta em JSON, entre no aplicativo e abra <strong>Mais → Baixar meus dados</strong>. O arquivo pode conter dados de saúde e percursos GPS. Guarde-o em local seguro.</p>
           <p>Envie a solicitação para <a href={`mailto:${contact}`}>{contact}</a>. Podemos verificar sua identidade para proteger seus dados. Você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD) pelos canais oficiais.</p>
           <p className={styles.switch}><Link href="/termos">Termos e Condições de Uso</Link> · <Link href="/">Voltar ao Evolut Fit</Link></p>
         </div>
