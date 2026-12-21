@@ -40,6 +40,11 @@ const initialGoalFields: Array<{
   { key: "workoutsPerMonth", label: "Treinos por mês", unit: "treinos", min: 0, max: 31, step: 1 },
 ];
 
+const heightFormat = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 export function MoreScreen({
   profile,
   recentWorkouts,
@@ -72,8 +77,7 @@ export function MoreScreen({
   const { theme, setTheme } = useTheme();
   const [name, setName] = useState(profile.name);
   const [weight, setWeight] = useState(String(profile.weightKg || ""));
-  const [initialWeight, setInitialWeight] = useState(String(profile.initialWeightKg || ""));
-  const [height, setHeight] = useState(String(profile.heightCm || ""));
+  const [height, setHeight] = useState(String(profile.heightCm / 100 || ""));
   const [goals, setGoals] = useState<Goals>(profile.goals);
   const [feedback, setFeedback] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -84,6 +88,9 @@ export function MoreScreen({
   const openAction = (action: MorePage) => {
     setPage(action);
     if (action === "goals") {
+      setName(profile.name);
+      setWeight(String(profile.weightKg || ""));
+      setHeight(String(profile.heightCm / 100 || ""));
       setGoals(profile.goals);
       setFeedback("");
     }
@@ -168,7 +175,7 @@ export function MoreScreen({
             <small>PERFIL</small>
             <strong>{profile.name}</strong>
             <span>
-              {profile.heightCm ? `${fmt(profile.heightCm)} cm` : "Altura não informada"} ·{" "}
+              {profile.heightCm ? `${heightFormat.format(profile.heightCm / 100)} m` : "Altura não informada"} ·{" "}
               {profile.weightKg ? `${fmt(profile.weightKg)} kg` : "Peso não informado"}
             </span>
           </div>
@@ -230,8 +237,7 @@ export function MoreScreen({
           <div className="ev-more-card">
             <dl>
               <div className="ev-list-row"><dt>Peso atual</dt><dd>{profile.weightKg ? fmt(profile.weightKg) + " kg" : "A informar"}</dd></div>
-              <div className="ev-list-row"><dt>Peso inicial</dt><dd>{profile.initialWeightKg ? fmt(profile.initialWeightKg) + " kg" : "A informar"}</dd></div>
-              <div className="ev-list-row"><dt>Altura</dt><dd>{profile.heightCm ? fmt(profile.heightCm) + " cm" : "A informar"}</dd></div>
+              <div className="ev-list-row"><dt>Altura</dt><dd>{profile.heightCm ? `${heightFormat.format(profile.heightCm / 100)} m` : "A informar"}</dd></div>
             </dl>
             <button type="button" className="ev-button ev-button-secondary" onClick={() => openAction("goals")}>Editar dados</button>
             <button type="button" className="ev-button ev-button-secondary" onClick={onEvolution}>Ver evolução</button>
@@ -327,11 +333,13 @@ export function MoreScreen({
         className="ev-more-card ev-more-profile"
         onSubmit={(event) => {
           event.preventDefault();
+          const weightKg = Number(weight) || 0;
+          const firstWeight = profile.weightKg || weightKg;
           onProfile({
             name: name.trim(),
-            weightKg: Number(weight) || 0,
-            initialWeightKg: Number(initialWeight) || 0,
-            heightCm: Number(height) || 0,
+            weightKg,
+            ...(!profile.initialWeightKg && firstWeight > 0 ? { initialWeightKg: firstWeight } : {}),
+            heightCm: Math.round(Number(height) * 100) || 0,
           });
           setFeedback("Perfil atualizado.");
         }}
@@ -359,27 +367,17 @@ export function MoreScreen({
           </div>
         </label>
         <label className="ev-more-field">
-          <span>Peso inicial</span>
-          <div>
-            <LocaleNumberInput fixedDecimals
-              min={0}
-              max={1000}
-              value={initialWeight}
-              onValueChange={setInitialWeight}
-            />
-            <i>kg</i>
-          </div>
-        </label>
-        <label className="ev-more-field">
           <span>Altura</span>
           <div>
             <LocaleNumberInput
+              decimals={2}
+              fixedDecimals
               min={0}
-              max={1000}
+              max={10}
               value={height}
               onValueChange={setHeight}
             />
-            <i>cm</i>
+            <i>m</i>
           </div>
         </label>
         <button className="ev-more-submit" type="submit" disabled={busy}>

@@ -27,7 +27,7 @@ import {
   Sun,
   TrendingDown,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { diaryFocus, type DiaryFocus } from "./NutritionIntakeQuestionnaire";
 
 export type HomeScreenData = {
@@ -73,6 +73,36 @@ type City = {
   longitude: number;
   timezone?: string;
 };
+
+
+type WeatherPreference = City | "denied" | null;
+const weatherPreferenceKey = "evolut:weather-location";
+let weatherPreference: WeatherPreference = null;
+
+function readWeatherPreference(): WeatherPreference {
+  try {
+    const stored = window.localStorage.getItem(weatherPreferenceKey);
+    if (stored === "denied") return "denied";
+    if (stored) {
+      const city = JSON.parse(stored) as City | null;
+      if (city && typeof city.name === "string" && Number.isFinite(city.latitude) &&
+        Number.isFinite(city.longitude)) return city;
+    }
+  } catch {
+    // The weather picker also works when storage is unavailable.
+  }
+  return weatherPreference;
+}
+
+function saveWeatherPreference(value: WeatherPreference) {
+  weatherPreference = value;
+  try {
+    if (value === null) window.localStorage.removeItem(weatherPreferenceKey);
+    else window.localStorage.setItem(weatherPreferenceKey, value === "denied" ? value : JSON.stringify(value));
+  } catch {
+    // Keep the choice in memory for this session.
+  }
+}
 
 export function greeting(date: Date, timeZone?: string) {
   const hour = Number(
@@ -205,6 +235,7 @@ export function HomeScreen({
   const [weather, setWeather] = useState(cachedWeather);
   const [weatherStatus, setWeatherStatus] = useState<"idle" | "loading" | "error">("idle");
   const weatherRequest = useRef(0);
+  const weatherLoading = useRef(false);
   const weatherControl = useRef<HTMLButtonElement>(null);
   const [searching, setSearching] = useState(false);
   const [cityName, setCityName] = useState("");
@@ -218,26 +249,59 @@ export function HomeScreen({
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  useEffect(() => {
-    const request = weatherRequest.current;
-    if (!cachedWeather() && navigator.permissions) {
-      void navigator.permissions
-        .query({ name: "geolocation" })
-        .then(async ({ state }) => {
-          if (request === weatherRequest.current && state === "granted") {
-            const value = await loadWeather();
-            if (request === weatherRequest.current) {
-              weatherCache = { timestamp: Date.now(), value };
-              setWeather(value);
-            }
-          }
-        })
-        .catch(() => {});
+  const requestWeather = useCallback(async (city?: City) => {
+    const request = ++weatherRequest.current;
+    weatherLoading.current = true;
+    setWeatherStatus("loading");
+    try {
+      const value = await loadWeather(city);
+      if (request !== weatherRequest.current) return false;
+      saveWeatherPreference(city ?? null);
+      weatherCache = { timestamp: Date.now(), value };
+      setWeather(value);
+      setWeatherStatus("idle");
+      return true;
+    } catch (error) {
+      if (request !== weatherRequest.current) return false;
+      if (!city && error && typeof error === "object" && "code" in error && error.code === 1 &&
+        !readWeatherPreference()) saveWeatherPreference("denied");
+      setWeatherStatus("error");
+      return false;
+    } finally {
+      if (request === weatherRequest.current) weatherLoading.current = false;
     }
-    return () => {
-      weatherRequest.current++;
-    };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function refreshWeather() {
+      if (document.visibilityState === "hidden" || cachedWeather() || weatherLoading.current) return;
+      const request = weatherRequest.current;
+      const preference = readWeatherPreference();
+      // Without the Permissions API, the geolocation call handles permission itself.
+      const permission = typeof preference !== "object" || preference === null
+        ? await navigator.permissions?.query({ name: "geolocation" }).catch(() => undefined)
+        : undefined;
+      if (!active || request !== weatherRequest.current) return;
+      if (preference && preference !== "denied") {
+        await requestWeather(preference);
+      } else if (navigator.geolocation && permission?.state !== "denied" &&
+        (preference !== "denied" || permission?.state === "granted")) {
+        await requestWeather();
+      }
+    }
+
+    void refreshWeather();
+    const timer = window.setInterval(refreshWeather, weatherCacheMs);
+    document.addEventListener("visibilitychange", refreshWeather);
+    return () => {
+      active = false;
+      weatherRequest.current++;
+      weatherLoading.current = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWeather);
+    };
+  }, [requestWeather]);
 
   function closeWeatherPicker() {
     setSearching(false);
@@ -245,18 +309,7 @@ export function HomeScreen({
   }
 
   async function showWeather(city?: City) {
-    const request = ++weatherRequest.current;
-    setWeatherStatus("loading");
-    try {
-      const value = await loadWeather(city);
-      if (request !== weatherRequest.current) return;
-      weatherCache = { timestamp: Date.now(), value };
-      setWeather(value);
-      setWeatherStatus("idle");
-      closeWeatherPicker();
-    } catch {
-      if (request === weatherRequest.current) setWeatherStatus("error");
-    }
+    if (await requestWeather(city)) closeWeatherPicker();
   }
   async function searchCities() {
     setCities([]);
