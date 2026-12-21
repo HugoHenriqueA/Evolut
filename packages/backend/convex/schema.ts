@@ -100,9 +100,23 @@ export const schema = defineSchema({
     createdAt: v.number(), reviewed: v.boolean(),
   }).index("by_created", ["createdAt"]).index("by_user", ["userId"]),
   financeEntries: defineTable({
+    projectKey: v.optional(v.string()),
+    source: v.optional(v.literal("asaas")),
+    sourceId: v.optional(v.string()),
     kind: v.union(v.literal("revenue"), v.literal("expense")),
     amountCents: v.number(), day: v.string(), description: v.string(), createdAt: v.number(),
-  }).index("by_day", ["day"]),
+  }).index("by_day", ["day"]).index("by_project_day", ["projectKey", "day"]),
+  asaasReceipts: defineTable({
+    paymentId: v.string(), projectKey: v.string(), grossCents: v.number(),
+    feeCents: v.number(), refundedCents: v.number(),
+  }).index("by_payment", ["paymentId"]),
+  businessProjects: defineTable({
+    key: v.string(), name: v.string(), createdAt: v.number(),
+  }).index("by_key", ["key"]),
+  businessTasks: defineTable({
+    projectKey: v.string(), title: v.string(), dueAt: v.number(), done: v.boolean(),
+    remind: v.boolean(), reminderSentAt: v.optional(v.number()), createdAt: v.number(),
+  }).index("by_due", ["dueAt"]),
   usageEvents: defineTable({
     event: v.string(), sessionId: v.string(), createdAt: v.number(),
   }).index("by_created", ["createdAt"]).index("by_session_created", ["sessionId", "createdAt"]),

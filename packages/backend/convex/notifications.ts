@@ -17,7 +17,7 @@ const eventLabels: Record<string, string> = {
   meal_added: "Refeições registradas",
 };
 
-async function send(subject: string, body: string, path: string): Promise<boolean> {
+export async function sendAdminEmail(subject: string, body: string, path: string): Promise<boolean> {
   const to = process.env.CONVERSION_ADMIN_EMAILS?.trim();
   const base = process.env.CLIENT_URL;
   if (!to || !/^[^@,\s]+@[^@,\s]+\.[^@,\s]+$/.test(to) || !base) return false;
@@ -43,6 +43,8 @@ async function send(subject: string, body: string, path: string): Promise<boolea
     return response.ok;
   } catch { console.warn("Falha no aviso administrativo."); return false; }
 }
+
+const send = sendAdminEmail;
 
 export const deliver = internalAction({
   args: { kind: kindValidator, attempt: v.optional(v.number()) },
@@ -77,11 +79,20 @@ export const sendDaily = internalAction({
     const events = Object.entries(data.events).sort((a, b) => b[1] - a[1])
       .map(([name, count]) => (eventLabels[name] ?? name) + ": " + count).join("\n") || "Sem eventos de uso com consentimento.";
     const c = data.counts;
+    const business = await ctx.runQuery(internal.business.museSummary, {});
+    const revenue = business.projects.reduce((n, p) => n + p.revenue, 0);
+    const expense = business.projects.reduce((n, p) => n + p.expense, 0);
+    const brl = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+    const upcoming = business.tasks.filter(t => t.dueAt <= until + 86400000).length;
     const body = [
       "Resumo das últimas 24 horas",
       "Cadastros verificados: " + c.signup, "Contas excluídas: " + c.deletion, "Chamados: " + c.ticket,
       "Feedbacks: " + c.feedback, "Pedidos de contato: " + c.contact,
       "Alterações financeiras manuais: " + c.finance, "Uso registrado com consentimento:", events,
+      "Central de negócios · " + business.month,
+      "Receitas lançadas: R$ " + brl(revenue), "Despesas lançadas: R$ " + brl(expense),
+      "Saldo estimado: R$ " + brl(revenue - expense), "Tarefas próximas em até 24h: " + upcoming,
+      ...(business.capped ? ["Financeiro limitado aos primeiros 10.000 lançamentos."] : []),
       ...(data.capped ? ["Contagens limitadas aos primeiros 10.000 registros por grupo."] : []),
     ].join("\n");
     const sent = await send("Evolut Fit · Resumo diário", body, "/admin/conversao");

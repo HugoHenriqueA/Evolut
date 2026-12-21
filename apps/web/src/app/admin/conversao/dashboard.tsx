@@ -85,6 +85,7 @@ export default function ConversionDashboard() {
   return <main className={styles.page}>
     <header className={styles.header}>
       <Link href="/">← Evolut Fit</Link><p>GESTÃO DO PRODUTO</p><h1>Uso e conversão</h1>
+      <a href="/admin/negocios">Abrir central de negócios →</a><br />
       <a href="/admin/conversao/ajuda">Abrir central de atendimento →</a>
       <div className={styles.actions}>
         {([7, 30] as const).map(n => <button key={n} aria-pressed={days === n} onClick={() => setDays(n)}>Últimos {n} dias</button>)}

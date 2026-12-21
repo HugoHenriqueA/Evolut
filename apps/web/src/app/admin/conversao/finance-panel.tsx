@@ -59,8 +59,8 @@ export default function FinancePanel() {
     {status && <p role="status">{status}</p>}
     {data.entries.map(e => <div className={styles.metric} key={e._id}><div className={styles.row}>
       <span>{e.day} · {e.description}</span><b>{e.kind === "expense" ? "−" : "+"}{currency.format(e.amountCents / 100)}</b>
-      <button type="button" onClick={() => void erase(e._id)}>Excluir</button>
+      {e.source === "asaas" ? <small>Asaas</small> : <button type="button" onClick={() => void erase(e._id)}>Excluir</button>}
     </div></div>)}
-    <small>Pagamentos, taxas e estornos do Asaas ainda não são sincronizados automaticamente.</small>
+    <small>Lançamentos Asaas aparecem quando a integração financeira está habilitada.</small>
   </section>;
 }
