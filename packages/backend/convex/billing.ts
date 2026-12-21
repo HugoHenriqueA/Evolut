@@ -10,6 +10,7 @@ import {
 } from "./_generated/server";
 import { getAppUser } from "./auth";
 import { addCalendarMonths, LAUNCH_MONTHS, LAUNCH_PRICE_CENTS, safeAsaasUrl } from "./billingRules";
+import { requireWebPlus } from "./webBilling";
 
 function sandboxSite() {
   if (
@@ -43,6 +44,7 @@ async function activeUntil(ctx: QueryCtx | MutationCtx, userId: string) {
 }
 
 export async function requireSandboxPlus(ctx: QueryCtx | MutationCtx, userId: string) {
+  await requireWebPlus(ctx, userId);
   if (sandboxSite() && !(await activeUntil(ctx, userId))) throw new ConvexError("PLUS_REQUIRED");
 }
 

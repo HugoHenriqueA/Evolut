@@ -21,6 +21,7 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
+      "@app-mobile/backend/*": ["../../packages/backend/*"],
       "@app-mobile/ui/*": ["../../packages/ui/src/*"]
     }
   },

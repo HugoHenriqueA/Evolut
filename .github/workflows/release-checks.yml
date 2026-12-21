@@ -26,9 +26,12 @@ jobs:
       - name: Test backend and check web types
         run: |
           bun run --cwd packages/backend test
+          bunx tsc --noEmit -p packages/backend/convex/tsconfig.json
           bun run --cwd apps/web check-types
       - name: Show launch evidence status
-        run: node scripts/check-release-readiness.mjs
+        run: |
+          node --test scripts/tests/*.test.mjs
+          node scripts/check-release-readiness.mjs
       - name: Install and verify Android app
         working-directory: native
         run: |

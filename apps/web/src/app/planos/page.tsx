@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { launchOffer, paidPlans, planPrice } from "@/lib/plans";
-import SandboxCheckout from "@/components/SandboxCheckout";
+import WebCheckout from "@/components/WebCheckout";
 import styles from "./plans.module.css";
 
 export const metadata: Metadata = {
@@ -41,7 +41,7 @@ export default function PlansPage() {
             <h1 id="launch-title">{launchOffer.months} meses de Plus por <span>{planPrice(launchOffer.price)}</span></h1>
             <p className={styles.lead}>Acesso a todos os recursos por {launchOffer.months} meses com um único pagamento de {planPrice(launchOffer.price)}.</p>
             <p>Ao fim do período, sua conta volta ao Gratuito automaticamente. Você pode assinar um plano quando quiser.</p>
-            <SandboxCheckout />
+            <WebCheckout />
             <a href="#comparar-planos" className={styles.button}>Comparar planos <ArrowRight size={17} aria-hidden="true" /></a>
           </div>
         </section>
