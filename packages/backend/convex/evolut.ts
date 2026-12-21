@@ -597,6 +597,47 @@ export const getDashboard = query({
   },
 });
 
+export const getWeeklyActivity = query({
+  args: { startDay: v.string(), endDay: v.string() },
+  returns: v.object({
+    workouts: v.number(),
+    trainingDays: v.number(),
+    activityMinutes: v.number(),
+    limited: v.boolean(),
+  }),
+  handler: async (ctx, { startDay, endDay }) => {
+    const user = await requireUser(ctx);
+    const start = new Date(startDay + "T00:00:00Z");
+    const end = new Date(endDay + "T00:00:00Z");
+    const span = end.getTime() - start.getTime();
+    if (!Number.isFinite(span) || span < 0 || span > 6 * 86_400_000 ||
+      start.toISOString().slice(0, 10) !== startDay || end.toISOString().slice(0, 10) !== endDay) {
+      throw new ConvexError("Selecione um período de até sete dias.");
+    }
+
+    const limit = 500;
+    const [sessions, movement] = await Promise.all([
+      ctx.db.query("workoutSessions").withIndex("by_user_day", (q) =>
+        q.eq("userId", user.id).gte("day", startDay).lte("day", endDay),
+      ).take(limit + 1),
+      ctx.db.query("movementLogs").withIndex("by_user_day", (q) =>
+        q.eq("userId", user.id).gte("day", startDay).lte("day", endDay),
+      ).take(limit + 1),
+    ]);
+    const completed = sessions.filter((session) => session.completed);
+    const trainingSeconds = completed.reduce((total, workout) => total + Math.max(0, workout.durationSeconds ?? 0), 0);
+    const movementSeconds = movement.reduce((total, log) =>
+      log.kind === "walk" || log.kind === "run" ? total + log.durationSeconds : total, 0,
+    );
+    return {
+      workouts: completed.length,
+      trainingDays: new Set(completed.map((workout) => workout.day)).size,
+      activityMinutes: Math.round((trainingSeconds + movementSeconds) / 60),
+      limited: sessions.length > limit || movement.length > limit,
+    };
+  },
+});
+
 export const updateProfile = mutation({
   args: {
     name: v.optional(v.string()),

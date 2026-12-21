@@ -1,4 +1,4 @@
-import { getPlannedWorkouts } from "./data";
+import { exercises, getPlannedWorkouts } from "./data";
 import { readIntakeChoices, type NutritionIntakeResponses } from "./screens/NutritionIntakeQuestionnaire";
 
 export function hasHealthCondition(intake?: NutritionIntakeResponses | null) {
@@ -89,6 +89,7 @@ export type WorkoutSuggestion = {
   strengthSets: number;
   strengthRepetitions: number;
   cardioMinutes: number;
+  estimatedMinutes: number;
 };
 
 export type WorkoutProfile = ReturnType<typeof getWorkoutProfile>;
@@ -124,11 +125,20 @@ export function makeWorkoutPlan(
   reason = "",
 ): WorkoutSuggestion {
   const lighter = profile.beginner || profile.lowImpact || !profile.hasPreferences;
+  const strengthSets = 3;
+  const strengthRepetitions = lighter ? 6 : 8;
+  const cardioMinutes = lighter ? 5 : 10;
+  const estimatedSeconds = exerciseIds.reduce((total, id) => {
+    const exercise = exercises.find((item) => item.id === id);
+    if (!exercise) return total;
+    if (exercise.kind === "cardio") return total + cardioMinutes * 60;
+    const movementSeconds = strengthSets * strengthRepetitions * 3;
+    const restSeconds = (strengthSets - 1) * exercise.restSeconds;
+    return total + movementSeconds + restSeconds + 30;
+  }, 0);
   return {
-    name, exerciseIds, reason,
-    strengthSets: 3,
-    strengthRepetitions: lighter ? 6 : 8,
-    cardioMinutes: lighter ? 5 : 10,
+    name, exerciseIds, reason, strengthSets, strengthRepetitions, cardioMinutes,
+    estimatedMinutes: Math.ceil(estimatedSeconds / 300) * 5,
   };
 }
 

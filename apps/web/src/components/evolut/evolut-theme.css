@@ -211,20 +211,38 @@
 @media (max-width: 620px) {
   .ev-exercise-guide.has-poses { grid-template-columns: minmax(0, 1fr); }
 }
-.ev-previous-workout { margin: 8px 0 12px; padding: 12px; border: 1px solid var(--ev-line); border-radius: 10px; }
+.ev-home-start { display: grid; gap: 10px; grid-column: 1 / -1; min-width: 0; }
+.ev-app .ev-home-start .ev-home-workout {
+  min-height: 0;
+  background: linear-gradient(135deg, var(--ev-highlight), var(--ev-surface) 80%);
+  border-color: color-mix(in srgb, var(--ev-accent) 36%, var(--ev-line));
+}
+.ev-home-start .ev-home-workout header h1 { font-size: clamp(23px, 3.4vw, 32px); line-height: 1.2; }
+.ev-home-start .ev-home-workout-meta { flex-wrap: wrap; row-gap: 6px; }
+.ev-home-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ev-app .ev-home-quick-actions button { min-height: 46px; min-width: 0; white-space: normal; }
+.ev-home-quick-actions svg { flex: none; }
+.ev-previous-workout {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--ev-line); border-radius: 10px;
+}
 .ev-previous-workout time { margin-left: 10px; color: var(--ev-muted); font-size: 12px; }
-.ev-previous-workout ul { display: flex; flex-wrap: wrap; gap: 5px 14px; padding: 0; list-style: none; }
-.ev-previous-workout li { font-size: 12px; }
+.ev-app .ev-set-row .ev-set-previous {
+  grid-column: 2 / -1; color: var(--ev-ink); font-size: 12px; line-height: 1.25; text-align: left;
+}
+.ev-set-previous span { color: var(--ev-muted); }
 .ev-meal-row .ev-repeat-label { font-size: 10px; margin-top: 2px; }
 .ev-weekly-recap { margin-bottom: 16px; }
-.ev-weekly-recap dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+.ev-weekly-recap dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 8px; }
 .ev-weekly-recap dl > div { padding: 12px; border: 1px solid var(--ev-line); border-radius: 10px; min-width: 0; }
 .ev-weekly-recap dt { color: var(--ev-muted); font-size: 12px; }
 .ev-weekly-recap dd { margin: 5px 0 0; font-size: 24px; font-weight: 740; }
 .ev-weekly-recap-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; }
-@media (max-width: 560px) {
-  .ev-weekly-recap dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.ev-weekly-recap > .ev-row-title { flex-wrap: wrap; }
+.ev-weekly-recap .ev-weekly-goal { display: grid; gap: 6px; margin: 14px 0; }
+.ev-weekly-goal > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.ev-weekly-goal span { color: var(--ev-muted); }
+.ev-weekly-goal progress { width: 100%; height: 9px; accent-color: var(--ev-action); }
 @media (max-width: 360px) {
   .ev-app .ev-home-custom {
     grid-template-columns: minmax(0, 1fr);
@@ -265,7 +283,7 @@
   padding: 0;
   margin-bottom: 10px;
 }
-.ev-app .ev-home-welcome h1 {
+.ev-app .ev-home-welcome h2 {
   font-size: 30px;
   line-height: 1.15;
   font-weight: 750;

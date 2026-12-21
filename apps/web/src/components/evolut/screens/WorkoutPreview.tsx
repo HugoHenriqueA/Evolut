@@ -48,6 +48,7 @@ export default function WorkoutPreview({ plan, onClose, onStart }: {
         </div>
       </header>
       <div className="ev-workout-sheet-body">
+        {plan.estimatedMinutes > 0 && <p><strong>Tempo estimado:</strong> cerca de {plan.estimatedMinutes} min</p>}
         {breakdown && <p><strong>{breakdown}</strong></p>}
         {plan.reason && <p>{plan.reason}</p>}
         <p>Toque em um exercício para ver a execução. Use uma carga confortável, faça pausas e pare se sentir dor.</p>

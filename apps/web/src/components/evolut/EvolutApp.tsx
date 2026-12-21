@@ -8,14 +8,13 @@ import {
   ChevronDown,
   Droplets,
   Dumbbell,
-  Footprints,
   Home,
   Plus,
   Settings2,
   TrendingUp,
   Utensils,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { exercises, type Exercise } from "./data";
@@ -279,12 +278,6 @@ export default function EvolutApp() {
         </header>
         <div className="ev-content">
           {screen === "home" && (
-            <>
-            <button type="button" className="ev-movement-shortcut" onClick={() => setScreen("movement")}>
-              <span><Footprints size={22} /></span><span><small>MOVIMENTO</small><strong>Passos e percursos</strong></span>
-              <span aria-hidden="true">→</span>
-            </button>
-            {achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
             <HomeScreen
               data={data}
               busy={busy}
@@ -298,9 +291,11 @@ export default function EvolutApp() {
                 if (nextWorkout) setWorkoutPreview(nextWorkout);
                 else setScreen("workouts");
               }}
+              onMovement={() => setScreen("movement")}
               nextWorkout={nextWorkout}
-            />
-            </>
+            >
+              {achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
+            </HomeScreen>
           )}
           {screen === "achievements" && (achievements ? <Achievements items={achievements} /> : <p role="status">Carregando medalhas…</p>)}
           {screen === "movement" && <MovementScreen day={day} onActiveChange={setMovementActive} />}
@@ -397,7 +392,6 @@ export default function EvolutApp() {
               profile={data.profile}
               weightLogs={data.weightLogs}
               day={day}
-              workouts={data.workouts}
               achievements={achievements ?? []}
               busy={busy}
               onSave={(weightKg) =>
@@ -530,14 +524,15 @@ function SessionDialog({
   const [openGuide, setOpenGuide] = useState<string | null>(
     session.length === 1 ? session[0].exercise.id : null,
   );
+  const rowId = useId();
   const previousByExercise = useMemo(() => {
-    const values = new Map<string, { day: string; sets: SetEntry[] }>();
+    const values = new Map<string, { day: string; sets: (SetEntry | undefined)[] }>();
     for (const workout of [...history].sort((a, b) => b.startedAt - a.startedAt)) {
       if (!workout.completed) continue;
       for (const exercise of workout.exercises) {
         if (values.has(exercise.exerciseId)) continue;
-        const sets = exercise.sets.filter((set) => set.completed && set.repetitions > 0);
-        if (sets.length) values.set(exercise.exerciseId, { day: workout.day, sets });
+        const sets = exercise.sets.map((set) => set.completed && set.repetitions > 0 ? set : undefined);
+        if (sets.some(Boolean)) values.set(exercise.exerciseId, { day: workout.day, sets });
       }
     }
     return values;
@@ -629,21 +624,14 @@ function SessionDialog({
                 <span className="ev-count-pill">{item.exercise.kind === "cardio" ? "Cardio" : `${item.sets.length} séries`}</span>
                 <ChevronDown size={18} className="ev-exercise-chevron" aria-hidden="true" />
               </summary>
-              {previousWorkout && previousSets.length > 0 && (
+              {previousWorkout && (
                 <div className="ev-previous-workout">
-                  <strong>Última vez neste exercício</strong>
-                  <time dateTime={previousWorkout.day}>
-                    {new Date(`${previousWorkout.day}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
-                  </time>
-                  <ul aria-label="Séries concluídas anteriormente">
-                    {previousSets.map((set, index) => (
-                      <li key={index}>
-                        {workoutNumber.format(set.repetitions)} {item.exercise.kind === "cardio"
-                          ? "min"
-                          : `reps · ${set.weightKg > 0 ? `${workoutNumber.format(set.weightKg)} kg` : "sem carga"}`}
-                      </li>
-                    ))}
-                  </ul>
+                  <div>
+                    <strong>Última sessão</strong>
+                    <time dateTime={previousWorkout.day}>
+                      {new Date(previousWorkout.day + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
+                    </time>
+                  </div>
                   <button type="button" className="ev-button ev-button-secondary"
                     disabled={!item.sets.some((set, index) => !set.completed && previousSets[index])}
                     onClick={() => onChange(session.map((row, index) => index === exerciseIndex ? {
@@ -679,42 +667,58 @@ function SessionDialog({
                 <span>{item.exercise.kind === "cardio" ? "MINUTOS" : "REPS"}</span>
                 <span>FEITO</span>
               </div>
-              {item.sets.map((set, setIndex) => (
-                <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}>
-                  <b>{setIndex + 1}</b>
-                  {item.exercise.kind === "cardio" ? <span>—</span> : <LocaleNumberInput
-                    aria-label="Carga em kg"
-                    min={0}
-                    decimals={2}
-                    max={10000}
-                    placeholder="kg"
-                    value={set.weightKg || ""}
-                    onValueChange={(value) =>
-                      updateSet(exerciseIndex, setIndex, { weightKg: Number(value) || 0 })
-                    }
-                  />}
-                  <LocaleNumberInput
-                    aria-label={item.exercise.kind === "cardio" ? "Duração em minutos" : "Repetições"}
-                    min={1}
-                    max={1000}
-                    decimals={item.exercise.kind === "cardio" ? 1 : 0}
-                    placeholder={item.exercise.kind === "cardio" ? "min" : "Reps"}
-                    value={set.repetitions || ""}
-                    onValueChange={(value) =>
-                      updateSet(exerciseIndex, setIndex, { repetitions: Number(value) || 0 })
-                    }
-                  />
-                  <input
-                    aria-label="Série concluída"
-                    type="checkbox"
-                    checked={set.completed}
-                    onChange={(e) => {
-                      updateSet(exerciseIndex, setIndex, { completed: e.target.checked });
-                      if (e.target.checked && item.exercise.restSeconds > 0) setRest(item.exercise.restSeconds);
-                    }}
-                  />
-                </div>
-              ))}
+              {item.sets.map((set, setIndex) => {
+                const previous = previousSets[setIndex];
+                const previousId = previous ? `${rowId}-${exerciseIndex}-${setIndex}` : undefined;
+                return (
+                  <div className={set.completed ? "ev-set-row done" : "ev-set-row"} key={setIndex}>
+                    <b>{setIndex + 1}</b>
+                    {item.exercise.kind === "cardio" ? <span>—</span> : <LocaleNumberInput
+                      aria-label="Carga em kg"
+                      aria-describedby={previousId}
+                      min={0}
+                      decimals={2}
+                      max={10000}
+                      placeholder="kg"
+                      value={set.weightKg || ""}
+                      onValueChange={(value) =>
+                        updateSet(exerciseIndex, setIndex, { weightKg: Number(value) || 0 })
+                      }
+                    />}
+                    <LocaleNumberInput
+                      aria-label={item.exercise.kind === "cardio" ? "Duração em minutos" : "Repetições"}
+                      aria-describedby={previousId}
+                      min={1}
+                      max={1000}
+                      decimals={item.exercise.kind === "cardio" ? 1 : 0}
+                      placeholder={item.exercise.kind === "cardio" ? "min" : "Reps"}
+                      value={set.repetitions || ""}
+                      onValueChange={(value) =>
+                        updateSet(exerciseIndex, setIndex, { repetitions: Number(value) || 0 })
+                      }
+                    />
+                    <input
+                      aria-label="Série concluída"
+                      type="checkbox"
+                      checked={set.completed}
+                      onChange={(e) => {
+                        updateSet(exerciseIndex, setIndex, { completed: e.target.checked });
+                        if (e.target.checked && item.exercise.restSeconds > 0) setRest(item.exercise.restSeconds);
+                      }}
+                    />
+                    {previous && (
+                      <small id={previousId} className="ev-set-previous">
+                        <span>Última vez:</span>{" "}
+                        {item.exercise.kind === "cardio"
+                          ? workoutNumber.format(previous.repetitions) + " min"
+                          : (previous.weightKg > 0 ? workoutNumber.format(previous.weightKg) + " kg × " : "") +
+                            workoutNumber.format(previous.repetitions) + " reps" +
+                            (previous.weightKg > 0 ? "" : " · sem carga")}
+                      </small>
+                    )}
+                  </div>
+                );
+              })}
               <div className="ev-session-actions">
                 {item.exercise.kind !== "cardio" && <button className="ev-text-button" onClick={() => addSet(exerciseIndex)}>
                   <Plus size={15} /> Adicionar série

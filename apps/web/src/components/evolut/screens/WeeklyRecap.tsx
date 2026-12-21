@@ -1,8 +1,9 @@
+import { useQuery } from "convex/react";
 import { CalendarDays, Share2 } from "lucide-react";
+import { api } from "@app-mobile/backend/convex/_generated/api";
 import { useRef, useState } from "react";
 import type { Achievement } from "../Achievements";
 
-export type WeeklyWorkout = { day: string; completed: boolean; durationSeconds?: number };
 const dateLabel = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", timeZone: "UTC" });
 const numberLabel = new Intl.NumberFormat("pt-BR");
 
@@ -15,9 +16,9 @@ function localDayKey(timestamp: number) {
   return dayKey(new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())));
 }
 
-export default function WeeklyRecap({ day, workouts, achievements }: {
+export default function WeeklyRecap({ day, monthlyGoal, achievements }: {
   day: string;
-  workouts: WeeklyWorkout[];
+  monthlyGoal: number;
   achievements: Achievement[];
 }) {
   const [previousWeek, setPreviousWeek] = useState(false);
@@ -30,24 +31,26 @@ export default function WeeklyRecap({ day, workouts, achievements }: {
   const startKey = dayKey(start);
   const endKey = dayKey(end);
   const inWeek = (value: string) => value >= startKey && value <= endKey && value <= day;
-  const completed = workouts.filter((workout) => workout.completed && inWeek(workout.day));
-  const trainingDays = new Set(completed.map((workout) => workout.day));
-  const minutes = Math.round(completed.reduce((sum, workout) => sum + (workout.durationSeconds ?? 0), 0) / 60);
+  const activity = useQuery(api.evolut.getWeeklyActivity, { startDay: startKey, endDay: endKey < day ? endKey : day });
+  const weeklyGoal = Math.round(monthlyGoal * 12 / 52);
+  const completed = activity?.workouts ?? 0;
+  const trainingDays = activity?.trainingDays ?? 0;
+  const minutes = activity?.activityMinutes ?? 0;
   const medals = achievements.flatMap((achievement) => achievement.levels).filter(({ unlockedAt }) =>
     unlockedAt !== null && inWeek(localDayKey(unlockedAt)),
   ).length;
   const period = `${dateLabel.format(start)} a ${dateLabel.format(end)}`;
   const stats = [
-    { label: "Treinos concluídos", value: completed.length },
-    { label: "Dias de treino", value: trainingDays.size },
-    { label: "Minutos de treino", value: minutes },
+    { label: "Treinos concluídos", value: completed },
+    { label: "Minutos de atividade", value: minutes },
+    { label: "Dias de treino", value: trainingDays },
     { label: "Medalhas", value: medals },
   ];
 
   async function share() {
     const element = canvas.current;
     const ctx = element?.getContext("2d");
-    if (!element || !ctx) return;
+    if (!activity || activity.limited || !element || !ctx) return;
     setFeedback("");
     ctx.fillStyle = "#14231c";
     ctx.fillRect(0, 0, 720, 960);
@@ -60,6 +63,7 @@ export default function WeeklyRecap({ day, workouts, achievements }: {
     ctx.fillStyle = "#bfd2c2";
     ctx.font = "30px system-ui";
     ctx.fillText(period, 56, 254);
+    if (weeklyGoal > 0) ctx.fillText("Meta semanal: " + weeklyGoal + (weeklyGoal === 1 ? " treino" : " treinos"), 56, 303);
     stats.forEach(({ label, value }, index) => {
       const x = 56 + (index % 2) * 312;
       const y = 335 + Math.floor(index / 2) * 226;
@@ -110,16 +114,33 @@ export default function WeeklyRecap({ day, workouts, achievements }: {
           setFeedback("");
         }}>{previousWeek ? "Esta semana" : "Semana anterior"}</button>
       </div>
-      <dl>
-        {stats.map(({ label, value }) => (
-          <div key={label}><dt>{label}</dt><dd>{numberLabel.format(value)}</dd></div>
+      <dl className="ev-weekly-primary" aria-busy={!activity}>
+        {stats.slice(0, 2).map(({ label, value }) => (
+          <div key={label}><dt>{label}</dt><dd>{activity ? numberLabel.format(value) + (activity.limited ? "+" : "") : "—"}</dd></div>
         ))}
       </dl>
+      <p>Inclui treinos, caminhadas e corridas registradas.</p>
+      {weeklyGoal > 0 ? (
+        <div className="ev-weekly-goal">
+          <div>
+            <strong id="weekly-workout-goal">Meta semanal</strong>
+            <span>{activity ? numberLabel.format(completed) : "—"} de {numberLabel.format(weeklyGoal)} {weeklyGoal === 1 ? "treino" : "treinos"}</span>
+          </div>
+          {activity && (
+            <progress aria-labelledby="weekly-workout-goal" value={Math.min(completed, weeklyGoal)} max={weeklyGoal} />
+          )}
+          <p>Referência estimada a partir da sua meta mensal.</p>
+        </div>
+      ) : (
+        <p className="ev-weekly-goal">{monthlyGoal > 0
+          ? "Meta mensal: " + numberLabel.format(monthlyGoal) + (monthlyGoal === 1 ? " treino." : " treinos.")
+          : "Defina uma meta de treinos em Mais → Metas."}</p>
+      )}
       <div className="ev-weekly-recap-footer">
-        <button type="button" className="ev-button" disabled={!completed.length && !medals} onClick={() => void share()}>
+        <button type="button" className="ev-button" disabled={!activity || activity.limited || !(completed || minutes || medals)} onClick={() => void share()}>
           <Share2 size={16} /> Compartilhar cartão
         </button>
-        <p>O cartão mostra apenas os números acima.</p>
+        <p>O cartão inclui os totais da semana, os dias de treino e as medalhas.</p>
       </div>
       {feedback && <p role="status">{feedback}</p>}
       <canvas ref={canvas} width={720} height={960} hidden />
