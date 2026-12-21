@@ -9,7 +9,7 @@ import "./member-experience.css";
 export type Gender = "male" | "female" | "nonbinary" | "other" | "undisclosed" | "genderfluid" | "agender";
 type PrimaryGender = "male" | "female" | "other" | "undisclosed";
 type OtherGender = "nonbinary" | "genderfluid" | "agender" | "other";
-export type MemberIdentityData = { fullName: string; displayName: string; gender: Gender; genderDescription?: string };
+export type MemberIdentityData = { fullName: string; displayName: string; gender: Gender; genderDescription?: string; mobilePhone?: string };
 
 const genders: Array<{ value: PrimaryGender; label: string }> = [
   { value: "male", label: "Masculino" },
@@ -26,6 +26,17 @@ const otherGenders: Array<{ value: OtherGender; label: string }> = [
 const isOther = (value?: Gender | null): value is OtherGender =>
   value === "nonbinary" || value === "genderfluid" || value === "agender" || value === "other";
 
+export function formatMobilePhone(value: string) {
+  let digits = value.replace(/\D/g, "");
+  if (digits.length === 13 && digits.startsWith("55")) digits = digits.slice(2);
+  digits = digits.slice(0, 11);
+  if (!digits) return "";
+  if (digits.length === 1) return "(" + digits;
+  const area = "(" + digits.slice(0, 2) + ")";
+  const number = digits.slice(2);
+  return area + (number ? " " + number.slice(0, 5) + (number.length > 5 ? "-" + number.slice(5) : "") : "");
+}
+
 export default function MemberIdentity({ initial, suggestedName = "", onDone }: {
   initial?: MemberIdentityData | null;
   suggestedName?: string;
@@ -34,6 +45,7 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
   const save = useMutation(api.evolut.saveMemberIdentity);
   const [fullName, setFullName] = useState(initial?.fullName ?? suggestedName);
   const [displayName, setDisplayName] = useState(initial?.displayName ?? "");
+  const [phone, setPhone] = useState(initial?.mobilePhone ?? "");
   const [primary, setPrimary] = useState<PrimaryGender | null>(() => {
     const value = initial?.gender;
     if (isOther(value)) return "other";
@@ -46,14 +58,15 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
   const [error, setError] = useState("");
   const validName = fullName.trim().length >= 2 && /\p{L}/u.test(fullName);
   const validDisplay = !displayName.trim() || /\p{L}/u.test(displayName);
+  const validPhone = !phone || /^[1-9]\d9\d{8}$/.test(phone);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!validName || !validDisplay || !gender || busy) return;
+    if (!validName || !validDisplay || !validPhone || !gender || busy) return;
     setBusy(true);
     setError("");
     try {
-      await save({ fullName, displayName, gender, ...(gender === "other" ? { genderDescription: description } : {}) });
+      await save({ fullName, displayName, mobilePhone: phone, gender, ...(gender === "other" ? { genderDescription: description } : {}) });
       onDone();
     } catch {
       setError("Não foi possível salvar seu perfil. Tente novamente.");
@@ -79,6 +92,21 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
           <input autoComplete="nickname" maxLength={60} value={displayName}
             onChange={e => setDisplayName(e.target.value)} placeholder={fullName.trim().split(/\s+/)[0] || "Nome de preferência"} />
         </label>
+        {initial && <label className="ev-identity-field">
+          <span>Celular com DDD <small>Opcional</small></span>
+          <input type="tel" inputMode="tel" autoComplete="tel-national" placeholder="(34) 91234-5678"
+            value={formatMobilePhone(phone)} aria-invalid={!validPhone} onChange={(event) => {
+              const input = event.target;
+              const digits = formatMobilePhone(input.value).replace(/\D/g, "");
+              const preceding = input.value.slice(0, input.selectionStart ?? 0).replace(/\D/g, "").length;
+              if ((event.nativeEvent as InputEvent).inputType === "deleteContentBackward" && digits === phone && preceding > 0) {
+                setPhone(digits.slice(0, preceding - 1) + digits.slice(preceding));
+              } else {
+                setPhone(digits);
+              }
+            }} />
+          {!validPhone && <small>Digite o DDD e os nove dígitos do celular.</small>}
+        </label>}
         <fieldset className="ev-gender-field">
           <legend>Como você identifica seu gênero? <small>Obrigatório</small></legend>
           <div className="ev-gender-options">
@@ -109,7 +137,7 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
         </fieldset>}
         <p className="ev-identity-privacy"><ShieldCheck size={17} /> Você pode escolher “Prefiro não informar” e alterar essa escolha depois.</p>
         {error && <p role="alert" className="ev-experience-error">{error}</p>}
-        <button className="ev-experience-primary" disabled={!validName || !validDisplay || !gender || busy}>
+        <button className="ev-experience-primary" disabled={!validName || !validDisplay || !validPhone || !gender || busy}>
           {busy ? "Salvando…" : "Salvar e continuar"} <ArrowRight size={19} />
         </button>
       </form>

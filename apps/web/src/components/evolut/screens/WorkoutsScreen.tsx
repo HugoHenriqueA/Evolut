@@ -9,6 +9,7 @@ import { exerciseIllustrations } from "../exercise-illustrations";
 import { getWorkoutSuggestion, getGroupWorkout, getWorkoutCardio, makeWorkoutPlan, type WorkoutProfile, type WorkoutLocation, type WorkoutSuggestion } from "../intake-plan";
 
 export type WorkoutsScreenProps = {
+  day: string;
   workoutsThisMonth: number;
   monthlyGoal: number;
   recentWorkouts: FunctionReturnType<typeof api.evolut.getDashboard>["workouts"];
@@ -28,7 +29,7 @@ const findExercise = (id: string) => exercises.find((exercise) => exercise.id ==
 const searchKey = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 export default function WorkoutsScreen({
-  workoutsThisMonth, monthlyGoal, recentWorkouts, preferences, onPreview, onPreferences,
+  day, workoutsThisMonth, monthlyGoal, recentWorkouts, preferences, onPreview, onPreferences,
 }: WorkoutsScreenProps) {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("suggested");
   const [location, setLocation] = useState(preferences.location);
@@ -37,7 +38,7 @@ export default function WorkoutsScreen({
   const [page, setPage] = useState(0);
   const [includeCardio, setIncludeCardio] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(libraryPageSize);
-  const suggestion = getWorkoutSuggestion(preferences, location, workoutsThisMonth);
+  const suggestion = getWorkoutSuggestion(preferences, location, day);
   const cardioId = getWorkoutCardio(location);
   const query = searchKey(search);
   const library = exercises.filter(
@@ -77,14 +78,17 @@ export default function WorkoutsScreen({
         <section className="ev-card ev-workouts-recommendation" aria-labelledby="workout-suggestion">
           {suggestion ? (
             <>
+              <span className="ev-eyebrow">TREINO SUGERIDO PARA HOJE</span>
               <h2 id="workout-suggestion">{suggestion.name}</h2>
               <p>{suggestion.reason}</p>
               {locationPicker}
               <p className="ev-workout-dose">
-                {suggestion.exerciseIds.length} exercícios · {suggestion.strengthSets} séries por exercício de força
+                {suggestion.exerciseIds.length === 1
+                  ? "1 atividade · " + suggestion.cardioMinutes + " min"
+                  : suggestion.exerciseIds.length + " exercícios · " + suggestion.strengthSets + " séries por exercício de força"}
               </p>
               <button type="button" className="ev-button" onClick={() => onPreview(suggestion)}>
-                Ver treino <ArrowRight size={16} />
+                Ver treino do dia <ArrowRight size={16} />
               </button>
             </>
           ) : (

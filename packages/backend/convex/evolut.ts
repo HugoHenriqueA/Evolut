@@ -157,25 +157,27 @@ const genderValidator = v.union(
 export const getMemberIdentity = query({
   args: {},
   returns: v.union(v.null(), v.object({
-    fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()),
+    fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()), mobilePhone: v.optional(v.string()),
   })),
   handler: async (ctx) => {
     const user = await requireUser(ctx);
     const profile = await findProfile(ctx, user.id);
     if (!profile?.fullName || !profile.gender) return null;
     return { fullName: profile.fullName, displayName: profile.name, gender: profile.gender,
-      ...(profile.genderDescription ? { genderDescription: profile.genderDescription } : {}) };
+      ...(profile.genderDescription ? { genderDescription: profile.genderDescription } : {}),
+      ...(profile.mobilePhone ? { mobilePhone: profile.mobilePhone } : {}) };
   },
 });
 
 export const saveMemberIdentity = mutation({
-  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()) },
+  args: { fullName: v.string(), displayName: v.string(), gender: genderValidator, genderDescription: v.optional(v.string()), mobilePhone: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const fullName = args.fullName.trim().replace(/\s+/g, " ");
     const displayName = args.displayName.trim().replace(/\s+/g, " ") || fullName.split(" ")[0];
     const genderDescription = args.genderDescription?.trim().replace(/\s+/g, " ") || "";
+    if (args.mobilePhone && !/^[1-9]\d9\d{8}$/.test(args.mobilePhone)) throw new ConvexError("Informe um celular com DDD.");
     if (genderDescription.length > 80) throw new ConvexError("INVALID_GENDER_DESCRIPTION");
     if (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName) ||
         displayName.length > 60 || !/\p{L}/u.test(displayName)) {
@@ -186,6 +188,7 @@ export const saveMemberIdentity = mutation({
     const now = Date.now();
     await ctx.db.patch(profile._id, {
       fullName, name: displayName, gender: args.gender,
+      ...(args.mobilePhone !== undefined ? { mobilePhone: args.mobilePhone || undefined } : {}),
       genderDescription: args.gender === "other" && genderDescription ? genderDescription : undefined,
       identityCompletedAt: existing?.identityCompletedAt ?? now, updatedAt: now,
     });

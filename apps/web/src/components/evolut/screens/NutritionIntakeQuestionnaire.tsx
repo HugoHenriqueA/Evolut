@@ -90,6 +90,7 @@ export const emptyDiarySetup: DiarySetup = {
 
 export type NutritionIntakeQuestionnaireProps = {
   initialResponses?: Partial<NutritionIntakeResponses>;
+  initialWeights?: { weightKg: number; goalWeightKg: number };
   onSave: (responses: NutritionIntakeResponses, weights?: { weightKg?: number; goalWeightKg?: number }) => void;
   onSkip: (weights?: { weightKg?: number; goalWeightKg?: number }) => void;
   onClear?: () => void;
@@ -170,6 +171,7 @@ const stages = [
 
 export default function NutritionIntakeQuestionnaire({
   initialResponses,
+  initialWeights,
   onSave,
   onSkip,
   onClear,
@@ -196,8 +198,8 @@ export default function NutritionIntakeQuestionnaire({
   });
   const [step, setStep] = useState(0);
   const [sensitiveConsent, setSensitiveConsent] = useState(false);
-  const [weight, setWeight] = useState("");
-  const [goalWeight, setGoalWeight] = useState("");
+  const [weight, setWeight] = useState(initialWeights?.weightKg ? String(initialWeights.weightKg) : "");
+  const [goalWeight, setGoalWeight] = useState(initialWeights?.goalWeightKg ? String(initialWeights.goalWeightKg) : "");
   const title = useRef<HTMLHeadingElement>(null);
   const setup = responses.setup ?? emptyDiarySetup;
   const lastStep = step === stages.length - 1;
@@ -206,8 +208,8 @@ export default function NutritionIntakeQuestionnaire({
       (value) => value !== "Nenhuma" && value !== "Prefiro não informar",
     );
   const enteredWeights = () => ({
-    ...(weight ? { weightKg: Number(weight) } : {}),
-    ...(goalWeight ? { goalWeightKg: Number(goalWeight) } : {}),
+    ...(weight && Number(weight) !== initialWeights?.weightKg ? { weightKg: Number(weight) } : {}),
+    ...(goalWeight && Number(goalWeight) !== initialWeights?.goalWeightKg ? { goalWeightKg: Number(goalWeight) } : {}),
   });
 
   function goToStep(nextStep: number) {
@@ -337,10 +339,10 @@ export default function NutritionIntakeQuestionnaire({
             <p>Preencha se quiser acompanhar sua evolução desde o início.</p>
             <div>
               <label>Peso atual (kg)
-                <LocaleNumberInput min={1} max={1000} placeholder="Ex. 75" value={weight} onValueChange={setWeight} />
+                <LocaleNumberInput fixedDecimals min={1} max={1000} placeholder="Ex. 75" value={weight} onValueChange={setWeight} />
               </label>
               <label>Meta de peso (kg)
-                <LocaleNumberInput min={1} max={1000} placeholder="Ex. 70" value={goalWeight} onValueChange={setGoalWeight} />
+                <LocaleNumberInput fixedDecimals min={1} max={1000} placeholder="Ex. 70" value={goalWeight} onValueChange={setGoalWeight} />
               </label>
             </div>
           </fieldset>

@@ -149,11 +149,15 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
   const intake = useQuery(api.evolut.getIntake);
   const identity = useQuery(api.evolut.getMemberIdentity);
   const saveIntake = useMutation(api.evolut.saveIntake);
+  const date = new Date();
+  const day = new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  const needsIntake = Boolean(identity && !intake?.setup?.status);
+  const dashboard = useQuery(api.evolut.getDashboard, needsIntake ? { day, month: day.slice(0, 7) } : "skip");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [welcomed, setWelcomed] = useState(false);
 
-  if (intake === undefined || identity === undefined) return <LoadingScreen label="Carregando sua conta…" />;
+  if (intake === undefined || identity === undefined || (needsIntake && dashboard === undefined)) return <LoadingScreen label="Carregando sua conta…" />;
   if (!intake?.setup?.status && welcomeName && !welcomed) return <AccountWelcome name={welcomeName} onContinue={() => setWelcomed(true)} />;
   if (!identity) return (
     <main className={`ev-app ev-first-visit ${entryStyles.screenReveal}`}>
@@ -172,8 +176,6 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
     setBusy(true);
     setError("");
     try {
-      const date = new Date();
-      const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
       await saveIntake({
         answers,
         ...(preservePreviousOnSkip ? { preservePreviousOnSkip: true } : {}),
@@ -194,6 +196,7 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
       <NutritionIntakeQuestionnaire
         firstVisit
         initialResponses={intake ?? undefined}
+        initialWeights={dashboard && { weightKg: dashboard.profile.weightKg, goalWeightKg: dashboard.profile.goals.weightKg }}
         busy={busy}
         error={error}
         onSave={(answers, weights) => void save(answers, weights)}

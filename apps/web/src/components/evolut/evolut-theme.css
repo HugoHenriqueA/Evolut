@@ -132,8 +132,11 @@
 .ev-workouts-filters { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
 .ev-workouts-view button:focus-visible, .ev-workout-sheet :is(button, summary):focus-visible { outline: 2px solid var(--ev-action); outline-offset: 3px; }
 .ev-workout-sheet {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(calc(100% - 24px), 720px);
-  max-height: 90dvh;
+  max-height: min(90dvh, 850px);
   padding: 0;
   border: 1px solid var(--ev-line);
   border-radius: 16px;
@@ -321,8 +324,8 @@
   border-radius: 8px;
   background: var(--ev-raised);
   color: var(--ev-ink);
-  font-size: 22px;
-  font-weight: 750;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -878,7 +881,13 @@
 .ev-workout-complete footer button { flex: 1; min-height: 44px; }
 .ev-workout-complete > p { margin-top: 9px; }
 
-.ev-home-greeting { margin: 0 0 2px; font-size: clamp(24px, 5vw, 34px); letter-spacing: -.045em; }
+.ev-home-greeting-block { display: grid; gap: 5px; margin: 0 0 5px; }
+.ev-home-greeting { margin: 0; font-size: clamp(21px, 4.5vw, 28px); letter-spacing: -.04em; font-weight: 720; line-height: 1.22; overflow-wrap: anywhere; }
+.ev-home-weather, .ev-home-reflection { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ev-muted); }
+.ev-home-weather { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; }
+.ev-home-weather svg { flex: none; }
+.ev-home-weather strong { color: var(--ev-ink); font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.ev-home-reflection { padding-left: 9px; border-left: 2px solid var(--ev-accent); }
 .ev-app .ev-home-original { display: block; }
 .ev-home-routine { margin-top: 12px; }
 .ev-home-routine > summary {
@@ -911,3 +920,7 @@
 .ev-challenge-members li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ev-line); }
 .ev-challenge-members li span { display: inline-flex; gap: 5px; flex: none; align-items: center; }
 .ev-challenge-notice { color: var(--ev-ink); padding: 12px; border: 1px solid var(--ev-line); border-radius: 10px; }
+
+.ev-meal-week { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.ev-meal-week button { min-width: 38px; min-height: 38px; padding: 6px 8px; }
+.ev-app .ev-meal-week button[aria-pressed="true"] { background: var(--ev-action); color: var(--ev-on-action); }

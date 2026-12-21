@@ -106,7 +106,7 @@ export default function EvolutApp() {
     if (next !== "movement") setMovementActive(false);
     if (next !== "nutrition") setShowIntake(false);
     setNavigation((current) => current.screen === next ? current : {
-      screen: next, history: [...current.history, current.screen].slice(-20),
+      screen: next, history: next === "home" ? [] : [...current.history, current.screen].slice(-20),
     });
   };
   const goBack = () => {
@@ -131,6 +131,20 @@ export default function EvolutApp() {
   const [workoutPreview, setWorkoutPreview] = useState<WorkoutSuggestion | null>(null);
   const [session, setSession] = useState<SessionExercise[] | null>(null);
   const [completedWorkout, setCompletedWorkout] = useState<WorkoutCompletion | null>(null);
+  const workoutOpen = Boolean(workoutPreview || session);
+  useEffect(() => {
+    if (!workoutOpen) return;
+    const top = window.scrollY;
+    const page = document.body;
+    const saved = { position: page.style.position, top: page.style.top, width: page.style.width, overflow: document.documentElement.style.overflow };
+    document.documentElement.style.overflow = "hidden";
+    Object.assign(page.style, { position: "fixed", top: "-" + top + "px", width: "100%" });
+    return () => {
+      Object.assign(page.style, { position: saved.position, top: saved.top, width: saved.width });
+      document.documentElement.style.overflow = saved.overflow;
+      window.scrollTo({ top, behavior: "instant" });
+    };
+  }, [workoutOpen]);
   const [sessionName, setSessionName] = useState("Treino do dia");
   const [sessionStarted, setSessionStarted] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -182,7 +196,7 @@ export default function EvolutApp() {
   const profile = data?.profile;
   const workoutProfile = getWorkoutProfile(intake);
   const nextWorkout = intake === undefined ? undefined
-    : getWorkoutSuggestion(workoutProfile, workoutProfile.location, data?.workoutsThisMonth ?? 0);
+    : getWorkoutSuggestion(workoutProfile, workoutProfile.location, day);
   const hasFoodRestriction = [...(intake?.allergies ?? []), ...(intake?.restrictions ?? [])].some(
     (choice) => choice !== "Nenhuma" && choice !== "Prefiro não informar",
   );
@@ -300,7 +314,7 @@ export default function EvolutApp() {
             <span className="ev-mark" />
             <span>Evo</span>
           </div>
-          {(history.length > 0 || showIntake) && (
+          {screen !== "home" && (history.length > 0 || showIntake) && (
             <button className="ev-back" type="button" onClick={goBack} aria-label="Voltar à tela anterior">
               <ArrowLeft size={17} /> <span>Voltar</span>
             </button>
@@ -311,6 +325,7 @@ export default function EvolutApp() {
           {screen === "home" && (
             <HomeScreen
               data={data}
+              day={day}
               busy={busy}
               focus={intake?.focus}
               onNavigate={setScreen}
@@ -318,10 +333,7 @@ export default function EvolutApp() {
                 mutate(() => addHydration({ amountMl, day }), `+${amountMl} ml de água`)
               }
               onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")}
-              onStart={() => {
-                if (nextWorkout) setWorkoutPreview(nextWorkout);
-                else setScreen("workouts");
-              }}
+              onStart={() => setScreen("workouts")}
               onMovement={() => setScreen("movement")}
               nextWorkout={nextWorkout}
               routineFooter={achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
@@ -344,6 +356,7 @@ export default function EvolutApp() {
             initial={identity} onDone={goBack} /> : <p role="status">Carregando perfil…</p>)}
           {screen === "workouts" && (intake === undefined ? <p role="status">Carregando suas preferências…</p> : (
             <WorkoutsScreen
+              day={day}
               workoutsThisMonth={data.workoutsThisMonth}
               monthlyGoal={data.profile.goals.workoutsPerMonth}
               recentWorkouts={data.workouts}

@@ -344,7 +344,7 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Peso atual</span>
           <div>
-            <LocaleNumberInput
+            <LocaleNumberInput fixedDecimals
               min={0}
               max={1000}
               value={weight}
@@ -356,7 +356,7 @@ export function MoreScreen({
         <label className="ev-more-field">
           <span>Peso inicial</span>
           <div>
-            <LocaleNumberInput
+            <LocaleNumberInput fixedDecimals
               min={0}
               max={1000}
               value={initialWeight}

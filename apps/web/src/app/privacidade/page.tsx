@@ -18,7 +18,7 @@ export default function PrivacidadePage() {
           <p>{controller} é o controlador dos dados do Evolut Fit. Para entrar em contato, escreva para <a href={`mailto:${contact}`}>{contact}</a>.</p>
 
           <h2>Conta, diário e atividade</h2>
-          <p>Usamos nome e e-mail para criar e identificar a conta, confirmar o endereço e recuperar o acesso. A senha é armazenada em forma de hash. Cookies de sessão e registros técnicos de acesso ajudam a autenticar a conta, manter o serviço disponível e prevenir abuso.</p>
+          <p>Usamos nome e e-mail para criar e identificar a conta, confirmar o endereço e recuperar o acesso. O celular com DDD é opcional e fica salvo no seu perfil. A senha é armazenada em forma de hash. Cookies de sessão e registros técnicos de acesso ajudam a autenticar a conta, manter o serviço disponível e prevenir abuso.</p>
           <p>Para mostrar seu diário, metas e evolução, guardamos o que você decide registrar, como perfil, dados corporais, alimentos, água, treinos, passos e atividades. Se você autorizar os sensores, o aparelho pode calcular passos e distância. Se escolher salvar um percurso, armazenamos pontos de localização e horários vinculados à sua conta. Você pode revogar a permissão de localização e movimento nas configurações do aparelho ou navegador.</p>
 
           <h2>Dados opcionais e bases legais</h2>

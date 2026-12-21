@@ -1,11 +1,16 @@
+import { useState } from "react";
+import { dayKey, weekDates } from "../ActivityWeek";
 import { getMealPlan } from "../intake-plan";
 import { readIntakeChoices, type NutritionIntakeResponses } from "./NutritionIntakeQuestionnaire";
 
 export default function MealIdeas({ intake, day }: { intake: NutritionIntakeResponses; day: string }) {
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const week = weekDates(day);
+  const currentDay = selectedDay && week.some((date) => dayKey(date) === selectedDay) ? selectedDay : day;
   const setup = intake.setup;
   if (setup?.status !== "complete") return null;
   const { budget, meals } = readIntakeChoices(intake);
-  const plan = getMealPlan(intake, day);
+  const plan = getMealPlan(intake, currentDay);
 
   const foodNotes = [
     ...intake.restrictions,
@@ -34,7 +39,14 @@ export default function MealIdeas({ intake, day }: { intake: NutritionIntakeResp
         <p>Organize no diário refeições e ingredientes que você já conhece e segue com orientação profissional.</p>
       ) : (
         <>
-          <p>Sugestões para hoje com base nos seus objetivos, na sua rotina e nas preferências do questionário.</p>
+          <p>Veja ideias diferentes ao longo da semana, de acordo com suas preferências.</p>
+          <div className="ev-meal-week" role="group" aria-label="Dia do cardápio">
+            {week.map((date, index) => {
+              const key = dayKey(date);
+              const label = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"][index];
+              return <button key={key} type="button" className="ev-button ev-button-secondary" aria-pressed={key === currentDay} onClick={() => setSelectedDay(key)}>{label}</button>;
+            })}
+          </div>
           <div className="ev-meal-plan">
             {plan.ideas.map((idea) => (
               <article key={idea.time}>

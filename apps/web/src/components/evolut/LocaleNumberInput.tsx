@@ -1,63 +1,94 @@
 "use client";
 
-import { useState, type InputHTMLAttributes } from "react";
+import { useLayoutEffect, useRef, useState, type InputHTMLAttributes } from "react";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange" | "min" | "max" | "step"> & {
   value: string | number;
   onValueChange: (value: string) => void;
   decimals?: number;
+  fixedDecimals?: boolean;
   min?: number;
   max?: number;
 };
 
-function display(value: string | number, decimals: number) {
-  if (value === "" || !Number.isFinite(Number(value))) return "";
-  return new Intl.NumberFormat("pt-BR", {
-    useGrouping: false,
-    maximumFractionDigits: decimals,
-  }).format(Number(value));
+export function normalizeLocaleNumber(text: string, decimals: number) {
+  const raw = text.replace(/\s/g, "");
+  if (raw === "") return "";
+  let normalized = raw;
+  if (raw.includes(",")) {
+    normalized = raw.replaceAll(".", "").replace(",", ".");
+  } else if (/^\d{1,3}(?:\.\d{3})+$/.test(raw)) {
+    normalized = raw.replaceAll(".", "");
+  }
+  if (normalized.startsWith(".")) normalized = "0" + normalized;
+  const pattern = decimals > 0 ? new RegExp("^\\d+(?:\\.\\d{0," + decimals + "})?$") : /^\d+$/;
+  return pattern.test(normalized) ? normalized : null;
+}
+
+function formatDraft(value: string) {
+  const [whole, fraction] = value.split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return fraction === undefined ? grouped : grouped + "," + fraction;
 }
 
 export default function LocaleNumberInput({
-  value, onValueChange, decimals = 1, min = 0, max = 10000, onFocus, onBlur, ...props
+  value, onValueChange, decimals = 1, fixedDecimals = false, min = 0, max = 10000, onFocus, onBlur, ...props
 }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
-  const valid = (text: string) => {
-    if (text === "") return true;
-    const number = Number(text.replace(",", "."));
-    return Number.isFinite(number) && number >= min && number <= max;
-  };
+  const field = useRef<HTMLInputElement>(null);
+  const cursor = useRef<number | null>(null);
+  const formatted = draft ?? (value === "" || !Number.isFinite(Number(value)) ? "" :
+    new Intl.NumberFormat("pt-BR", {
+      useGrouping: "always",
+      minimumFractionDigits: fixedDecimals ? decimals : 0,
+      maximumFractionDigits: decimals,
+    }).format(Number(value)));
+
+  useLayoutEffect(() => {
+    if (cursor.current === null) return;
+    field.current?.setSelectionRange(cursor.current, cursor.current);
+    cursor.current = null;
+  });
+
   return (
     <input
       {...props}
+      ref={field}
       type="text"
       inputMode={decimals ? "decimal" : "numeric"}
-      value={draft ?? display(value, decimals)}
+      value={formatted}
       onFocus={(event) => {
-        const text = Number(value) === 0 ? "" : display(value, decimals);
-        if (draft === null) setDraft(text);
         const input = event.currentTarget;
-        requestAnimationFrame(() => input.select());
+        requestAnimationFrame(() => { if (document.activeElement === input) input.select(); });
         onFocus?.(event);
       }}
       onChange={(event) => {
-        const text = /^[.,]$/.test(event.target.value) ? `0${event.target.value}` : event.target.value;
-        const pattern = decimals ? new RegExp(`^\\d*(?:[.,]\\d{0,${decimals}})?$`) : /^\d*$/;
-        if (!pattern.test(text) || Number(text.replace(",", ".")) > max) return;
-        setDraft(text);
-        const canonical = text.replace(",", ".");
-        onValueChange(canonical === "." ? "0." : canonical);
-        if (text === "" || valid(text)) {
-          event.target.setCustomValidity("");
-        } else {
-          event.target.setCustomValidity(`Informe um valor entre ${min} e ${max}.`);
+        const input = event.currentTarget;
+        const position = input.selectionStart ?? input.value.length;
+        const inserted = (event.nativeEvent as InputEvent).data;
+        const raw = inserted === "." && decimals > 0
+          ? input.value.slice(0, position - 1) + "," + input.value.slice(position)
+          : input.value;
+        const groupedEdit = (event.nativeEvent as InputEvent).inputType !== "insertFromPaste" &&
+          /^\d{1,3}(?:\.\d{3})+$/.test(formatted) && !raw.includes(",") && inserted !== ".";
+        const next = normalizeLocaleNumber(groupedEdit ? raw.replaceAll(".", "") : raw, decimals);
+        if (next === null || Number(next) > max) return;
+        const text = formatDraft(next);
+        const before = raw.slice(0, position).replaceAll(".", "").length;
+        let caret = 0;
+        let seen = 0;
+        while (caret < text.length && seen < before) {
+          if (text[caret] !== ".") seen++;
+          caret++;
         }
+        cursor.current = caret;
+        setDraft(text);
+        onValueChange(next);
+        input.setCustomValidity(next !== "" && Number(next) < min
+          ? "Informe um valor entre " + min + " e " + max + "." : "");
       }}
       onBlur={(event) => {
-        if (draft === null || valid(draft)) {
-          event.currentTarget.setCustomValidity("");
-          setDraft(null);
-        }
+        if (draft === null || event.currentTarget.validity.valid) setDraft(null);
         onBlur?.(event);
       }}
     />

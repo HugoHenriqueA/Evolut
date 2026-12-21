@@ -38,6 +38,30 @@ const meals: MealIdea[] = [
   { time: "Jantar", ingredients: "Omelete de tomate, mandioca cozida e salada de folhas", type: "egg", allergens: ["egg"], tags: ["quick", "home", "weightLoss"] },
   { time: "Jantar", ingredients: "Frango desfiado com batata-doce e brócolis", type: "meat", tags: ["batch", "family", "muscleGain", "fitness"] },
   { time: "Jantar", ingredients: "Abobrinha recheada com arroz e grão-de-bico", type: "plant", tags: ["home", "seasonal", "weightLoss", "healthyHabits"] },
+  { time: "Café da manhã", ingredients: "Ovo mexido com pão francês e laranja", type: "egg", allergens: ["egg","gluten"], tags: ["weightLoss","home","batch"] },
+  { time: "Café da manhã", ingredients: "Mandioca cozida com banana e sementes de girassol", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Café da manhã", ingredients: "Creme de milho, maçã e canela", type: "plant", tags: ["weightLoss","quick","seasonal"] },
+  { time: "Café da manhã", ingredients: "Tapioca com banana e coco ralado", type: "plant", tags: ["weightLoss","home","batch"] },
+  { time: "Café da manhã", ingredients: "Fubá cozido com pera e canela", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Café da manhã", ingredients: "Arroz doce de coco com mamão", type: "plant", tags: ["weightLoss","quick","seasonal"] },
+  { time: "Almoço", ingredients: "Frango assado, mandioca, vagem e tomate", type: "meat", tags: ["weightLoss","home","batch"] },
+  { time: "Almoço", ingredients: "Arroz, feijão-fradinho, beterraba e couve", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Almoço", ingredients: "Lentilha, batata assada e salada de pepino", type: "plant", tags: ["weightLoss","quick","seasonal"] },
+  { time: "Almoço", ingredients: "Arroz com ervilha, abóbora e salada de repolho", type: "plant", tags: ["weightLoss","home","batch"] },
+  { time: "Almoço", ingredients: "Feijão-preto, mandioca e abobrinha refogada", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Almoço", ingredients: "Grão-de-bico com batata, cenoura e folhas", type: "plant", tags: ["weightLoss","quick","seasonal"] },
+  { time: "Lanche", ingredients: "Pera com iogurte natural", type: "dairy", allergens: ["milk"], tags: ["weightLoss","home","batch"] },
+  { time: "Lanche", ingredients: "Tapioca recheada com banana e canela", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Lanche", ingredients: "Mamão com sementes de girassol", type: "plant", tags: ["weightLoss","quick","seasonal"] },
+  { time: "Lanche", ingredients: "Pipoca caseira e mexerica", type: "plant", tags: ["weightLoss","home","batch"] },
+  { time: "Lanche", ingredients: "Mandioca assada e melão", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Lanche", ingredients: "Pêssego e cuscuz de milho", type: "plant", tags: ["weightLoss","quick","seasonal"] },
+  { time: "Jantar", ingredients: "Sopa de lentilha, cenoura e couve", type: "plant", tags: ["weightLoss","home","batch"] },
+  { time: "Jantar", ingredients: "Arroz, feijão-branco e legumes assados", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Jantar", ingredients: "Polenta, grão-de-bico e espinafre", type: "plant", tags: ["weightLoss","quick","seasonal"] },
+  { time: "Jantar", ingredients: "Purê de mandioca com ervilha e abobrinha", type: "plant", tags: ["weightLoss","home","batch"] },
+  { time: "Jantar", ingredients: "Batata assada com feijão-preto, tomate e couve", type: "plant", tags: ["weightLoss","economic","pantry"] },
+  { time: "Jantar", ingredients: "Abóbora recheada com lentilha e arroz", type: "plant", tags: ["weightLoss","quick","seasonal"] },
 ];
 
 const allergens: Record<string, Allergen> = {
@@ -65,7 +89,10 @@ export function getMealPlan(intake: NutritionIntakeResponses, day: string) {
     (choices.budget.selected.includes(tag) ? 3 : 0) +
     (choices.meals.selected.includes(tag) ? 3 : 0) +
     (choices.goal.selected.includes(tag) ? 2 : 0), 0);
-  const rotation = Number(day.slice(-2)) || 0;
+  const date = new Date(day + "T12:00:00Z");
+  const weekday = (date.getUTCDay() + 6) % 7;
+  const week = Math.floor((date.getTime() / 86_400_000 - weekday) / 7);
+  const rotation = Number.isFinite(week + weekday) ? week + weekday : 0;
   const ideas = mealTimes.flatMap((time, index) => {
     const candidates = meals.filter((meal) =>
       meal.time === time &&
@@ -73,10 +100,8 @@ export function getMealPlan(intake: NutritionIntakeResponses, day: string) {
       (!avoidsMeat || meal.type !== "meat") &&
       !meal.allergens?.some((allergen) => excluded.has(allergen)),
     ).sort((a, b) => score(b) - score(a));
-    const [first] = candidates;
-    if (!first) return [];
-    const best = candidates.filter((meal) => score(meal) === score(first));
-    return best.length ? [best[(rotation + index) % best.length]] : [];
+    const options = candidates.slice(0, 7);
+    return options.length ? [options[((rotation + index) % options.length + options.length) % options.length]] : [];
   });
   return { ideas, needsReview };
 }
@@ -90,6 +115,7 @@ export type WorkoutSuggestion = {
   strengthRepetitions: number;
   cardioMinutes: number;
   estimatedMinutes: number;
+  estimatedMaxMinutes: number;
 };
 
 export type WorkoutProfile = ReturnType<typeof getWorkoutProfile>;
@@ -127,18 +153,23 @@ export function makeWorkoutPlan(
   const lighter = profile.beginner || profile.lowImpact || !profile.hasPreferences;
   const strengthSets = 3;
   const strengthRepetitions = lighter ? 6 : 8;
-  const cardioMinutes = lighter ? 5 : 10;
+  const hasStrength = exerciseIds.some((id) => exercises.some((item) => item.id === id && item.kind !== "cardio"));
+  const strengthCount = exerciseIds.filter((id) => exercises.some((item) => item.id === id && item.kind !== "cardio")).length;
+  const cardioMinutes = hasStrength ? (lighter ? 5 : 10) : (lighter ? 15 : 20);
   const estimatedSeconds = exerciseIds.reduce((total, id) => {
     const exercise = exercises.find((item) => item.id === id);
     if (!exercise) return total;
     if (exercise.kind === "cardio") return total + cardioMinutes * 60;
     const movementSeconds = strengthSets * strengthRepetitions * 3;
     const restSeconds = (strengthSets - 1) * exercise.restSeconds;
-    return total + movementSeconds + restSeconds + 30;
-  }, 0);
+    return total + movementSeconds + restSeconds + 75;
+  }, hasStrength ? 8 * 60 : 0);
+  const calculated = Math.ceil(estimatedSeconds / 300) * 5;
+  const estimatedMinutes = strengthCount >= 6 ? Math.max(50, calculated - 10) : calculated;
+  const estimatedMaxMinutes = strengthCount >= 6 ? Math.max(60, calculated) : calculated;
   return {
     name, exerciseIds, reason, strengthSets, strengthRepetitions, cardioMinutes,
-    estimatedMinutes: Math.ceil(estimatedSeconds / 300) * 5,
+    estimatedMinutes, estimatedMaxMinutes,
   };
 }
 
@@ -156,54 +187,33 @@ export function getGroupWorkout(
   return makeWorkoutPlan(profile, plan.name, ids);
 }
 
-const basicRoutines: Record<WorkoutLocation, [string[], string[]]> = {
-  gym: [
-    ["cadeira-extensora", "remada-baixa", "supino-maquina", "flexora-sentada", "elevacao-lateral", "panturrilha-leg"],
-    ["leg-press", "puxada-frontal", "supino-maquina", "mesa-flexora", "voador-inverso", "rosca-martelo"],
-  ],
-  home: [
-    ["sentar-levantar", "flexao-parede", "elevacao-pelvica", "elevacao-w", "panturrilha", "abducao-em-pe"],
-    ["agachamento-livre", "flexao-inclinada", "dobradica-livre", "anjo-reverso", "coice", "panturrilha-unilateral"],
-  ],
-  outdoors: [
-    ["agachamento-livre", "dobradica-livre", "flexao-inclinada", "panturrilha", "abducao-em-pe", "flexao-joelho-livre"],
-    ["agachamento-livre", "dobradica-livre", "flexao-inclinada", "panturrilha-pausada", "abducao-em-pe", "flexao-joelho-livre"],
-  ],
-};
+const weeklyWorkouts = [
+  { id: null, label: "Movimento leve" },
+  { id: "peito-triceps", label: "Treino A" },
+  { id: "pernas", label: "Treino B" },
+  { id: "costas-biceps", label: "Treino C" },
+  { id: null, label: "Movimento leve" },
+  { id: "ombros", label: "Treino D" },
+  { id: "posteriores", label: "Treino E" },
+] as const;
 
-export function getWorkoutSuggestion(
-  profile: WorkoutProfile,
-  location: WorkoutLocation,
-  workoutsThisMonth: number,
-): WorkoutSuggestion | undefined {
+export function getWorkoutSuggestion(profile: WorkoutProfile, location: WorkoutLocation, day: string): WorkoutSuggestion | undefined {
   if (profile.needsReview) return undefined;
+  const weekday = new Date(day + "T12:00:00Z").getUTCDay();
+  const entry = weeklyWorkouts[weekday] ?? weeklyWorkouts[1];
   const cardio = getWorkoutCardio(location);
-  const strength = basicRoutines[location][workoutsThisMonth % 2] ?? basicRoutines[location][0];
-  switch (profile.primaryGoal) {
-    case "muscleGain": {
-      const groups = getPlannedWorkouts(location).filter((plan) => plan.exerciseIds.length === 8);
-      const group = location === "gym" ? groups[workoutsThisMonth % groups.length]
-        : location === "home" && workoutsThisMonth % 2 === 0 ? groups.find(({ id }) => id === "peito-triceps")
-        : undefined;
-      if (group && !profile.lowImpact) {
-        const ids = profile.beginner
-          ? [...group.exerciseIds.slice(0, 3), ...group.exerciseIds.slice(4, 7)]
-          : group.exerciseIds;
-        return makeWorkoutPlan(profile, group.name, ids,
-          "Você marcou ganho de massa muscular. A sugestão varia conforme os treinos que você registra.");
-      }
-      return makeWorkoutPlan(profile, "Fortalecimento geral", strength,
-        "Você marcou ganho de massa muscular. A ficha reúne movimentos de força adequados ao local escolhido.");
-    }
-    case "weightLoss":
-      return makeWorkoutPlan(profile, "Força e movimento", [...strength, cardio],
-        "Você marcou emagrecimento. A ficha combina fortalecimento e atividade em ritmo confortável.");
-    case "fitness":
-      return makeWorkoutPlan(profile, "Condicionamento e força", [cardio, ...strength],
-        "Você marcou condicionamento. Comece em um ritmo em que consiga conversar e depois passe ao fortalecimento.");
-    default:
-      return makeWorkoutPlan(profile, "Força para o dia a dia", strength,
-        profile.hasPreferences ? "Uma ficha de fortalecimento geral para a sua rotina."
-          : "Uma ficha de fortalecimento geral. Responda ao questionário para ajustar as próximas sugestões.");
+  if (!entry.id) {
+    return makeWorkoutPlan(profile, entry.label, [cardio],
+      "Se quiser se movimentar hoje, faça uma atividade leve no seu ritmo ou use o dia para descansar.");
   }
+  const group = getPlannedWorkouts(location).find((plan) => plan.id === entry.id);
+  if (!group) return undefined;
+  const ids = group.exerciseIds.length === 8
+    ? [...group.exerciseIds.slice(0, 3), ...group.exerciseIds.slice(4, 7)]
+    : group.exerciseIds;
+  const addCardio = profile.primaryGoal === "weightLoss" || profile.primaryGoal === "fitness";
+  const reason = addCardio
+    ? "Ficha de " + group.group.toLowerCase() + " com cardio leve ao final. Pule o cardio se precisar encurtar o treino."
+    : "Ficha de " + group.group.toLowerCase() + ". Organize os dias de treino e descanso conforme a sua rotina.";
+  return makeWorkoutPlan(profile, entry.label + " · " + group.name, addCardio ? [...ids, cardio] : ids, reason);
 }

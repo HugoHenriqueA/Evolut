@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { launchOffer, planPrice } from "@/lib/plans";
 import LocaleNumberInput from "../LocaleNumberInput";
+import { dailyReflection } from "../daily-reflection";
 import type { WorkoutSuggestion } from "../intake-plan";
 import {
   Activity,
@@ -166,6 +167,7 @@ function WeatherIcon({ code, isDay }: { code: number; isDay: boolean }) {
 
 export function HomeScreen({
   data,
+  day,
   busy,
   focus,
   onNavigate,
@@ -178,6 +180,7 @@ export function HomeScreen({
   routineFooter,
 }: {
   data: HomeScreenData;
+  day: string;
   busy: boolean;
   focus?: DiaryFocus[];
   onNavigate: (screen: "nutrition" | "evolution" | "workouts" | "more") => void;
@@ -263,7 +266,13 @@ export function HomeScreen({
   return (
     <div className="ev-home-original">
       <div className="ev-home-start">
-        <h1 className="ev-home-greeting">{greeting(now, weather?.timeZone)}, {profile.name.trim().split(/\s+/)[0] || "atleta"}</h1>
+        <header className="ev-home-greeting-block">
+          <h1 className="ev-home-greeting">{greeting(now, weather?.timeZone)}, {profile.name.trim().split(/\s+/)[0] || "atleta"}</h1>
+          {weather && (
+            <p className="ev-home-weather"><WeatherIcon code={weather.code} isDay={weather.isDay} /> <span>{weather.city} · {weather.description}</span> <strong>{weather.temperature} °C</strong></p>
+          )}
+          <p className="ev-home-reflection">{dailyReflection(day)}</p>
+        </header>
         <section className="ev-home-workout" aria-labelledby="home-workout-title">
           <header>
             <div>
@@ -278,11 +287,11 @@ export function HomeScreen({
               <span>
                 <ListChecks size={15} /> {nextWorkout.exerciseIds.length} {nextWorkout.exerciseIds.length === 1 ? "exercício" : "exercícios"}
               </span>
-              {nextWorkout.estimatedMinutes > 0 && <span><Clock3 size={15} /> ~{nextWorkout.estimatedMinutes} min</span>}
+              {nextWorkout.estimatedMinutes > 0 && <span><Clock3 size={15} /> {nextWorkout.estimatedMinutes === nextWorkout.estimatedMaxMinutes ? "~" + nextWorkout.estimatedMinutes : nextWorkout.estimatedMinutes + "–" + nextWorkout.estimatedMaxMinutes} min</span>}
             </div>
           )}
           <button type="button" onClick={onStart}>
-            {nextWorkout ? "VER TREINO" : "VER OPÇÕES DE TREINO"} <ArrowRight size={16} />
+            VER MEUS TREINOS <ArrowRight size={16} />
           </button>
         </section>
         <div className="ev-home-quick-actions">

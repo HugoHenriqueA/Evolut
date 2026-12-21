@@ -65,7 +65,7 @@ export default function EvolutionScreen({
             }
           }}
         >
-          <LocaleNumberInput
+          <LocaleNumberInput fixedDecimals
             aria-label="Peso atual em quilogramas"
             placeholder="Peso (kg)"
             min={1}
