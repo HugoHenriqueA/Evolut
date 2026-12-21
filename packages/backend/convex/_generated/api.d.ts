@@ -16,6 +16,7 @@ import type * as usage from "../usage.js";
 import type * as terms from "../terms.js";
 import type * as product from "../product.js";
 import type * as finance from "../finance.js";
+import type * as support from "../support.js";
 
 import type {
   ApiFromModules,
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   terms: typeof terms;
   product: typeof product;
   finance: typeof finance;
+  support: typeof support;
 }>;
 
 /**

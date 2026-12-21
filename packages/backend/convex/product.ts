@@ -5,6 +5,26 @@ import { getAppUser } from "./auth";
 import { isConversionAdmin } from "./conversion-admin";
 import { TERMS_VERSION } from "./terms-version";
 
+export const sendAccountFeedback = mutation({
+  args: { message: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, { message }) => {
+    const user = await getAppUser(ctx);
+    const text = message.trim();
+    if (!user?.emailVerified || !text || text.length > 500) return false;
+    const accepted = await ctx.db.query("termsAcceptances").withIndex("by_user_version", q =>
+      q.eq("userId", String(user._id)).eq("version", TERMS_VERSION)).unique();
+    if (!accepted) return false;
+    const previous = await ctx.db.query("productFeedback").withIndex("by_user", q =>
+      q.eq("userId", String(user._id))).order("desc").first();
+    if (previous && Date.now() - previous.createdAt < 60000) return false;
+    await ctx.db.insert("productFeedback", { message: text, userId: String(user._id), email: user.email,
+      createdAt: Date.now(), reviewed: false });
+    await ctx.scheduler.runAfter(0, internal.support.notifyAdmin, { kind: "feedback" });
+    return true;
+  },
+});
+
 export const sendFeedback = mutation({
   args: { message: v.string(), identify: v.boolean() },
   returns: v.boolean(),

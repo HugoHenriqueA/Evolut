@@ -87,6 +87,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
     user: {
       onDelete: async (ctx, user): Promise<void> => {
         await ctx.scheduler.runAfter(0, internal.auth.deleteEvolutData, { userId: String(user._id) });
+        await ctx.scheduler.runAfter(0, internal.support.deleteUserData, { userId: String(user._id) });
       },
     },
   },

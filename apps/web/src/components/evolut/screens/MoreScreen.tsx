@@ -125,6 +125,10 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
+          <a href="/ajuda" className="ev-more-item">
+            <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
+            <span className="ev-more-copy"><strong>Central de Ajuda</strong><small>Abra um chamado e acompanhe respostas</small></span>
+          </a>
           {isAdmin && <Link href="/admin/conversao" className="ev-more-item">
             <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
             <span className="ev-more-copy"><strong>Painel de análise</strong><small>Uso, conversão e pedidos de contato</small></span>

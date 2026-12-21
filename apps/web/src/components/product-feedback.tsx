@@ -20,17 +20,16 @@ function write(state: PromptState) {
 }
 
 export function FeedbackComposer({ onDone }: { onDone?: () => void }) {
-  const send = useMutation(api.product.sendFeedback);
+  const send = useMutation(api.product.sendAccountFeedback);
   const [message, setMessage] = useState("");
-  const [identify, setIdentify] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit() {
     if (!message.trim() || busy) return;
     setBusy(true);
     try {
-      const ok = await send({ message, identify });
-      if (ok) { setMessage(""); setIdentify(false); setStatus("Obrigado pela ideia!"); onDone?.(); }
+      const ok = await send({ message });
+      if (ok) { setMessage(""); setStatus("Obrigado pela ideia!"); onDone?.(); }
       else setStatus("Não foi possível enviar agora. Tente novamente mais tarde.");
     } catch { setStatus("Não foi possível enviar. Tente novamente."); }
     finally { setBusy(false); }
@@ -40,7 +39,7 @@ export function FeedbackComposer({ onDone }: { onDone?: () => void }) {
       <textarea value={message} onChange={e => setMessage(e.target.value)} maxLength={500} required rows={3}
         placeholder="Conte uma ideia ou dificuldade, sem incluir dados de saúde." />
     </label>
-    <label><input type="checkbox" checked={identify} onChange={e => setIdentify(e.target.checked)} /> Mostrar meu e-mail à equipe para conversar sobre a ideia</label>
+    <small>Seu e-mail da conta será vinculado à ideia e ficará visível somente ao administrador.</small>
     <button type="submit" disabled={!message.trim() || busy}>{busy ? "Enviando…" : "Enviar ideia"}</button>
     {status && <span role="status">{status}</span>}
   </form>;

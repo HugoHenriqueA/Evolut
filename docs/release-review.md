@@ -8,7 +8,13 @@ Ao alterar os termos, atualize a versão em packages/backend/convex/terms-versio
 
 ## Feedback
 
-O convite aparece após o primeiro dia de uso, no máximo uma vez a cada 24 horas e três vezes em sete dias por navegador. A pessoa pode dispensar os convites nas configurações e enviar ideias manualmente. O e-mail só é exibido ao administrador quando a pessoa escolhe compartilhá-lo. O identificador interno da conta é conservado com a ideia para exclusão e controle de abuso. O cron remove ideias após 90 dias.
+O convite aparece após o primeiro dia de uso, no máximo uma vez a cada 24 horas e três vezes em sete dias por navegador. A pessoa pode dispensar os convites nas configurações e enviar ideias manualmente. Novas ideias enviadas pela interface incluem automaticamente o e-mail verificado da conta, visível apenas ao administrador. O cron remove ideias após 90 dias. Ideias antigas preservam a escolha de compartilhamento feita no envio.
+
+## Central de Ajuda
+
+Usuários autenticados com e-mail verificado podem abrir chamados e acompanhar respostas em /ajuda. O administrador responde em /admin/conversao/ajuda. Chamados encerrados são removidos após 180 dias e chamados vinculados são excluídos com a conta.
+
+Avisos de novos chamados e ideias são enviados ao administrador pelo provedor de e-mail configurado no Convex. Os avisos contêm apenas um link ao painel. Configure CONVERSION_ADMIN_EMAILS, CLIENT_URL e as credenciais de Resend ou Brevo. A caixa de entrada continua disponível se o envio de aviso falhar. Verifique a entrega em homologação com configurações isoladas antes de publicar.
 
 ## Financeiro
 
