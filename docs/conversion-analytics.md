@@ -4,7 +4,7 @@ O painel fica em `/admin/conversao`. Administradores autorizados encontram o ace
 
 ## Configuração
 
-No Convex, defina `CONVERSION_ADMIN_EMAILS` com os e-mails verificados dos administradores, separados por vírgulas. Faça o deploy do backend correspondente antes de testar a interface.
+No Convex, `CONVERSION_ADMIN_EMAILS` deve conter um único e-mail verificado. Valores vazios ou com vírgula negam o acesso. Faça o deploy do backend correspondente antes de testar a interface.
 
 Na Vercel, configure as variáveis no ambiente desejado e gere um novo deploy.
 

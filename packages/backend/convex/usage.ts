@@ -1,17 +1,11 @@
 import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { authComponent } from "./auth";
+import { isConversionAdmin as isAdmin } from "./conversion-admin";
 import { usageNames } from "./usage-events";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const day = 86400000;
-
-async function isAdmin(ctx: Parameters<typeof authComponent.safeGetAuthUser>[0]) {
-  const user = await authComponent.safeGetAuthUser(ctx);
-  const admins = (process.env.CONVERSION_ADMIN_EMAILS ?? "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-  return Boolean(user?.emailVerified && admins.includes(user.email.toLowerCase()));
-}
 
 export const adminAccess = query({
   args: {},

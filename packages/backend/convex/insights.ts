@@ -1,7 +1,7 @@
 import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { authComponent } from "./auth";
+import { isConversionAdmin } from "./conversion-admin";
 import { normalizePhone } from "./phone";
 
 const reason = v.union(v.literal("price"), v.literal("trust"), v.literal("time"), v.literal("features"), v.literal("error"), v.literal("other"));
@@ -37,9 +37,7 @@ export const submitFeedback = mutation({
 export const feedbackSummary = query({
   args: {},
   handler: async (ctx) => {
-    const user = await authComponent.safeGetAuthUser(ctx);
-    const admins = (process.env.CONVERSION_ADMIN_EMAILS ?? "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-    if (!user?.emailVerified || !admins.includes(user.email.toLowerCase())) return null;
+    if (!await isConversionAdmin(ctx)) return null;
     const rows = await ctx.db.query("conversionFeedback").withIndex("by_created", q =>
       q.gte("createdAt", Date.now() - 30 * day)).take(2001);
     const counts = { price: 0, trust: 0, time: 0, features: 0, error: 0, other: 0 };
