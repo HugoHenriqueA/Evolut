@@ -1,6 +1,8 @@
 name: Release checks
 
 on:
+  push:
+    branches: [evolut-launch-readiness]
   pull_request:
   workflow_dispatch:
 
