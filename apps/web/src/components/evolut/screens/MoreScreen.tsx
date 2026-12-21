@@ -10,6 +10,7 @@ import { authClient } from "@/lib/auth-client";
 import { useQuery } from "convex/react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import AnalyticsConsent from "@/components/analytics-consent";
+import { FeedbackSettings } from "@/components/product-feedback";
 
 type Goals = {
   weightKg: number;
@@ -267,6 +268,7 @@ export function MoreScreen({
             Perfil de alimentação e rotina
           </button>
           <AnalyticsConsent settings />
+          <FeedbackSettings />
           {signOutButton}
           <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
           <Link className="ev-button ev-button-secondary" href="/excluir-conta">Excluir conta</Link>

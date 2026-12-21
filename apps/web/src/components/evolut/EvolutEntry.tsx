@@ -14,6 +14,7 @@ import entryStyles from "@/components/auth-interlude.module.css";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
 import EvolutApp from "./EvolutApp";
 import MemberIdentity from "./MemberIdentity";
+import TermsGate from "@/components/terms-gate";
 import NutritionIntakeQuestionnaire, {
   emptyDiarySetup,
   emptyIntakeResponses,
@@ -24,6 +25,7 @@ type AuthMode = "sign-in" | "sign-up";
 
 export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?: AuthMode }) {
   const user = useQuery(api.auth.getCurrentUser);
+  const termsAccepted = useQuery(api.terms.status, user ? {} : "skip");
   const importLegacy = useMutation(api.evolut.importLegacy);
   const importStarted = useRef(false);
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -41,7 +43,7 @@ export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?:
   }, []);
 
   useEffect(() => {
-    if (user === undefined) return;
+    if (user === undefined || (user && !termsAccepted)) return;
     if (!user) {
       setImportState("ready");
       return;
@@ -79,7 +81,7 @@ export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?:
         importStarted.current = false;
         setImportState("error");
       });
-  }, [importLegacy, user]);
+  }, [importLegacy, user, termsAccepted]);
 
   if (opening || user === undefined) return <LoadingScreen label="Abrindo o Evolut Fit…" />;
 
@@ -104,6 +106,8 @@ export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?:
   if (signupState === "welcome") {
     return <AccountWelcome name={user.name} onContinue={() => setSignupState("idle")} />;
   }
+  if (termsAccepted === undefined) return <LoadingScreen label="Conferindo sua conta…" />;
+  if (!termsAccepted) return <TermsGate />;
 
   if (importState === "checking") {
     return <LoadingScreen label="Importando seus dados salvos..." />;

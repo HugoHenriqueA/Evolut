@@ -13,6 +13,9 @@ import type * as evolut from "../evolut.js";
 import type * as http from "../http.js";
 import type * as insights from "../insights.js";
 import type * as usage from "../usage.js";
+import type * as terms from "../terms.js";
+import type * as product from "../product.js";
+import type * as finance from "../finance.js";
 
 import type {
   ApiFromModules,
@@ -26,6 +29,9 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   insights: typeof insights;
   usage: typeof usage;
+  terms: typeof terms;
+  product: typeof product;
+  finance: typeof finance;
 }>;
 
 /**

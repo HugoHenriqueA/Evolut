@@ -323,6 +323,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       {onSwitch && <p className={styles.switch}><Link href="/planos">Conhecer os planos</Link></p>}
       <p className={styles.note}>Use um e-mail ao qual você tenha acesso e uma senha criada para o Evolut Fit.</p>
       {isSignUp && <ConversionFeedback />}
+      {isSignUp && <p className={styles.note}>Ao finalizar sua conta, você poderá ler e aceitar os <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>.</p>}
       <AnalyticsConsent />
     </div>
   );

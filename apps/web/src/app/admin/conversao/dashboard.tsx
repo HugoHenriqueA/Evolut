@@ -7,6 +7,8 @@ import type { Doc } from "@app-mobile/backend/convex/_generated/dataModel";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { feedbackReasons } from "@/components/conversion-feedback";
 import styles from "./dashboard.module.css";
+import FinancePanel from "./finance-panel";
+import ProductFeedbackList from "./product-feedback-list";
 
 const labels: Record<string, string> = {
   landing_view: "Entrada", signup_started: "Início do cadastro", signup_submitted: "Conta criada",
@@ -92,6 +94,8 @@ export default function ConversionDashboard() {
       <article className={styles.card}><small>Eventos registrados</small><strong className={styles.number}>{usage.events.reduce((n, e) => n + e.count, 0)}</strong></article>
       <article className={styles.card}><small>Perfil concluído entre sessões iniciadas</small><strong className={styles.number}>{percent}%</strong></article>
     </section>
+    <FinancePanel />
+    <ProductFeedbackList />
     {usage.capped && <p role="status">Resumo limitado aos 10.000 eventos mais recentes do período.</p>}
     <section className={styles.card}>
       <h2>Etapas do cadastro</h2>

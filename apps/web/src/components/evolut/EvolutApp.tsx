@@ -18,6 +18,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { trackConversion } from "@/lib/conversion-analytics";
+import { FeedbackPrompt } from "@/components/product-feedback";
 import { exercises, type Exercise } from "./data";
 import { getWorkoutProfile, getWorkoutSuggestion, type WorkoutSuggestion } from "./intake-plan";
 import LocaleNumberInput from "./LocaleNumberInput";
@@ -241,6 +242,7 @@ export default function EvolutApp() {
   return (
     <div className="ev-app">
       <style>{styles}</style>
+      <FeedbackPrompt />
       <aside className="ev-sidebar">
         <div className="ev-brand">
           <span className="ev-mark" />

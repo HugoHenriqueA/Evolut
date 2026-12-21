@@ -19,3 +19,5 @@
 .tag { background: #304332; border-radius: 20px; padding: 5px 10px; font-size: 12px; }
 .card label { display: grid; gap: 6px; font-size: 13px; }
 .card input { min-width: 0; color-scheme: dark; padding: 8px; border: 1px solid #475a46; border-radius: 8px; background: #101713; color: #eaf2e8; }
+.financeForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 10px; margin: 18px 0; align-items: end; }
+.financeForm select { color-scheme: dark; padding: 8px; border: 1px solid #475a46; border-radius: 8px; background: #101713; color: #eaf2e8; }

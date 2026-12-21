@@ -1,0 +1,16 @@
+.prompt { position: fixed; z-index: 40; right: max(16px, env(safe-area-inset-right)); bottom: max(88px, calc(env(safe-area-inset-bottom) + 76px)); width: min(340px, calc(100vw - 32px)); background: #1a281e; color: #f1f7ee; border: 1px solid #53694c; border-radius: 18px; padding: 18px; box-shadow: 0 10px 32px #0005; animation: appear .22s ease-out; }
+@keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .prompt { animation: none; } }
+.prompt strong { display: block; margin-top: 8px; font-size: 17px; }
+.prompt p { font-size: 13px; margin: 6px 0 12px; color: #c2d2bf; }
+.icon { display: inline-flex; padding: 7px; border-radius: 10px; background: #32482a; color: #b8f23d; }
+.close { position: absolute; top: 12px; right: 12px; background: transparent; border: 0; color: inherit; cursor: pointer; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions button, .form button, .settings button { border: 1px solid #52664a; border-radius: 9px; background: #344b29; color: #f1f7ee; padding: 8px 11px; cursor: pointer; }
+.actions button:first-child, .form button { background: #b8f23d; color: #14200c; font-weight: 700; }
+.dismiss { border: 0; background: transparent; color: #bacbb5; font-size: 12px; cursor: pointer; margin-top: 10px; }
+.form, .settings { display: grid; gap: 10px; font-size: 13px; }
+.form label:first-child { display: grid; gap: 5px; }
+.form textarea { resize: vertical; width: 100%; border: 1px solid #64745c; border-radius: 8px; padding: 8px; color: #172018; background: #f3f6f0; }
+.form button:disabled { opacity: .55; cursor: default; }
+.settings { padding: 12px 0; }

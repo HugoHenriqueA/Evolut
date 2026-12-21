@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getAppUser } from "./auth";
+import { TERMS_VERSION } from "./terms-version";
 import { normalizePhone } from "./phone";
 import {
   foodValidator,
@@ -366,6 +367,9 @@ const foodCatalogValidator = v.object({
 async function requireUser(ctx: QueryCtx | MutationCtx) {
   const user = await getAppUser(ctx);
   if (!user) throw new ConvexError("UNAUTHENTICATED");
+  const accepted = await ctx.db.query("termsAcceptances").withIndex("by_user_version", q =>
+    q.eq("userId", String(user._id)).eq("version", TERMS_VERSION)).unique();
+  if (!accepted) throw new ConvexError("TERMS_REQUIRED");
   return { id: String(user._id), name: user.name || "Usuário" };
 }
 
