@@ -1,5 +1,7 @@
 "use client";
 
+import { CloseButton } from "@/components/window-navigation";
+
 import { useConvex, useMutation, useQuery } from "convex/react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import type { Id } from "@app-mobile/backend/convex/_generated/dataModel";
@@ -342,8 +344,15 @@ export function MovementExperience({ overview, onSave, onDelete, onClear, onRout
       </div>
       <div className="ev-movement-panel">
         <div className="ev-movement-panel-heading"><div><small>HISTÓRICO</small><h2>Atividades recentes</h2></div></div>
-        {selectedRoute && <div className="ev-route-detail"><strong>{selectedRoute.title}</strong><RouteMap key={selectedRoute.title} points={selectedRoute.points} />
-          <button type="button" onClick={() => setSelectedRoute(null)}>Fechar mapa</button></div>}
+        {selectedRoute && (
+          <div className="ev-route-detail">
+            <div className="evolut-window-title">
+              <strong>{selectedRoute.title}</strong>
+              <CloseButton label="Fechar mapa" onClick={() => setSelectedRoute(null)} />
+            </div>
+            <RouteMap key={selectedRoute.title} points={selectedRoute.points} />
+          </div>
+        )}
         {!overview ? <p>Carregando histórico…</p> : !overview.recent.length ? <p className="ev-movement-note">Suas atividades salvas aparecerão aqui.</p> :
           <div className="ev-movement-history">{overview.recent.map(row => <div key={row.id}>
             <span><strong>{kindLabel[row.kind]}</strong><small>{new Date(row.day + "T12:00:00").toLocaleDateString("pt-BR")} · {row.steps != null ? `${fmt(row.steps)} passos` : "GPS"}{row.distanceMeters > 0 ? ` · ${km(row.distanceMeters)} km` : ""}</small></span>

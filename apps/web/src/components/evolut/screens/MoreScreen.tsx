@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Footprints, History, LogOut, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
-import Link from "next/link";
+import { CloseButton, WindowLink } from "@/components/window-navigation";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import AccountExportButton from "../AccountExportButton";
@@ -121,10 +121,10 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
-          <Link href="/planos" className="ev-more-item">
+          <WindowLink href="/planos" className="ev-more-item">
             <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
             <span className="ev-more-copy"><strong>Planos do Evolut Fit</strong><small>Benefícios, preços e oferta de lançamento</small></span>
-          </Link>
+          </WindowLink>
           <MenuItem icon={<Footprints size={19} />} title="Passos e percursos"
             description="GPS, passos e histórico de atividades" onClick={onMovement} />
           <MenuItem icon={<Medal size={19} />} title="Medalhas"
@@ -175,8 +175,8 @@ export function MoreScreen({
         </section>
         <section className="ev-more-card" aria-label="Conta e privacidade">
           {signOutButton}
-          <Link className="ev-button ev-button-secondary" href="/termos">Termos e Condições</Link>
-          <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
+          <WindowLink className="ev-button ev-button-secondary" href="/termos">Termos e Condições</WindowLink>
+          <WindowLink className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</WindowLink>
           <AccountExportButton />
         </section>
         <style>{styles}</style>
@@ -186,8 +186,10 @@ export function MoreScreen({
   if (page === "history") {
     return (
       <section className="ev-more">
-        <button type="button" className="ev-more-back" onClick={() => setPage("hub")}>‹ Voltar</button>
-        <section className="ev-more-welcome"><h1>Histórico de treinos</h1></section>
+        <header className="ev-more-welcome evolut-window-title">
+          <h1>Histórico de treinos</h1>
+          <CloseButton label="Fechar histórico de treinos" onClick={() => setPage("hub")} />
+        </header>
         <WorkoutHistory recentWorkouts={recentWorkouts} />
         <style>{styles}</style>
       </section>
@@ -209,10 +211,10 @@ export function MoreScreen({
     }
     return (
       <section className="ev-more">
-        <button type="button" className="ev-more-back" onClick={() => setPage("hub")}>‹ Voltar</button>
-        <section className="ev-more-welcome">
+        <header className="ev-more-welcome evolut-window-title">
           <h1>{page === "records" ? "Recordes recentes" : "Dados corporais"}</h1>
-        </section>
+          <CloseButton label={page === "records" ? "Fechar recordes" : "Fechar dados corporais"} onClick={() => setPage("hub")} />
+        </header>
         {page === "records" ? (
           <div className="ev-more-card">
             {records.size ? (
@@ -243,12 +245,10 @@ export function MoreScreen({
   if (page === "settings") {
     return (
       <div className="ev-more">
-        <button type="button" className="ev-more-back" onClick={() => setPage("hub")}>
-          ‹ Voltar
-        </button>
-        <section className="ev-more-welcome">
+        <header className="ev-more-welcome evolut-window-title">
           <h1>Configurações</h1>
-        </section>
+          <CloseButton label="Fechar configurações" onClick={() => setPage("hub")} />
+        </header>
         <section className="ev-more-card">
           <label className="ev-field">
             <span>Aparência</span>
@@ -262,10 +262,10 @@ export function MoreScreen({
             Perfil de alimentação e rotina
           </button>
           {signOutButton}
-          <Link className="ev-button ev-button-secondary" href="/termos">Termos e Condições</Link>
-          <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
+          <WindowLink className="ev-button ev-button-secondary" href="/termos">Termos e Condições</WindowLink>
+          <WindowLink className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</WindowLink>
           <AccountExportButton />
-          <Link className="ev-button ev-button-secondary" href="/excluir-conta">Excluir conta</Link>
+          <WindowLink className="ev-button ev-button-secondary" href="/excluir-conta">Excluir conta</WindowLink>
         </section>
         <style>{styles}</style>
       </div>
@@ -274,14 +274,14 @@ export function MoreScreen({
 
   return (
     <div className="ev-more">
-      <button className="ev-more-back" onClick={() => setPage("hub")}>
-        ‹ Voltar
-      </button>
-      <section className="ev-more-welcome">
-        <span>OBJETIVOS</span>
-        <h1>Suas metas</h1>
-        <p>Configure os objetivos que o Evolut Fit usará para acompanhar sua evolução.</p>
-      </section>
+      <header className="ev-more-welcome evolut-window-title">
+        <div>
+          <span>OBJETIVOS</span>
+          <h1>Suas metas</h1>
+          <p>Configure os objetivos que o Evolut Fit usará para acompanhar sua evolução.</p>
+        </div>
+        <CloseButton label="Fechar metas" onClick={() => setPage("hub")} />
+      </header>
       <form
         className="ev-more-card"
         onSubmit={(event) => {
@@ -419,5 +419,5 @@ function MenuItem({
 }
 
 const styles = `
-.ev-more{max-width:800px;margin:0 auto;display:grid;gap:16px;color:#f4f6f2}.ev-more-welcome{padding:2px 2px 5px}.ev-more-welcome>span,.ev-more-info small,.ev-more-account small,.ev-more-profile>div small{font-size:10px;letter-spacing:.15em;color:#a7c94b;font-weight:700}.ev-more-welcome h1{margin:7px 0 5px;font-size:31px;letter-spacing:-.04em}.ev-more-welcome p{margin:0;color:#899389;font-size:13px}.ev-more-menu,.ev-more-card,.ev-more-info,.ev-more-account{border:1px solid #29322a;border-radius:15px;background:#121713}.ev-more-menu{overflow:hidden}.ev-more-item{width:100%;display:flex;align-items:center;gap:13px;padding:15px;border:0;border-bottom:1px solid #29322a;background:none;color:inherit;text-align:left;cursor:pointer}.ev-more-item:last-child{border-bottom:0}.ev-more-item:not(:disabled):hover{background:#192119}.ev-more-item:disabled{opacity:.6;cursor:not-allowed}.ev-more-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:11px;background:#252e1d;color:#c1f259}.ev-more-copy{display:grid;gap:4px;flex:1}.ev-more-copy strong{font-size:13px}.ev-more-copy small{font-size:10px;color:#919c91}.ev-more-arrow{color:#7e897e}.ev-more-unavailable{font-size:9px;color:#7e897e}.ev-more-account{display:flex;align-items:center;gap:12px;padding:15px}.ev-more-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#293322;color:#c1f259;font-size:17px;font-weight:700}.ev-more-account div{display:grid;gap:3px}.ev-more-account strong{font-size:13px}.ev-more-account div>span{font-size:10px;color:#929c92}.ev-more-back{justify-self:start;border:0;background:none;color:#c1f259;cursor:pointer;font-size:12px;padding:4px}.ev-more-card{padding:19px;display:grid;grid-template-columns:1fr 1fr;gap:14px}.ev-more-field{display:grid;gap:7px}.ev-more-field>span{font-size:11px;color:#a3ada3}.ev-more-field>div{display:flex;align-items:center;gap:8px;height:42px;padding:0 11px;border:1px solid #303a31;border-radius:9px;background:#0f1410}.ev-more-field input{width:100%;height:100%;border:0;outline:none;background:transparent;color:#f4f6f2;font:inherit}.ev-more-field i{font-size:10px;color:#8d988d;font-style:normal}.ev-more-submit{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:9px;margin-top:5px;padding:12px;border:0;border-radius:9px;background:#b8f23d;color:#18200e;font-size:10px;font-weight:800;cursor:pointer}.ev-more-submit:disabled{opacity:.5}.ev-more-feedback{grid-column:1/-1;min-height:15px;margin:0;color:#b8f23d;font-size:11px}.ev-more-info{display:flex;gap:13px;padding:17px;color:#c1f259}.ev-more-info h2,.ev-more-profile h2{margin:5px 0;font-size:15px;color:#f4f6f2}.ev-more-info p{margin:0;color:#929d92;font-size:11px;line-height:1.6}.ev-more-profile>div{grid-column:1/-1}.ev-more-profile>.ev-more-submit{grid-column:1/-1}@media(max-width:520px){.ev-more-card{padding:15px;grid-template-columns:1fr}.ev-more-submit,.ev-more-feedback,.ev-more-profile>div{grid-column:1}.ev-more-item{gap:10px;padding:13px}.ev-more-icon{width:36px;height:36px}.ev-more-unavailable{display:none}}
+.ev-more{max-width:800px;margin:0 auto;display:grid;gap:16px;color:#f4f6f2}.ev-more-welcome{padding:2px 2px 5px}.ev-more-welcome :is(span):first-child,.ev-more-info small,.ev-more-account small,.ev-more-profile>div small{font-size:10px;letter-spacing:.15em;color:#a7c94b;font-weight:700}.ev-more-welcome h1{margin:7px 0 5px;font-size:31px;letter-spacing:-.04em}.ev-more-welcome p{margin:0;color:#899389;font-size:13px}.ev-more-menu,.ev-more-card,.ev-more-info,.ev-more-account{border:1px solid #29322a;border-radius:15px;background:#121713}.ev-more-menu{overflow:hidden}.ev-more-item{width:100%;display:flex;align-items:center;gap:13px;padding:15px;border:0;border-bottom:1px solid #29322a;background:none;color:inherit;text-align:left;cursor:pointer}.ev-more-item:last-child{border-bottom:0}.ev-more-item:not(:disabled):hover{background:#192119}.ev-more-item:disabled{opacity:.6;cursor:not-allowed}.ev-more-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:11px;background:#252e1d;color:#c1f259}.ev-more-copy{display:grid;gap:4px;flex:1}.ev-more-copy strong{font-size:13px}.ev-more-copy small{font-size:10px;color:#919c91}.ev-more-arrow{color:#7e897e}.ev-more-unavailable{font-size:9px;color:#7e897e}.ev-more-account{display:flex;align-items:center;gap:12px;padding:15px}.ev-more-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#293322;color:#c1f259;font-size:17px;font-weight:700}.ev-more-account div{display:grid;gap:3px}.ev-more-account strong{font-size:13px}.ev-more-account div>span{font-size:10px;color:#929c92}.ev-more-card{padding:19px;display:grid;grid-template-columns:1fr 1fr;gap:14px}.ev-more-field{display:grid;gap:7px}.ev-more-field>span{font-size:11px;color:#a3ada3}.ev-more-field>div{display:flex;align-items:center;gap:8px;height:42px;padding:0 11px;border:1px solid #303a31;border-radius:9px;background:#0f1410}.ev-more-field input{width:100%;height:100%;border:0;outline:none;background:transparent;color:#f4f6f2;font:inherit}.ev-more-field i{font-size:10px;color:#8d988d;font-style:normal}.ev-more-submit{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:9px;margin-top:5px;padding:12px;border:0;border-radius:9px;background:#b8f23d;color:#18200e;font-size:10px;font-weight:800;cursor:pointer}.ev-more-submit:disabled{opacity:.5}.ev-more-feedback{grid-column:1/-1;min-height:15px;margin:0;color:#b8f23d;font-size:11px}.ev-more-info{display:flex;gap:13px;padding:17px;color:#c1f259}.ev-more-info h2,.ev-more-profile h2{margin:5px 0;font-size:15px;color:#f4f6f2}.ev-more-info p{margin:0;color:#929d92;font-size:11px;line-height:1.6}.ev-more-profile>div{grid-column:1/-1}.ev-more-profile>.ev-more-submit{grid-column:1/-1}@media(max-width:520px){.ev-more-card{padding:15px;grid-template-columns:1fr}.ev-more-submit,.ev-more-feedback,.ev-more-profile>div{grid-column:1}.ev-more-item{gap:10px;padding:13px}.ev-more-icon{width:36px;height:36px}.ev-more-unavailable{display:none}}
 `;

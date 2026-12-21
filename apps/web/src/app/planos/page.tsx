@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
+import { WindowClose } from "@/components/window-navigation";
 import { launchOffer, paidPlans, planPrice } from "@/lib/plans";
 import styles from "./plans.module.css";
 
@@ -31,7 +32,7 @@ export default function PlansPage() {
       <div className={styles.container}>
         <header className={styles.header}>
           <strong>EVOLUT FIT</strong>
-          <Link href="/" className={styles.back}><ArrowLeft size={16} aria-hidden="true" /> Voltar ao app</Link>
+          <WindowClose label="Fechar planos" />
         </header>
 
         <section className={styles.offer} aria-labelledby="launch-title">

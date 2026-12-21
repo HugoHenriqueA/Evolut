@@ -77,17 +77,6 @@
   color: var(--niq-text);
   font: inherit;
 }
-.ev-app .ev-topbar .ev-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--ev-line);
-  border-radius: 999px;
-  padding: 8px 12px;
-  color: var(--ev-ink);
-  background: var(--ev-raised);
-  cursor: pointer;
-}
 .ev-app .ev-food-care {
   border: 1px solid var(--ev-line);
   border-radius: 14px;
@@ -176,7 +165,6 @@
   .ev-app .ev-original-workouts .ev-planned-card { padding: 15px; gap: 9px; }
   .niq-card .niq-choice { width: auto; border-radius: 999px; }
   .niq-weight-fields > div { grid-template-columns: 1fr; }
-  .ev-app .ev-topbar .ev-back span { display: none; }
   .ev-app .ev-topbar { justify-content: space-between; gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import { CloseButton } from "@/components/window-navigation";
 import { useEffect, useRef, useState } from "react";
 import { exercises } from "../data";
 import { ExerciseTechnique } from "../ExerciseDemonstration";
@@ -39,13 +40,11 @@ export default function WorkoutPreview({ plan, onClose, onStart }: {
       }}
     >
       <header className="ev-workout-sheet-header">
-        <button type="button" className="ev-icon-button" onClick={onClose} aria-label="Voltar">
-          <ArrowLeft size={20} />
-        </button>
         <div>
           <span>Ficha de treino</span>
           <h2 id="workout-preview-title">{plan.name}</h2>
         </div>
+        <CloseButton label="Fechar ficha de treino" onClick={onClose} />
       </header>
       <div className="ev-workout-sheet-body">
         {plan.estimatedMinutes > 0 && <p><strong>Tempo estimado:</strong> {plan.estimatedMinutes === plan.estimatedMaxMinutes ? "Cerca de " + plan.estimatedMinutes : plan.estimatedMinutes + " a " + plan.estimatedMaxMinutes} min</p>}

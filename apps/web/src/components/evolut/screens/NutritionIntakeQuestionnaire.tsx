@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
+import { WindowLink } from "@/components/window-navigation";
 import { ArrowRight, HeartHandshake } from "lucide-react";
 import type { FunctionArgs } from "convex/server";
 import type { api } from "@app-mobile/backend/convex/_generated/api";
@@ -511,7 +511,7 @@ export default function NutritionIntakeQuestionnaire({
         {lastStep && needsSensitiveConsent && (
           <fieldset className="niq-group">
             <legend>Autorização para guardar dados opcionais</legend>
-            <p>Você pode retirar a autorização a qualquer momento apagando as respostas salvas. Saiba mais na <Link href="/privacidade" target="_blank" rel="noopener noreferrer">política de privacidade</Link>.</p>
+            <p>Você pode retirar a autorização a qualquer momento apagando as respostas salvas. Saiba mais na <WindowLink href="/privacidade" target="_blank" rel="noopener noreferrer">política de privacidade</WindowLink>.</p>
             <label className="niq-choice">
               <input type="checkbox" checked={sensitiveConsent} required onChange={(event) => setSensitiveConsent(event.target.checked)} />
               <span>Autorizo o Evolut Fit a guardar as informações de saúde, alergias, restrições e acessibilidade que forneci para personalizar meu diário e minhas sugestões.</span>

@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
   Activity,
-  ArrowLeft,
   ChevronDown,
   Droplets,
   Dumbbell,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { CloseButton } from "@/components/window-navigation";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { exercises, type Exercise } from "./data";
 import { getWorkoutProfile, getWorkoutSuggestion, type WorkoutSuggestion } from "./intake-plan";
@@ -315,9 +315,7 @@ export default function EvolutApp() {
             <span>Evo</span>
           </div>
           {screen !== "home" && (history.length > 0 || showIntake) && (
-            <button className="ev-back" type="button" onClick={goBack} aria-label="Voltar à tela anterior">
-              <ArrowLeft size={17} /> <span>Voltar</span>
-            </button>
+            <CloseButton className="ev-back" onClick={goBack} label="Voltar à tela anterior" />
           )}
           <Notifications />
         </header>
@@ -634,9 +632,6 @@ function SessionDialog({
         aria-labelledby="session-title"
       >
         <header className="ev-session-header">
-          <button className="ev-icon-button" onClick={onClose} aria-label="Fechar treino">
-            <ArrowLeft size={19} />
-          </button>
           <div>
             <div className="ev-eyebrow">SESSÃO EM ANDAMENTO</div>
             <h2 id="session-title">{name.trim() || "Seu treino"}</h2>
@@ -645,6 +640,7 @@ function SessionDialog({
             <Activity size={15} />
             {time}
           </span>
+          <CloseButton label="Fechar treino" onClick={onClose} />
         </header>
         <div className="ev-session-body">
           <Field label="Nome do treino">

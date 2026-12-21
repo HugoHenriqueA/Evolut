@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WindowClose, WindowLink } from "@/components/window-navigation";
 import styles from "@/components/auth-form.module.css";
 
 export const metadata: Metadata = {
@@ -14,7 +15,10 @@ export default function PrivacidadePage() {
     <main className="evolut-auth-screen">
       <article className={`evolut-auth-card ${styles.privacyCard}`}>
         <div className={`${styles.formWrap} ${styles.privacyCopy}`}>
-          <h1>Política de privacidade do Evolut Fit</h1>
+          <header className="evolut-window-title">
+            <h1>Política de privacidade do Evolut Fit</h1>
+            <WindowClose label="Fechar política de privacidade" />
+          </header>
           <p>{controller} é o controlador dos dados do Evolut Fit. Para entrar em contato, escreva para <a href={`mailto:${contact}`}>{contact}</a>.</p>
 
           <h2>Conta, diário e atividade</h2>
@@ -34,13 +38,13 @@ export default function PrivacidadePage() {
 
           <h2>Conservação e exclusão</h2>
           <p>Os registros da conta são mantidos enquanto necessários ao serviço. Ao excluir a conta, o aplicativo inicia a remoção dos registros vinculados. Informações sujeitas a obrigações legais ou necessárias para o exercício de direitos podem ser conservadas pelo período aplicável. Dados deixados no navegador, como registros de uma versão antiga, podem ser removidos nas configurações de armazenamento do próprio navegador.</p>
-          <p><Link href="/excluir-conta">Excluir conta e dados vinculados</Link></p>
+          <p><WindowLink href="/excluir-conta">Excluir conta e dados vinculados</WindowLink></p>
 
           <h2>Seus direitos</h2>
           <p>Você pode pedir confirmação e acesso aos dados, correção, informação sobre compartilhamento, anonimização, bloqueio ou exclusão quando aplicável, portabilidade conforme a regulamentação, retirada do consentimento e revisão de decisões automatizadas nas hipóteses previstas em lei.</p>
           <p>Para baixar uma cópia dos dados da sua conta em JSON, entre no aplicativo e abra <strong>Mais → Baixar meus dados</strong>. O arquivo pode conter dados de saúde e percursos GPS. Guarde-o em local seguro.</p>
           <p>Envie a solicitação para <a href={`mailto:${contact}`}>{contact}</a>. Podemos verificar sua identidade para proteger seus dados. Você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD) pelos canais oficiais.</p>
-          <p className={styles.switch}><Link href="/termos">Termos e Condições de Uso</Link> · <Link href="/">Voltar ao Evolut Fit</Link></p>
+          <p className={styles.switch}><WindowLink href="/termos">Termos e Condições de Uso</WindowLink> · <Link href="/">Voltar ao Evolut Fit</Link></p>
         </div>
       </article>
     </main>

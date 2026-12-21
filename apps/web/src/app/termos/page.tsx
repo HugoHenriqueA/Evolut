@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { WindowClose, WindowLink } from "@/components/window-navigation";
 import { termsVersion } from "@app-mobile/backend/convex/registrationDetails";
 import styles from "@/components/auth-form.module.css";
 
@@ -13,7 +14,10 @@ export default function TermsPage() {
     <main className="evolut-auth-screen">
       <article className={"evolut-auth-card " + styles.privacyCard}>
         <div className={styles.formWrap + " " + styles.privacyCopy}>
-          <h1>Termos e Condições de Uso do Evolut Fit</h1>
+          <header className="evolut-window-title">
+            <h1>Termos e Condições de Uso do Evolut Fit</h1>
+            <WindowClose label="Fechar termos de uso" />
+          </header>
           <p>Versão de {revised}. O Evolut Fit é oferecido por Hugo Henrique. Para falar sobre a conta ou o serviço, escreva para <a href="mailto:privacidade@evolutvida.fit">privacidade@evolutvida.fit</a>.</p>
 
           <h2>Conta e uso do aplicativo</h2>
@@ -29,7 +33,7 @@ export default function TermsPage() {
           <p>Nesta fase, o cadastro é gratuito e as assinaturas pagas estão em preparação. Quando houver contratação paga, o preço total, o período, a renovação, a forma de pagamento e o cancelamento serão informados antes da confirmação. A criação da conta não autoriza cobrança. Quando aplicável, o consumidor pode exercer o direito de arrependimento em até sete dias nas contratações à distância, pelo canal de atendimento ou pelo meio usado para contratar.</p>
 
           <h2>Privacidade e encerramento</h2>
-          <p>A <Link href="/privacidade">Política de Privacidade</Link> explica como os dados são usados, as escolhas do usuário e os canais para exercer seus direitos. Você pode pedir suporte e <Link href="/excluir-conta">excluir sua conta</Link> pelo aplicativo. O aceite destes termos não autoriza mensagens promocionais nem substitui autorizações específicas quando elas forem necessárias.</p>
+          <p>A <WindowLink href="/privacidade">Política de Privacidade</WindowLink> explica como os dados são usados, as escolhas do usuário e os canais para exercer seus direitos. Você pode pedir suporte e <WindowLink href="/excluir-conta">excluir sua conta</WindowLink> pelo aplicativo. O aceite destes termos não autoriza mensagens promocionais nem substitui autorizações específicas quando elas forem necessárias.</p>
 
           <h2>Mudanças e direitos do consumidor</h2>
           <p>Se houver mudanças relevantes nestes termos, a nova versão e sua data ficarão disponíveis no aplicativo. Quando necessário, será solicitado novo aceite. Estes termos seguem a legislação brasileira e preservam os direitos previstos em lei, inclusive os de reclamação, reembolso quando devido e acesso aos canais de defesa do consumidor.</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { WindowClose, WindowLink } from "@/components/window-navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import styles from "@/components/auth-form.module.css";
@@ -49,7 +50,10 @@ export default function ExcluirContaPage() {
     <main className="evolut-auth-screen">
       <section className="evolut-auth-card" aria-labelledby="delete-title">
         <div className={styles.formWrap}>
-          <h1 id="delete-title">Excluir conta do Evolut Fit</h1>
+          <header className="evolut-window-title">
+            <h1 id="delete-title">Excluir conta do Evolut Fit</h1>
+            <WindowClose label="Fechar exclusão de conta" />
+          </header>
           {deleted ? (
             <p role="status">Sua conta foi encerrada. Seus registros estão sendo excluídos.</p>
           ) : (
@@ -79,7 +83,7 @@ export default function ExcluirContaPage() {
           )}
           <p>Se você perdeu acesso à conta, solicite a exclusão pelo <a href="mailto:privacidade@evolutvida.fit">canal de privacidade</a>.</p>
           <p className={styles.switch}><Link href="/">Voltar ao Evolut Fit</Link></p>
-          <p className={styles.switch}><Link href="/privacidade">Política de privacidade</Link></p>
+          <p className={styles.switch}><WindowLink href="/privacidade">Política de privacidade</WindowLink></p>
         </div>
       </section>
     </main>

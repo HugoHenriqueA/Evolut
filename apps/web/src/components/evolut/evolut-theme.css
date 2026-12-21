@@ -147,7 +147,11 @@
 .ev-workout-sheet[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .ev-workout-sheet::backdrop { background: #080d0ab8; }
 .ev-workout-sheet-header, .ev-workout-sheet-footer { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-.ev-workout-sheet-header { border-bottom: 1px solid var(--ev-line); }
+.ev-workout-sheet-header { justify-content: space-between; border-bottom: 1px solid var(--ev-line); }
+.ev-workout-sheet-header > div, .ev-session-header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .ev-workout-sheet-header h2 { margin: 2px 0 0; font-size: 21px; }
 .ev-workout-sheet-header span, .ev-workout-sheet-body summary small { display: block; color: var(--ev-muted); font-size: 12px; }
 .ev-workout-sheet-body { overflow: auto; overscroll-behavior: contain; padding: 10px 16px 16px; }
@@ -282,63 +286,6 @@
   border-radius: 18px;
   padding: clamp(17px, 3vw, 30px);
 }
-.ev-app .ev-home-welcome {
-  padding: 0;
-  margin-bottom: 10px;
-}
-.ev-app .ev-home-welcome h2 {
-  font-size: 30px;
-  line-height: 1.15;
-  font-weight: 750;
-  letter-spacing: -0.8px;
-}
-.ev-app .ev-weather {
-  margin-block: 10px 4px;
-}
-.ev-app .ev-weather-current {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  color: var(--ev-ink);
-}
-.ev-app .ev-weather-city,
-.ev-app .ev-weather-estimate {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.ev-app .ev-weather-city {
-  min-width: 0;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.ev-app .ev-weather-city svg,
-.ev-app .ev-weather-icon {
-  flex: none;
-}
-.ev-app .ev-weather-temperature {
-  flex: none;
-  padding: 3px 9px;
-  border: 1px solid var(--ev-line);
-  border-radius: 8px;
-  background: var(--ev-raised);
-  color: var(--ev-ink);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.ev-app .ev-weather-estimate {
-  margin-top: 5px;
-  color: var(--ev-muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
-.ev-app .ev-weather-icon {
-  display: inline-flex;
-}
 .ev-app .ev-sidebar {
   inset: env(safe-area-inset-top, 0px) auto env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
@@ -427,8 +374,6 @@
     .ev-heading p,
     .ev-more-welcome p,
     .ev-more-copy small,
-    .ev-home-welcome p,
-    .ev-home-welcome small,
     .ev-intake-entry p,
     .ev-nav,
     .ev-bottom-nav button,
@@ -458,7 +403,6 @@
 .ev-app
   :is(
     .ev-eyebrow,
-    .ev-home-welcome > span,
     .ev-home-section-head > div > span,
     .ev-home-evolution header > div > span,
     .ev-home-consistency header > div > span,
@@ -551,12 +495,10 @@
   :is(
     .ev-link,
     .ev-text-button,
-    .ev-location-button,
     .ev-home-weight > button,
     .ev-home-section-head > button,
     .ev-home-evolution header > button,
     .ev-home-consistency header > button,
-    .ev-more-back,
     .ev-home-hydration footer button
   ) {
   color: var(--ev-accent);
@@ -593,35 +535,30 @@
   margin: 4px 0 0;
   font-size: 13px;
 }
-.ev-app .ev-location-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  padding: 0;
-  font-weight: 650;
-}
 .ev-app .ev-city-picker form {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  margin: 8px 0;
 }
 .ev-app .ev-city-picker input {
   border: 1px solid var(--ev-line);
   border-radius: 8px;
   padding: 8px 12px;
   min-height: 44px;
-  width: min(225px, 100%);
+  min-width: 0;
+  flex: 1;
 }
 .ev-app .ev-city-picker {
-  max-width: 420px;
-  margin-bottom: 8px;
+  display: grid;
+  gap: 8px;
+  width: min(100%, 380px);
+  justify-self: end;
+  padding: 12px;
+  border: 1px solid var(--ev-line);
+  border-radius: 14px;
+  background: var(--ev-surface);
 }
+.ev-city-picker p { margin: 0; color: var(--ev-muted); }
 .ev-app.ev-first-visit {
   min-height: 100dvh;
   padding: clamp(18px, 5vw, 54px) 16px;
@@ -857,6 +794,7 @@
 }
 .ev-workout-complete::backdrop { background: #030704da; }
 .ev-workout-complete header { display: flex; align-items: center; gap: 12px; }
+.ev-workout-complete header .evolut-close { margin-inline-start: auto; }
 .ev-workout-complete h2 { margin: 0 0 3px; font-size: 22px; }
 .ev-workout-complete p { margin: 0; color: var(--ev-muted); }
 .ev-complete-check {
@@ -881,13 +819,33 @@
 .ev-workout-complete footer button { flex: 1; min-height: 44px; }
 .ev-workout-complete > p { margin-top: 9px; }
 
-.ev-home-greeting-block { display: grid; gap: 5px; margin: 0 0 5px; }
-.ev-home-greeting { margin: 0; font-size: clamp(21px, 4.5vw, 28px); letter-spacing: -.04em; font-weight: 720; line-height: 1.22; overflow-wrap: anywhere; }
+.ev-home-greeting-block { display: grid; gap: 8px; margin: 0 0 5px; min-width: 0; }
+.ev-home-greeting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.ev-home-greeting { min-width: 0; margin: 0; font-size: clamp(21px, 4.5vw, 28px); letter-spacing: -.04em; font-weight: 720; line-height: 1.22; overflow-wrap: anywhere; }
 .ev-home-weather, .ev-home-reflection { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ev-muted); }
-.ev-home-weather { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; }
-.ev-home-weather svg { flex: none; }
-.ev-home-weather strong { color: var(--ev-ink); font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.ev-home-weather {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  max-width: min(53%, 230px);
+  min-height: 44px;
+  padding: 5px 8px;
+  border: 1px solid var(--ev-line);
+  border-radius: 12px;
+  background: var(--ev-raised);
+  text-align: start;
+  cursor: pointer;
+}
+.ev-home-weather:hover, .ev-home-weather[aria-expanded="true"] { border-color: var(--ev-accent); }
+.ev-home-weather-icon { display: grid; flex: none; place-items: center; color: var(--ev-accent); }
+.ev-home-weather-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.ev-home-weather-city { color: var(--ev-ink); font-weight: 620; }
+.ev-home-weather strong { color: var(--ev-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ev-home-weather-picker-header { align-items: center; }
+.ev-home-weather-picker-header h2 { margin: 0; font-size: 15px; }
 .ev-home-reflection { padding-left: 9px; border-left: 2px solid var(--ev-accent); }
+.ev-home-routine-date { color: var(--ev-muted); text-transform: capitalize; }
 .ev-app .ev-home-original { display: block; }
 .ev-home-routine { margin-top: 12px; }
 .ev-home-routine > summary {

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CloseButton, WindowLink } from "@/components/window-navigation";
 
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -179,7 +179,10 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   if (confirming) return (
     <div className={styles.formWrap}>
       <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
-      <h1>Confirme seu e-mail</h1>
+      <header className="evolut-window-title">
+        <h1>Confirme seu e-mail</h1>
+        <CloseButton label="Fechar confirmação de e-mail" onClick={closeConfirmation} disabled={busy} />
+      </header>
       <p className={styles.intro}><strong>{email.trim()}</strong></p>
       {notice && <p className={styles.intro} role="status">{notice}</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
@@ -229,7 +232,10 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   if (recovering) return (
     <div className={styles.formWrap}>
       <span className={styles.eyebrow}>SUA CONTA EVOLUT FIT</span>
-      <h1>Recuperar acesso</h1>
+      <header className="evolut-window-title">
+        <h1>Recuperar acesso</h1>
+        <CloseButton label="Fechar recuperação de acesso" onClick={closeRecovery} />
+      </header>
         <p className={styles.intro}>Informe o e-mail usado no cadastro para solicitar um link de redefinição.</p>
       <form className={styles.form} onSubmit={requestRecovery}>
         <label className={styles.field}>E-mail
@@ -323,7 +329,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
           <div className={styles.termsAcceptance}>
             <label>
               <input type="checkbox" required checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
-              <span>Li e aceito os <Link href={termsPath} target="_blank" rel="noopener">Termos e Condições de Uso</Link>.</span>
+              <span>Li e aceito os <WindowLink href={termsPath} target="_blank" rel="noopener">Termos e Condições de Uso</WindowLink>.</span>
             </label>
           </div>
         )}
@@ -334,8 +340,8 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       </form>
       {!isSignUp && <p className={styles.switch}><button type="button" onClick={openRecovery}>Esqueci minha senha</button></p>}
       <p className={styles.note}>
-        <Link href="/privacidade">Política de privacidade</Link>
-        {!isSignUp && <> · <Link href={termsPath}>Termos e Condições</Link></>}
+        <WindowLink href="/privacidade">Política de privacidade</WindowLink>
+        {!isSignUp && <> · <WindowLink href={termsPath}>Termos e Condições</WindowLink></>}
       </p>
       {onSwitch && (
         <p className={styles.switch}>
@@ -345,7 +351,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
           </button>
         </p>
       )}
-      {onSwitch && <p className={styles.switch}><Link href="/planos">Conhecer os planos</Link></p>}
+      {onSwitch && <p className={styles.switch}><WindowLink href="/planos">Conhecer os planos</WindowLink></p>}
       <p className={styles.note}>Use um e-mail ao qual você tenha acesso e uma senha criada para o Evolut Fit.</p>
     </div>
   );

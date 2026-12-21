@@ -1,4 +1,5 @@
 import { ArrowRight, Check, Share2 } from "lucide-react";
+import { CloseButton } from "@/components/window-navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatDuration } from "./movement-math";
 import { shareCard } from "./share-card";
@@ -102,6 +103,7 @@ export default function WorkoutComplete({ result, onClose }: {
       <header>
         <span className="ev-complete-check"><Check size={21} aria-hidden="true" /></span>
         <div><h2 id="workout-complete-title">Treino salvo!</h2><p>Seu treino já está no histórico.</p></div>
+        <CloseButton label="Fechar resumo do treino" onClick={onClose} />
       </header>
       <canvas ref={canvas} width={720} height={1280} role="img"
         aria-label={duration + " de treino, " + result.exercises + " " + exerciseLabel + " e " + result.sets + " " + setLabel} />
