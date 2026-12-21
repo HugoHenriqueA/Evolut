@@ -3,6 +3,7 @@ import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getAppUser } from "./auth";
 import {
+  challengeKind,
   foodValidator,
   goalsValidator,
   intakeValidator,
@@ -597,6 +598,29 @@ export const getDashboard = query({
   },
 });
 
+async function weeklyActivity(ctx: QueryCtx, userId: string, startDay: string, endDay: string, limit = 500) {
+  const [sessions, movement] = await Promise.all([
+    ctx.db.query("workoutSessions").withIndex("by_user_day", (q) =>
+      q.eq("userId", userId).gte("day", startDay).lte("day", endDay),
+    ).take(limit + 1),
+    ctx.db.query("movementLogs").withIndex("by_user_day", (q) =>
+      q.eq("userId", userId).gte("day", startDay).lte("day", endDay),
+    ).take(limit + 1),
+  ]);
+  const completed = sessions.filter((session) => session.completed);
+  const trainingSeconds = completed.reduce((total, workout) => total + Math.max(0, workout.durationSeconds ?? 0), 0);
+  const routes = movement.filter((log) => log.kind === "walk" || log.kind === "run");
+  const movementSeconds = routes.reduce((total, log) => total + log.durationSeconds, 0);
+  const activeDays = new Set([...completed.map((workout) => workout.day), ...routes.map((log) => log.day)]);
+  return {
+    workouts: completed.length,
+    trainingDays: new Set(completed.map((workout) => workout.day)).size,
+    activityMinutes: Math.round((trainingSeconds + movementSeconds) / 60),
+    activeDays: [...activeDays].sort(),
+    limited: sessions.length > limit || movement.length > limit,
+  };
+}
+
 export const getWeeklyActivity = query({
   args: { startDay: v.string(), endDay: v.string() },
   returns: v.object({
@@ -616,27 +640,146 @@ export const getWeeklyActivity = query({
       throw new ConvexError("Selecione um período de até sete dias.");
     }
 
-    const limit = 500;
-    const [sessions, movement] = await Promise.all([
-      ctx.db.query("workoutSessions").withIndex("by_user_day", (q) =>
-        q.eq("userId", user.id).gte("day", startDay).lte("day", endDay),
-      ).take(limit + 1),
-      ctx.db.query("movementLogs").withIndex("by_user_day", (q) =>
-        q.eq("userId", user.id).gte("day", startDay).lte("day", endDay),
-      ).take(limit + 1),
+    return weeklyActivity(ctx, user.id, startDay, endDay);
+  },
+});
+
+
+const challengeRoomLimit = 6;
+const challengeGroupLimit = 4;
+
+function challengeWeek() {
+  const now = new Date(Date.now() - 3 * 3_600_000);
+  const today = now.toISOString().slice(0, 10);
+  const start = new Date(today + "T12:00:00Z");
+  start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
+  const end = new Date(start.getTime() + 6 * 86_400_000);
+  return { today, startDay: start.toISOString().slice(0, 10), endDay: end.toISOString().slice(0, 10) };
+}
+
+function challengeAlias(alias: string) {
+  const value = alias.trim().replace(/\s+/g, " ");
+  if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,23}$/u.test(value)) {
+    throw new ConvexError("Escolha um apelido de até 24 caracteres, sem e-mail.");
+  }
+  return value;
+}
+
+function challengeMemberships(ctx: QueryCtx | MutationCtx, userId: string, weekStart: string) {
+  return ctx.db.query("challengeMembers").withIndex("by_user_week", (q) =>
+    q.eq("userId", userId).eq("weekStart", weekStart),
+  ).take(challengeGroupLimit);
+}
+
+export const getChallenges = query({
+  args: {},
+  returns: v.object({
+    startDay: v.string(), endDay: v.string(), trainingDays: v.number(), activeDays: v.number(),
+    groups: v.array(v.object({ id: v.id("challengeRooms"), kind: challengeKind })),
+  }),
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const { today, startDay, endDay } = challengeWeek();
+    const [activity, memberships] = await Promise.all([
+      weeklyActivity(ctx, user.id, startDay, today),
+      challengeMemberships(ctx, user.id, startDay),
     ]);
-    const completed = sessions.filter((session) => session.completed);
-    const trainingSeconds = completed.reduce((total, workout) => total + Math.max(0, workout.durationSeconds ?? 0), 0);
-    const routes = movement.filter((log) => log.kind === "walk" || log.kind === "run");
-    const movementSeconds = routes.reduce((total, log) => total + log.durationSeconds, 0);
-    const activeDays = new Set([...completed.map((workout) => workout.day), ...routes.map((log) => log.day)]);
     return {
-      workouts: completed.length,
-      trainingDays: new Set(completed.map((workout) => workout.day)).size,
-      activityMinutes: Math.round((trainingSeconds + movementSeconds) / 60),
-      activeDays: [...activeDays].sort(),
-      limited: sessions.length > limit || movement.length > limit,
+      startDay, endDay, trainingDays: activity.trainingDays, activeDays: activity.activeDays.length,
+      groups: memberships.map(({ roomId, kind }) => ({ id: roomId, kind })),
     };
+  },
+});
+
+export const getChallengeGroup = query({
+  args: { roomId: v.id("challengeRooms") },
+  returns: v.union(v.null(), v.object({
+    kind: challengeKind,
+    inviteCode: v.string(),
+    members: v.array(v.object({ id: v.id("challengeMembers"), alias: v.string(), days: v.number(), you: v.boolean() })),
+  })),
+  handler: async (ctx, { roomId }) => {
+    const user = await requireUser(ctx);
+    const membership = await ctx.db.query("challengeMembers").withIndex("by_room_user", (q) =>
+      q.eq("roomId", roomId).eq("userId", user.id),
+    ).unique();
+    const { today, startDay } = challengeWeek();
+    if (!membership || membership.weekStart !== startDay) return null;
+    const room = await ctx.db.get(roomId);
+    if (!room) return null;
+    const members = await ctx.db.query("challengeMembers").withIndex("by_room_user", (q) =>
+      q.eq("roomId", roomId),
+    ).take(challengeRoomLimit);
+    const progress = await Promise.all(members.map(async (member) => {
+      const activity = await weeklyActivity(ctx, member.userId, startDay, today);
+      return {
+        id: member._id,
+        alias: member.alias,
+        days: room.kind === "training" ? activity.trainingDays : activity.activeDays.length,
+        you: member.userId === user.id,
+      };
+    }));
+    return { kind: room.kind, inviteCode: room.inviteCode, members: progress };
+  },
+});
+
+export const createChallengeGroup = mutation({
+  args: { kind: challengeKind, inviteCode: v.string(), alias: v.string() },
+  returns: v.id("challengeRooms"),
+  handler: async (ctx, { kind, inviteCode, alias }) => {
+    const user = await requireUser(ctx);
+    const nickname = challengeAlias(alias);
+    if (!/^[a-f0-9]{24}$/.test(inviteCode)) throw new ConvexError("Não foi possível gerar o convite. Tente novamente.");
+    const { startDay } = challengeWeek();
+    const memberships = await challengeMemberships(ctx, user.id, startDay);
+    const existing = memberships.find((member) => member.host && member.kind === kind);
+    if (existing) return existing.roomId;
+    if (memberships.length >= challengeGroupLimit) throw new ConvexError("Você já participa de quatro grupos nesta semana.");
+    const duplicate = await ctx.db.query("challengeRooms").withIndex("by_invite", (q) =>
+      q.eq("inviteCode", inviteCode),
+    ).unique();
+    if (duplicate) throw new ConvexError("Não foi possível gerar o convite. Tente novamente.");
+    const roomId = await ctx.db.insert("challengeRooms", { kind, inviteCode, weekStart: startDay });
+    await ctx.db.insert("challengeMembers", { roomId, userId: user.id, alias: nickname, kind, weekStart: startDay, host: true });
+    return roomId;
+  },
+});
+
+export const joinChallengeGroup = mutation({
+  args: { inviteCode: v.string(), alias: v.string() },
+  returns: v.id("challengeRooms"),
+  handler: async (ctx, { inviteCode, alias }) => {
+    const user = await requireUser(ctx);
+    const nickname = challengeAlias(alias);
+    if (!/^[a-f0-9]{24}$/.test(inviteCode)) throw new ConvexError("Convite inválido ou vencido.");
+    const room = await ctx.db.query("challengeRooms").withIndex("by_invite", (q) =>
+      q.eq("inviteCode", inviteCode),
+    ).unique();
+    const { startDay } = challengeWeek();
+    if (!room || room.weekStart !== startDay) throw new ConvexError("Convite inválido ou vencido.");
+    const members = await ctx.db.query("challengeMembers").withIndex("by_room_user", (q) =>
+      q.eq("roomId", room._id),
+    ).take(challengeRoomLimit);
+    if (members.some((member) => member.userId === user.id)) return room._id;
+    if (members.length === 0) throw new ConvexError("Convite inválido ou vencido.");
+    if (members.length >= challengeRoomLimit) throw new ConvexError("O grupo já está cheio.");
+    const memberships = await challengeMemberships(ctx, user.id, startDay);
+    if (memberships.length >= challengeGroupLimit) throw new ConvexError("Você já participa de quatro grupos nesta semana.");
+    await ctx.db.insert("challengeMembers", { roomId: room._id, userId: user.id, alias: nickname, kind: room.kind, weekStart: startDay, host: false });
+    return room._id;
+  },
+});
+
+export const leaveChallengeGroup = mutation({
+  args: { roomId: v.id("challengeRooms") },
+  returns: v.null(),
+  handler: async (ctx, { roomId }) => {
+    const user = await requireUser(ctx);
+    const member = await ctx.db.query("challengeMembers").withIndex("by_room_user", (q) =>
+      q.eq("roomId", roomId).eq("userId", user.id),
+    ).unique();
+    if (member) await ctx.db.delete(member._id);
+    return null;
   },
 });
 

@@ -109,6 +109,7 @@ export const deleteEvolutData = internalMutation({
       ctx.db.query("foodCatalog").withIndex("by_user", (q) => q.eq("userId", userId)).take(batchSize),
       ctx.db.query("movementRoutes").withIndex("by_user_log", (q) => q.eq("userId", userId)).take(batchSize),
       ctx.db.query("movementLogs").withIndex("by_user_day", (q) => q.eq("userId", userId)).take(batchSize),
+      ctx.db.query("challengeMembers").withIndex("by_user_week", (q) => q.eq("userId", userId)).take(batchSize),
     ]);
     await Promise.all(batches.flat().map((row) => ctx.db.delete(row._id)));
     if (batches.some((rows) => rows.length === batchSize)) {

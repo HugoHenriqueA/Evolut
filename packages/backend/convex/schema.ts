@@ -78,7 +78,18 @@ export const workoutExerciseValidator = v.object({
   sets: v.array(workoutSetValidator),
 });
 
+export const challengeKind = v.union(v.literal("training"), v.literal("movement"));
+
 export const schema = defineSchema({
+  challengeRooms: defineTable({
+    kind: challengeKind, inviteCode: v.string(), weekStart: v.string(),
+  }).index("by_invite", ["inviteCode"]),
+  challengeMembers: defineTable({
+    roomId: v.id("challengeRooms"), userId: v.string(), alias: v.string(),
+    kind: challengeKind, weekStart: v.string(), host: v.boolean(),
+  })
+    .index("by_user_week", ["userId", "weekStart"])
+    .index("by_room_user", ["roomId", "userId"]),
   movementLogs: defineTable({
     userId: v.string(), clientId: v.string(), day: v.string(), kind: movementKind,
     steps: v.union(v.number(), v.null()), distanceMeters: v.number(), durationSeconds: v.number(),

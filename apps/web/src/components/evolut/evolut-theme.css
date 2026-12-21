@@ -217,7 +217,7 @@
   background: linear-gradient(135deg, var(--ev-highlight), var(--ev-surface) 80%);
   border-color: color-mix(in srgb, var(--ev-accent) 36%, var(--ev-line));
 }
-.ev-home-start .ev-home-workout header h1 { font-size: clamp(23px, 3.4vw, 32px); line-height: 1.2; }
+.ev-home-start .ev-home-workout header h2 { font-size: clamp(23px, 3.4vw, 32px); line-height: 1.2; }
 .ev-home-start .ev-home-workout-meta { flex-wrap: wrap; row-gap: 6px; }
 .ev-home-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ev-app .ev-home-quick-actions button { min-height: 46px; min-width: 0; white-space: normal; }
@@ -877,3 +877,37 @@
 .ev-workout-complete footer { display: flex; flex-wrap: wrap; gap: 8px; }
 .ev-workout-complete footer button { flex: 1; min-height: 44px; }
 .ev-workout-complete > p { margin-top: 9px; }
+
+.ev-home-greeting { margin: 0 0 2px; font-size: clamp(24px, 5vw, 34px); letter-spacing: -.045em; }
+.ev-app .ev-home-original { display: block; }
+.ev-home-routine { margin-top: 12px; }
+.ev-home-routine > summary {
+  min-height: 46px; display: flex; align-items: center; gap: 9px;
+  cursor: pointer; font-weight: 750; padding: 5px 0;
+}
+.ev-home-routine > summary::-webkit-details-marker { display: none; }
+.ev-home-routine[open] > summary svg { transform: rotate(180deg); }
+.ev-home-routine-body { display: grid; gap: 14px; padding-top: 7px; }
+.ev-home-routine .ev-home-weight, .ev-home-routine .ev-home-hydration,
+.ev-home-routine .ev-home-evolution, .ev-home-routine .ev-home-consistency { min-height: 0; }
+.ev-app .ev-home-challenges {
+  min-height: 46px; width: 100%; justify-content: space-between;
+}
+.ev-home-challenges > span { display: inline-flex; gap: 8px; align-items: center; }
+.ev-challenges { max-width: 910px; margin: auto; display: grid; gap: 14px; }
+.ev-challenges > .ev-heading { margin-bottom: 0; }
+.ev-challenge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ev-challenge-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.ev-challenge-tile h2 { margin: 0; }
+.ev-challenge-tile p { flex: 1; }
+.ev-challenge-tile progress { width: 100%; height: 10px; accent-color: var(--ev-action); }
+.ev-challenge-group { display: grid; gap: 12px; }
+.ev-challenge-group h2 { margin: 0; }
+.ev-challenge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ev-challenge-actions button, .ev-challenge-join button, .ev-challenge-groups button { min-height: 44px; white-space: normal; }
+.ev-challenge-join { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.ev-challenge-join label { flex: 1 1 165px; }
+.ev-challenge-members, .ev-challenge-groups { display: grid; gap: 6px; padding: 0; margin: 0; list-style: none; }
+.ev-challenge-members li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ev-line); }
+.ev-challenge-members li span { display: inline-flex; gap: 5px; flex: none; align-items: center; }
+.ev-challenge-notice { color: var(--ev-ink); padding: 12px; border: 1px solid var(--ev-line); border-radius: 10px; }

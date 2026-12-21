@@ -12,6 +12,7 @@ import {
   Plus,
   Settings2,
   TrendingUp,
+  Trophy,
   Utensils,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -31,6 +32,7 @@ import { MoreScreen } from "./screens/MoreScreen";
 import MemberIdentity from "./MemberIdentity";
 import MovementScreen from "./MovementScreen";
 import { HomeActivityWeek } from "./ActivityWeek";
+import ChallengesScreen from "./screens/ChallengesScreen";
 import WorkoutComplete, { type WorkoutCompletion } from "./WorkoutComplete";
 import Achievements, { AchievementCelebration, AchievementSpotlight, earnedMedals, medalKey, type EarnedMedal } from "./Achievements";
 
@@ -41,7 +43,7 @@ import NutritionIntakeQuestionnaire, {
 } from "./screens/NutritionIntakeQuestionnaire";
 import "./evolut-theme.css";
 
-type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more" | "achievements" | "identity" | "movement";
+type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more" | "achievements" | "identity" | "movement" | "challenges";
 type SetEntry = { repetitions: number; weightKg: number; completed: boolean };
 type SessionExercise = { exercise: Exercise; sets: SetEntry[] };
 type WorkoutHistory = FunctionReturnType<typeof api.evolut.getDashboard>["workouts"];
@@ -51,6 +53,13 @@ const today = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
+
+export const challengeInviteStorageKey = "evolut_pending_challenge";
+
+export function challengeInviteFromUrl() {
+  const code = new URL(window.location.href).searchParams.get("desafio")?.toLowerCase();
+  return code && /^[a-f0-9]{24}$/.test(code) ? code : "";
+}
 
 export default function EvolutApp() {
   const [day, setDay] = useState(today);
@@ -78,6 +87,20 @@ export default function EvolutApp() {
   });
   const [movementActive, setMovementActive] = useState(false);
   const { screen, history } = navigation;
+  const [challengeInvite, setChallengeInvite] = useState("");
+  useEffect(() => {
+    let code = challengeInviteFromUrl();
+    try {
+      code ||= window.sessionStorage.getItem(challengeInviteStorageKey) || "";
+      window.sessionStorage.removeItem(challengeInviteStorageKey);
+    } catch {
+      // The invite in the URL is still available when session storage is blocked.
+    }
+    if (/^[a-f0-9]{24}$/.test(code)) {
+      setChallengeInvite(code);
+      setNavigation({ screen: "challenges", history: ["home"] });
+    }
+  }, []);
   const setScreen = (next: Screen) => {
     if (movementActive && next !== "movement" && !window.confirm("Sair desta tela e descartar a sessão em andamento?")) return;
     if (next !== "movement") setMovementActive(false);
@@ -301,12 +324,21 @@ export default function EvolutApp() {
               }}
               onMovement={() => setScreen("movement")}
               nextWorkout={nextWorkout}
+              routineFooter={achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
             >
               <HomeActivityWeek day={day} onDetails={() => setScreen("evolution")} />
-              {achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
+              <button type="button" className="ev-button ev-home-challenges" onClick={() => setScreen("challenges")}>
+                <span><Trophy size={18} aria-hidden="true" /> Desafios da semana</span><span aria-hidden="true">→</span>
+              </button>
             </HomeScreen>
           )}
           {screen === "achievements" && (achievements ? <Achievements items={achievements} /> : <p role="status">Carregando medalhas…</p>)}
+          {screen === "challenges" && <ChallengesScreen initialInvite={challengeInvite} name={data.profile.name} onInviteUsed={() => {
+            setChallengeInvite("");
+            const url = new URL(window.location.href);
+            url.searchParams.delete("desafio");
+            window.history.replaceState(window.history.state, "", url);
+          }} />}
           {screen === "movement" && <MovementScreen day={day} onActiveChange={setMovementActive} />}
           {screen === "identity" && (identity ? <MemberIdentity key={identity.fullName + identity.gender}
             initial={identity} onDone={goBack} /> : <p role="status">Carregando perfil…</p>)}

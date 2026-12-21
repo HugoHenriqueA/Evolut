@@ -12,7 +12,7 @@ import AuthArrival from "@/components/auth-arrival";
 import AuthInterlude from "@/components/auth-interlude";
 import entryStyles from "@/components/auth-interlude.module.css";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
-import EvolutApp from "./EvolutApp";
+import EvolutApp, { challengeInviteFromUrl, challengeInviteStorageKey } from "./EvolutApp";
 import MemberIdentity from "./MemberIdentity";
 import NutritionIntakeQuestionnaire, {
   emptyDiarySetup,
@@ -30,6 +30,17 @@ export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?:
   const [signupState, setSignupState] = useState<SignupState>("idle");
   const [importState, setImportState] = useState<"checking" | "ready" | "error">("checking");
   const [opening, setOpening] = useState(true);
+
+  useEffect(() => {
+    const code = challengeInviteFromUrl();
+    if (code) {
+      try {
+        window.sessionStorage.setItem(challengeInviteStorageKey, code);
+      } catch {
+        // The invitation message also includes a code that can be pasted manually.
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
