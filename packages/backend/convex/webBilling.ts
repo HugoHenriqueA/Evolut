@@ -41,7 +41,7 @@ export const status = query({
 
 export const financeSummary = query({
   args: { start: v.number(), end: v.number() },
-  returns: v.union(v.null(), v.object({ orders: v.number(), grossCents: v.number(),
+  returns: v.union(v.null(), v.object({ enabled: v.boolean(), orders: v.number(), grossCents: v.number(),
     netCents: v.union(v.number(), v.null()), revoked: v.number(), truncated: v.boolean() })),
   handler: async (ctx, { start, end }) => {
     const user = await getAppUser(ctx);
@@ -54,7 +54,7 @@ export const financeSummary = query({
     const entries = rows.slice(0, 1000);
     const revoked = entries.filter(row => row.status === "refunded").length;
     const netKnown = !truncated && !revoked && entries.every(row => row.netCents !== undefined);
-    return { orders: entries.length, grossCents: entries.reduce((sum, row) => sum + (row.grossCents ?? 0), 0),
+    return { enabled: Boolean(webBillingSite()), orders: entries.length, grossCents: entries.reduce((sum, row) => sum + (row.grossCents ?? 0), 0),
       netCents: netKnown ? entries.reduce((sum, row) => sum + (row.netCents ?? 0), 0) : null, revoked, truncated };
   },
 });

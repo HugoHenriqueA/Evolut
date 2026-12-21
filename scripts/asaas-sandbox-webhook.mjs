@@ -19,9 +19,13 @@ export function sandboxConfig(env) {
 }
 
 export async function provisionSandboxWebhook(config, { apply = false, request = fetch } = {}) {
+  return provisionWebhook(config, { apply, request, base: BASE, events: EVENTS, name: "Evolut Fit Sandbox" });
+}
+
+export async function provisionWebhook(config, { apply = false, request = fetch, base, events, name }) {
   const headers = { access_token: config.key, "Content-Type": "application/json", "User-Agent": "EvolutFit" };
   const call = async (path, options = {}) => {
-    const response = await request(BASE + path, { ...options, headers, signal: AbortSignal.timeout(15000) });
+    const response = await request(base + path, { ...options, headers, signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error(`Asaas sandbox respondeu HTTP ${response.status}.`);
     return response.json();
   };
@@ -39,16 +43,16 @@ export async function provisionSandboxWebhook(config, { apply = false, request =
   if (matches.length === 1) {
     const existing = matches[0];
     if (!existing.enabled || existing.interrupted || !Array.isArray(existing.events) ||
-        !EVENTS.every(event => existing.events.includes(event))) {
+        !events.every(event => existing.events.includes(event))) {
       throw new Error("Webhook existente requer revisão manual de eventos e estado.");
     }
     return "Webhook existente. Confirme separadamente que o token coincide no Convex.";
   }
   if (!apply) return "Webhook ausente. Nenhuma alteração feita.";
   await call("/webhooks", { method: "POST", body: JSON.stringify({
-    name: "Evolut Fit Sandbox", url: config.url, email: config.email,
+    name, url: config.url, email: config.email,
     authToken: config.token, enabled: true, interrupted: false,
-    events: EVENTS, sendType: "SEQUENTIALLY", apiVersion: 3,
+    events, sendType: "SEQUENTIALLY", apiVersion: 3,
   }) });
   return "Webhook sandbox criado.";
 }

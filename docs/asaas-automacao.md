@@ -25,4 +25,6 @@ As variáveis de produção são `ASAAS_WEB_API_KEY`, `ASAAS_WEB_WEBHOOK_TOKEN`,
 
 O resumo financeiro web está em `/controle/financeiro` e exige e-mail verificado incluído em `CONVERSION_ADMIN_EMAILS`. Mostra receita bruta e líquido registrado pelo Asaas. O lucro depende também de despesas e impostos. Valores sem conciliação e pedidos estornados exigem revisão.
 
+O script `node scripts/asaas-web-webhook.mjs` consulta webhooks de produção sem alterações. Requer `ASAAS_WEB_API_KEY`, `ASAAS_WEB_WEBHOOK_TOKEN`, `ASAAS_WEBHOOK_NOTIFICATION_EMAIL` e `ASAAS_WEB_WEBHOOK_URL` no ambiente seguro. Após publicar e validar a rota, `--apply-production` cria o webhook ausente. O script não altera webhooks existentes nem cria cobranças.
+
 [Documentação de webhooks Asaas](https://docs.asaas.com/docs/receba-eventos-do-asaas-no-seu-endpoint-de-webhook)

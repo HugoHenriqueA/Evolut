@@ -24,6 +24,7 @@ export default function FinancePage() {
       <h1>Financeiro web</h1>
       {summary === undefined ? <p role="status">Verificando acesso…</p> : summary === null ? <p>Acesso restrito à administração.</p> : <>
         <p>Vendas Asaas do mês atual.</p>
+        {!summary.enabled && <p role="status">Vendas web pelo Asaas desativadas.</p>}
         <p>Pedidos pagos registrados · {summary.orders}</p>
         <p>Receita bruta · {money(summary.grossCents)}</p>
         <p>Líquido Asaas · {summary.netCents === null ? "Aguardando conciliação" : money(summary.netCents)}</p>
