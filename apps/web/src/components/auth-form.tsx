@@ -271,7 +271,16 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
             Celular com DDD
             <input type="tel" autoComplete="tel-national" required value={formatMobilePhone(phone)}
               placeholder="(34) 91234-5678" aria-describedby="signup-phone-purpose"
-              onChange={(event) => setPhone(mobilePhoneDigits(event.target.value).slice(0, 11))} />
+              onChange={(event) => {
+                const input = event.target;
+                const digits = mobilePhoneDigits(input.value).slice(0, 11);
+                const preceding = mobilePhoneDigits(input.value.slice(0, input.selectionStart ?? 0)).length;
+                if ((event.nativeEvent as InputEvent).inputType === "deleteContentBackward" && digits === phone && preceding > 0) {
+                  setPhone(digits.slice(0, preceding - 1) + digits.slice(preceding));
+                } else {
+                  setPhone(digits);
+                }
+              }} />
             <small id="signup-phone-purpose" className={styles.note}>Usado para contato sobre sua conta e para atendimento.</small>
           </label>
         )}

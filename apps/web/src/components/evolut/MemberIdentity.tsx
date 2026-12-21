@@ -56,7 +56,7 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
     setBusy(true);
     setError("");
     try {
-      await save({ fullName, displayName, mobilePhone: phone, gender, ...(gender === "other" ? { genderDescription: description } : {}) });
+      await save({ fullName, displayName, ...(initial ? { mobilePhone: phone } : {}), gender, ...(gender === "other" ? { genderDescription: description } : {}) });
       onDone();
     } catch {
       setError("Não foi possível salvar seu perfil. Tente novamente.");
