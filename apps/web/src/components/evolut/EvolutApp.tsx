@@ -30,6 +30,8 @@ import EvolutionScreen from "./screens/EvolutionScreen";
 import { MoreScreen } from "./screens/MoreScreen";
 import MemberIdentity from "./MemberIdentity";
 import MovementScreen from "./MovementScreen";
+import { HomeActivityWeek } from "./ActivityWeek";
+import WorkoutComplete, { type WorkoutCompletion } from "./WorkoutComplete";
 import Achievements, { AchievementCelebration, AchievementSpotlight, earnedMedals, medalKey, type EarnedMedal } from "./Achievements";
 
 import Notifications from "./screens/Notifications";
@@ -105,6 +107,7 @@ export default function EvolutApp() {
   const [notice, setNotice] = useState("");
   const [workoutPreview, setWorkoutPreview] = useState<WorkoutSuggestion | null>(null);
   const [session, setSession] = useState<SessionExercise[] | null>(null);
+  const [completedWorkout, setCompletedWorkout] = useState<WorkoutCompletion | null>(null);
   const [sessionName, setSessionName] = useState("Treino do dia");
   const [sessionStarted, setSessionStarted] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -199,13 +202,17 @@ export default function EvolutApp() {
   };
   const finishWorkout = async () => {
     if (!session) return;
+    const endedAt = Date.now();
+    const durationSeconds = Math.max(0, Math.round((endedAt - sessionStarted) / 1000));
+    const exercises = session.filter(({ sets }) => sets.some((set) => set.completed));
+    const sets = exercises.reduce((count, item) => count + item.sets.filter((set) => set.completed).length, 0);
     await mutate(async () => {
       await saveWorkout({
         name: sessionName || "Treino",
         day,
         startedAt: sessionStarted,
-        endedAt: Date.now(),
-        durationSeconds: seconds,
+        endedAt,
+        durationSeconds,
         completed: true,
         exercises: session.map(({ exercise, sets }) => ({
           exerciseId: exercise.id,
@@ -215,7 +222,8 @@ export default function EvolutApp() {
       });
       setSession(null);
       setScreen("workouts");
-    }, "Treino salvo no seu histórico.");
+      setCompletedWorkout({ durationSeconds, exercises: exercises.length, sets });
+    });
   };
 
   if (data === undefined)
@@ -294,6 +302,7 @@ export default function EvolutApp() {
               onMovement={() => setScreen("movement")}
               nextWorkout={nextWorkout}
             >
+              <HomeActivityWeek day={day} onDetails={() => setScreen("evolution")} />
               {achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
             </HomeScreen>
           )}
@@ -459,7 +468,8 @@ export default function EvolutApp() {
           {notice}
         </div>
       )}
-      {celebration && <AchievementCelebration item={celebration} onClose={() => setCelebration(null)}
+      {completedWorkout && <WorkoutComplete result={completedWorkout} onClose={() => setCompletedWorkout(null)} />}
+      {celebration && !completedWorkout && <AchievementCelebration item={celebration} onClose={() => setCelebration(null)}
         onOpen={() => { setCelebration(null); setScreen("achievements"); }} />}
     </div>
   );

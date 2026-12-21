@@ -603,6 +603,7 @@ export const getWeeklyActivity = query({
     workouts: v.number(),
     trainingDays: v.number(),
     activityMinutes: v.number(),
+    activeDays: v.array(v.string()),
     limited: v.boolean(),
   }),
   handler: async (ctx, { startDay, endDay }) => {
@@ -626,13 +627,14 @@ export const getWeeklyActivity = query({
     ]);
     const completed = sessions.filter((session) => session.completed);
     const trainingSeconds = completed.reduce((total, workout) => total + Math.max(0, workout.durationSeconds ?? 0), 0);
-    const movementSeconds = movement.reduce((total, log) =>
-      log.kind === "walk" || log.kind === "run" ? total + log.durationSeconds : total, 0,
-    );
+    const routes = movement.filter((log) => log.kind === "walk" || log.kind === "run");
+    const movementSeconds = routes.reduce((total, log) => total + log.durationSeconds, 0);
+    const activeDays = new Set([...completed.map((workout) => workout.day), ...routes.map((log) => log.day)]);
     return {
       workouts: completed.length,
       trainingDays: new Set(completed.map((workout) => workout.day)).size,
       activityMinutes: Math.round((trainingSeconds + movementSeconds) / 60),
+      activeDays: [...activeDays].sort(),
       limited: sessions.length > limit || movement.length > limit,
     };
   },

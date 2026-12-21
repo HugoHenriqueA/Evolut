@@ -3,13 +3,11 @@ import { CalendarDays, Share2 } from "lucide-react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
 import { useRef, useState } from "react";
 import type { Achievement } from "../Achievements";
+import { ActivityWeek, dayKey, weekDates } from "../ActivityWeek";
+import { shareCard } from "../share-card";
 
 const dateLabel = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", timeZone: "UTC" });
 const numberLabel = new Intl.NumberFormat("pt-BR");
-
-function dayKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
 
 function localDayKey(timestamp: number) {
   const date = new Date(timestamp);
@@ -24,10 +22,9 @@ export default function WeeklyRecap({ day, monthlyGoal, achievements }: {
   const [previousWeek, setPreviousWeek] = useState(false);
   const [feedback, setFeedback] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
-  const start = new Date(`${day}T12:00:00Z`);
-  start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7) - (previousWeek ? 7 : 0));
-  const end = new Date(start);
-  end.setUTCDate(end.getUTCDate() + 6);
+  const dates = weekDates(day, previousWeek);
+  const start = dates[0];
+  const end = dates[6];
   const startKey = dayKey(start);
   const endKey = dayKey(end);
   const inWeek = (value: string) => value >= startKey && value <= endKey && value <= day;
@@ -79,27 +76,11 @@ export default function WeeklyRecap({ day, monthlyGoal, achievements }: {
     ctx.fillStyle = "#bfd2c2";
     ctx.font = "24px system-ui";
     ctx.fillText("evolutvida.fit", 56, 900);
-    const blob = await new Promise<Blob | null>((resolve) => element.toBlob(resolve, "image/png"));
-    if (!blob) {
-      setFeedback("Não foi possível gerar o cartão. Tente novamente.");
-      return;
+    try {
+      setFeedback(await shareCard(element, "evolut-fit-" + startKey + ".png", "Minha semana no Evolut Fit"));
+    } catch {
+      setFeedback("Não foi possível compartilhar a imagem. Tente novamente.");
     }
-    const file = new File([blob], `evolut-fit-${startKey}.png`, { type: "image/png" });
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-      }
-    }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setFeedback("Cartão salvo como imagem.");
   }
 
   return (
@@ -120,6 +101,7 @@ export default function WeeklyRecap({ day, monthlyGoal, achievements }: {
         ))}
       </dl>
       <p>Inclui treinos, caminhadas e corridas registradas.</p>
+      {activity?.activeDays && <ActivityWeek day={day} dates={dates} activeDays={activity.activeDays} />}
       {weeklyGoal > 0 ? (
         <div className="ev-weekly-goal">
           <div>

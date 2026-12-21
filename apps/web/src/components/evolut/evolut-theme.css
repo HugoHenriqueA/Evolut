@@ -806,3 +806,74 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.ev-home-activity { display: grid; gap: 11px; }
+.ev-home-activity .ev-row-title { flex-wrap: wrap; gap: 2px 12px; }
+.ev-home-activity .ev-row-title h2 { margin: 0 0 3px; }
+.ev-app .ev-home-activity .ev-text-button { min-height: 44px; }
+.ev-activity-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ev-activity-week li { display: grid; justify-items: center; gap: 4px; }
+.ev-activity-day-label { color: var(--ev-muted); font-size: 11px; font-weight: 650; }
+.ev-activity-day {
+  display: grid;
+  place-items: center;
+  width: min(100%, 35px);
+  aspect-ratio: 1;
+  border: 1px solid var(--ev-line);
+  border-radius: 10px;
+  color: var(--ev-muted);
+  background: var(--ev-field);
+  font-size: 12px;
+}
+.ev-activity-week li[aria-current="date"] .ev-activity-day { border-color: var(--ev-accent); }
+.ev-activity-day.is-active { color: var(--ev-on-action); background: var(--ev-action); border-color: var(--ev-action); }
+.ev-activity-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ev-weekly-recap .ev-activity-week { margin: 12px 0 0; }
+.ev-workout-complete {
+  width: min(430px, calc(100% - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 18px;
+  border: 1px solid var(--ev-line);
+  border-radius: 20px;
+  background: var(--ev-surface);
+  color: var(--ev-ink);
+}
+.ev-workout-complete::backdrop { background: #030704da; }
+.ev-workout-complete header { display: flex; align-items: center; gap: 12px; }
+.ev-workout-complete h2 { margin: 0 0 3px; font-size: 22px; }
+.ev-workout-complete p { margin: 0; color: var(--ev-muted); }
+.ev-complete-check {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--ev-action);
+  color: var(--ev-on-action);
+}
+.ev-workout-complete canvas {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: min(52dvh, 390px);
+  margin: 16px auto;
+  border-radius: 14px;
+}
+.ev-workout-complete footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-workout-complete footer button { flex: 1; min-height: 44px; }
+.ev-workout-complete > p { margin-top: 9px; }
