@@ -1,8 +1,8 @@
 import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { isConversionAdmin as isAdmin } from "./conversion-admin";
-import { usageNames } from "./usage-events";
+import { isConversionAdmin as isAdmin } from "./conversionAdmin";
+import { usageNames } from "./usageEvents";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const day = 86400000;

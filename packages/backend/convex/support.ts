@@ -2,8 +2,8 @@ import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { getAppUser } from "./auth";
-import { isConversionAdmin } from "./conversion-admin";
-import { queueAdminAlert } from "./notification-queue";
+import { isConversionAdmin } from "./conversionAdmin";
+import { queueAdminAlert } from "./notificationQueue";
 
 const day = 86400000;
 async function member(ctx: Parameters<typeof getAppUser>[0]) {

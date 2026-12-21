@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { query, mutation, internalQuery, internalMutation, internalAction, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { isConversionAdmin } from "./conversion-admin";
+import { isConversionAdmin } from "./conversionAdmin";
 import { sendAdminEmail } from "./notifications";
 
 const DAY = 86400000;

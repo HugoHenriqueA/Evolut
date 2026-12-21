@@ -1,6 +1,6 @@
 "use client";
 
-import type { UsageName } from "@app-mobile/backend/convex/usage-events";
+import type { UsageName } from "@app-mobile/backend/convex/usageEvents";
 export type ConversionEvent = UsageName;
 const consentKey = "evolut_analytics_consent_v1";
 const idKey = "evolut_analytics_session_v1";

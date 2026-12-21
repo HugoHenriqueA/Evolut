@@ -1,7 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { getAppUser } from "./auth";
-import { TERMS_VERSION } from "./terms-version";
+import { TERMS_VERSION } from "./termsVersion";
 
 export const status = query({
   args: {},

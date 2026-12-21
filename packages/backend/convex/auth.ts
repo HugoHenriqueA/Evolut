@@ -1,7 +1,7 @@
 import { createClient, type AuthFunctions, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { v } from "convex/values";
-import { queueAdminAlert } from "./notification-queue";
+import { queueAdminAlert } from "./notificationQueue";
 import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";

@@ -1,7 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { isConversionAdmin } from "./conversion-admin";
-import { queueAdminAlert } from "./notification-queue";
+import { isConversionAdmin } from "./conversionAdmin";
+import { queueAdminAlert } from "./notificationQueue";
 
 const kind = v.union(v.literal("revenue"), v.literal("expense"));
 const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) &&

@@ -1,9 +1,9 @@
 import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { isConversionAdmin } from "./conversion-admin";
+import { isConversionAdmin } from "./conversionAdmin";
 import { normalizePhone } from "./phone";
-import { queueAdminAlert } from "./notification-queue";
+import { queueAdminAlert } from "./notificationQueue";
 
 const reason = v.union(v.literal("price"), v.literal("trust"), v.literal("time"), v.literal("features"), v.literal("error"), v.literal("other"));
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

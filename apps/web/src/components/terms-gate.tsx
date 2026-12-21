@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
-import { TERMS_VERSION } from "@app-mobile/backend/convex/terms-version";
+import { TERMS_VERSION } from "@app-mobile/backend/convex/termsVersion";
 import { authClient } from "@/lib/auth-client";
 import styles from "./auth-form.module.css";
 

@@ -2,9 +2,9 @@ import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { getAppUser } from "./auth";
-import { isConversionAdmin } from "./conversion-admin";
-import { TERMS_VERSION } from "./terms-version";
-import { queueAdminAlert } from "./notification-queue";
+import { isConversionAdmin } from "./conversionAdmin";
+import { TERMS_VERSION } from "./termsVersion";
+import { queueAdminAlert } from "./notificationQueue";
 
 export const sendAccountFeedback = mutation({
   args: { message: v.string() },

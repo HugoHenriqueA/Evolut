@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getAppUser } from "./auth";
-import { TERMS_VERSION } from "./terms-version";
+import { TERMS_VERSION } from "./termsVersion";
 import { normalizePhone } from "./phone";
 import {
   foodValidator,
