@@ -1,8 +1,9 @@
-import { mutation, query, internalAction, internalMutation, type MutationCtx } from "./_generated/server";
+import { mutation, query, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { getAppUser } from "./auth";
 import { isConversionAdmin } from "./conversion-admin";
+import { queueAdminAlert } from "./notification-queue";
 
 const day = 86400000;
 async function member(ctx: Parameters<typeof getAppUser>[0]) {
@@ -13,9 +14,6 @@ function clean(value: string, max: number) {
   const text = value.trim();
   if (!text || text.length > max) throw new Error("Texto inválido.");
   return text;
-}
-async function notify(ctx: MutationCtx, kind: "ticket" | "feedback") {
-  await ctx.scheduler.runAfter(0, internal.support.notifyAdmin, { kind });
 }
 
 export const create = mutation({
@@ -32,7 +30,7 @@ export const create = mutation({
     const id = await ctx.db.insert("supportTickets", { userId: String(user._id), email: user.email,
       subject, status: "waiting", messageCount: 1, createdAt: now, updatedAt: now });
     await ctx.db.insert("supportMessages", { ticketId: id, author: "user", text, createdAt: now });
-    await notify(ctx, "ticket");
+    await queueAdminAlert(ctx, "ticket");
     return id;
   },
 });
@@ -81,7 +79,7 @@ export const reply = mutation({
     const now = Date.now();
     await ctx.db.insert("supportMessages", { ticketId: id, author: asAdmin ? "admin" : "user", text: body, createdAt: now });
     await ctx.db.patch(id, { status: asAdmin ? "answered" : "waiting", updatedAt: now, messageCount: ticket.messageCount + 1 });
-    if (!asAdmin) await notify(ctx, "ticket");
+  if (!asAdmin) await queueAdminAlert(ctx, "ticket");
     return null;
   },
 });
@@ -96,37 +94,6 @@ export const close = mutation({
     if (!ticket || (!asAdmin && ticket.userId !== String(user._id))) throw new Error("Acesso negado.");
     await ctx.db.patch(id, { status: "closed", updatedAt: Date.now() });
     return null;
-  },
-});
-
-export const notifyAdmin = internalAction({
-  args: { kind: v.union(v.literal("ticket"), v.literal("feedback")) },
-  handler: async (_ctx, { kind }) => {
-    const to = process.env.CONVERSION_ADMIN_EMAILS?.trim();
-    const base = process.env.CLIENT_URL;
-    if (!to || !/^[^@,\s]+@[^@,\s]+\.[^@,\s]+$/.test(to) || !base) return false;
-    let url: URL;
-    try {
-      url = new URL("/admin/conversao/" + (kind === "ticket" ? "ajuda" : ""), base);
-      if (url.protocol !== "https:") return false;
-    } catch { return false; }
-    const subject = kind === "ticket" ? "Novo chamado no Evolut Fit" : "Novo feedback no Evolut Fit";
-    const text = "Há uma nova mensagem no seu painel administrativo. Acesse " + url.href;
-    const resend = Boolean(process.env.RESEND_API_KEY && process.env.AUTH_EMAIL_FROM);
-    const brevo = Boolean(process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL);
-    if (!resend && !brevo) return false;
-    try {
-      const response = await fetch(resend ? "https://api.resend.com/emails" : "https://api.brevo.com/v3/smtp/email", {
-        method: "POST",
-        headers: resend ? { Authorization: "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" } :
-          { "api-key": process.env.BREVO_API_KEY!, "Content-Type": "application/json" },
-        body: JSON.stringify(resend ? { from: process.env.AUTH_EMAIL_FROM, to: [to], subject, text } :
-          { sender: { name: "Evolut Fit", email: process.env.BREVO_SENDER_EMAIL }, to: [{ email: to }], subject, textContent: text }),
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) console.warn("Falha no aviso de atendimento.");
-      return response.ok;
-    } catch { console.warn("Falha no aviso de atendimento."); return false; }
   },
 });
 

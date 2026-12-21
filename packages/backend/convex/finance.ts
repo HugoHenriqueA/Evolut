@@ -1,6 +1,7 @@
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { isConversionAdmin } from "./conversion-admin";
+import { queueAdminAlert } from "./notification-queue";
 
 const kind = v.union(v.literal("revenue"), v.literal("expense"));
 const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) &&
@@ -28,6 +29,7 @@ export const add = mutation({
     if (!validDay(args.day) || !Number.isSafeInteger(args.amountCents) || args.amountCents < 1 ||
       args.amountCents > 100000000 || !description || description.length > 120) throw new Error("Lançamento inválido.");
     await ctx.db.insert("financeEntries", { ...args, description, createdAt: Date.now() });
+    await queueAdminAlert(ctx, "finance");
     return null;
   },
 });
@@ -38,6 +40,7 @@ export const remove = mutation({
   handler: async (ctx, { id }) => {
     if (!await isConversionAdmin(ctx)) throw new Error("Acesso negado.");
     await ctx.db.delete(id);
+    await queueAdminAlert(ctx, "finance");
     return null;
   },
 });

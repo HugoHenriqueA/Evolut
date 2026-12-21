@@ -79,6 +79,10 @@ export const workoutExerciseValidator = v.object({
 });
 
 export const schema = defineSchema({
+  adminActivity: defineTable({
+    kind: v.union(v.literal("signup"), v.literal("deletion"), v.literal("ticket"), v.literal("feedback"), v.literal("contact"), v.literal("finance")),
+    createdAt: v.number(), bucket: v.number(),
+  }).index("by_created", ["createdAt"]).index("by_kind_bucket", ["kind", "bucket"]),
   supportTickets: defineTable({
     userId: v.string(), email: v.string(), subject: v.string(),
     status: v.union(v.literal("waiting"), v.literal("answered"), v.literal("closed")),

@@ -1,6 +1,7 @@
 import { createClient, type AuthFunctions, type GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { v } from "convex/values";
+import { queueAdminAlert } from "./notification-queue";
 import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { internalMutation, query } from "./_generated/server";
@@ -85,7 +86,14 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
   authFunctions,
   triggers: {
     user: {
+      onCreate: async (ctx, user): Promise<void> => {
+        if (user.emailVerified) await queueAdminAlert(ctx, "signup");
+      },
+      onUpdate: async (ctx, user, previous): Promise<void> => {
+        if (user.emailVerified && !previous.emailVerified) await queueAdminAlert(ctx, "signup");
+      },
       onDelete: async (ctx, user): Promise<void> => {
+        await queueAdminAlert(ctx, "deletion");
         await ctx.scheduler.runAfter(0, internal.auth.deleteEvolutData, { userId: String(user._id) });
         await ctx.scheduler.runAfter(0, internal.support.deleteUserData, { userId: String(user._id) });
       },

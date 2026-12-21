@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { getAppUser } from "./auth";
 import { isConversionAdmin } from "./conversion-admin";
 import { TERMS_VERSION } from "./terms-version";
+import { queueAdminAlert } from "./notification-queue";
 
 export const sendAccountFeedback = mutation({
   args: { message: v.string() },
@@ -20,7 +21,7 @@ export const sendAccountFeedback = mutation({
     if (previous && Date.now() - previous.createdAt < 60000) return false;
     await ctx.db.insert("productFeedback", { message: text, userId: String(user._id), email: user.email,
       createdAt: Date.now(), reviewed: false });
-    await ctx.scheduler.runAfter(0, internal.support.notifyAdmin, { kind: "feedback" });
+    await queueAdminAlert(ctx, "feedback");
     return true;
   },
 });

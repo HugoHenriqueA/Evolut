@@ -14,7 +14,11 @@ O convite aparece após o primeiro dia de uso, no máximo uma vez a cada 24 hora
 
 Usuários autenticados com e-mail verificado podem abrir chamados e acompanhar respostas em /ajuda. O administrador responde em /admin/conversao/ajuda. Chamados encerrados são removidos após 180 dias e chamados vinculados são excluídos com a conta.
 
-Avisos de novos chamados e ideias são enviados ao administrador pelo provedor de e-mail configurado no Convex. Os avisos contêm apenas um link ao painel. Configure CONVERSION_ADMIN_EMAILS, CLIENT_URL e as credenciais de Resend ou Brevo. A caixa de entrada continua disponível se o envio de aviso falhar. Verifique a entrega em homologação com configurações isoladas antes de publicar.
+Avisos de cadastros verificados, exclusões de conta, chamados, ideias, pedidos de contato e alterações financeiras manuais são enviados ao administrador pelo provedor de e-mail configurado no Convex. Os avisos contêm um link ao painel sem dados pessoais do usuário. Eventos do mesmo tipo são agrupados em intervalos de cinco minutos para limitar o volume de e-mails.
+
+Um resumo diário às 08h de Brasília reúne as contagens das últimas 24 horas e os eventos de uso autorizados. As contagens são limitadas a 10.000 registros por grupo. Pagamentos reais ainda dependem de integração com o Asaas e falhas gerais de infraestrutura exigem monitoramento da hospedagem.
+
+Configure CONVERSION_ADMIN_EMAILS, CLIENT_URL e as credenciais de Resend ou Brevo. A caixa de entrada continua disponível se o envio de aviso falhar. Verifique a entrega em homologação com configurações isoladas antes de publicar.
 
 ## Financeiro
 
