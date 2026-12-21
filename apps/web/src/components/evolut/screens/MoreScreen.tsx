@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Footprints, History, LogOut, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
+import { BarChart3, Briefcase, ChevronRight, Footprints, History, LogOut, Medal, Ruler, Settings, Target, Trophy, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
@@ -125,14 +125,18 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
+          {isAdmin && <Link href="/admin/negocios" className="ev-more-item">
+            <span className="ev-more-icon"><Briefcase size={19} aria-hidden="true" /></span>
+            <span className="ev-more-copy"><strong>Central de Negócios</strong><small>Controle financeiro, agenda e projetos</small></span>
+          </Link>}
+          {isAdmin && <Link href="/admin/conversao" className="ev-more-item">
+            <span className="ev-more-icon"><BarChart3 size={19} aria-hidden="true" /></span>
+            <span className="ev-more-copy"><strong>Painel de análise</strong><small>Uso, conversão e pedidos de contato</small></span>
+          </Link>}
           <a href="/ajuda" className="ev-more-item">
             <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
             <span className="ev-more-copy"><strong>Central de Ajuda</strong><small>Abra um chamado e acompanhe respostas</small></span>
           </a>
-          {isAdmin && <Link href="/admin/conversao" className="ev-more-item">
-            <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
-            <span className="ev-more-copy"><strong>Painel de análise</strong><small>Uso, conversão e pedidos de contato</small></span>
-          </Link>}
           <Link href="/planos" className="ev-more-item">
             <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
             <span className="ev-more-copy"><strong>Planos do Evolut Fit</strong><small>Benefícios, preços e oferta de lançamento</small></span>
