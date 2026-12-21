@@ -608,6 +608,7 @@ export default function EvolutApp({ accountId }: { accountId: string }) {
           setName={(name) => updateWorkout({ name })}
           exercises={workoutDraft.exercises}
           history={data.workouts}
+          startedAt={workoutDraft.startedAt}
           seconds={seconds}
           rest={rest}
           setRest={setRest}
@@ -665,6 +666,7 @@ function SessionDialog({
   setName,
   exercises: session,
   history,
+  startedAt,
   seconds,
   rest,
   setRest,
@@ -677,6 +679,7 @@ function SessionDialog({
   setName: (name: string) => void;
   exercises: SessionExercise[];
   history: WorkoutHistory;
+  startedAt: number;
   seconds: number;
   rest: number;
   setRest: (seconds: number) => void;
@@ -696,8 +699,11 @@ function SessionDialog({
   const rowId = useId();
   const previousByExercise = useMemo(() => {
     const values = new Map<string, { day: string; sets: (SetEntry | undefined)[] }>();
-    for (const workout of [...history].sort((a, b) => b.startedAt - a.startedAt)) {
-      if (!workout.completed) continue;
+    const latestFirst = [...history].sort((a, b) =>
+      (b.endedAt ?? b.startedAt) - (a.endedAt ?? a.startedAt) || b.startedAt - a.startedAt,
+    );
+    for (const workout of latestFirst) {
+      if (workout.startedAt === startedAt) continue;
       for (const exercise of workout.exercises) {
         if (values.has(exercise.exerciseId)) continue;
         const sets = exercise.sets.map((set) => set.completed && set.repetitions > 0 ? set : undefined);
@@ -705,7 +711,8 @@ function SessionDialog({
       }
     }
     return values;
-  }, [history]);
+  }, [history, startedAt]);
+  const canUsePreviousSet = (set: SetEntry) => !set.completed && set.weightKg === 0;
   const completed = session.reduce(
     (sum, item) => sum + item.sets.filter((set) => set.completed).length,
     0,
@@ -801,12 +808,12 @@ function SessionDialog({
                     </time>
                   </div>
                   <button type="button" className="ev-button ev-button-secondary"
-                    disabled={!item.sets.some((set, index) => !set.completed && previousSets[index])}
+                    disabled={!item.sets.some((set, index) => canUsePreviousSet(set) && previousSets[index])}
                     onClick={() => onChange(session.map((row, index) => index === exerciseIndex ? {
                       ...row,
                       sets: row.sets.map((set, position) => {
                         const previous = previousSets[position];
-                        return !set.completed && previous ? {
+                        return canUsePreviousSet(set) && previous ? {
                           ...set,
                           repetitions: previous.repetitions,
                           weightKg: previous.weightKg,
