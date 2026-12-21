@@ -1,7 +1,8 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { getAppUser } from "./auth";
+import { isBrazilianMobile, termsVersion } from "./registrationDetails";
 import {
   challengeKind,
   foodValidator,
@@ -177,7 +178,7 @@ export const saveMemberIdentity = mutation({
     const fullName = args.fullName.trim().replace(/\s+/g, " ");
     const displayName = args.displayName.trim().replace(/\s+/g, " ") || fullName.split(" ")[0];
     const genderDescription = args.genderDescription?.trim().replace(/\s+/g, " ") || "";
-    if (args.mobilePhone && !/^[1-9]\d9\d{8}$/.test(args.mobilePhone)) throw new ConvexError("Informe um celular com DDD.");
+    if (args.mobilePhone && !isBrazilianMobile(args.mobilePhone)) throw new ConvexError("Informe um celular com DDD.");
     if (genderDescription.length > 80) throw new ConvexError("INVALID_GENDER_DESCRIPTION");
     if (fullName.length < 2 || fullName.length > 100 || !/\p{L}/u.test(fullName) ||
         displayName.length > 60 || !/\p{L}/u.test(displayName)) {
@@ -505,6 +506,20 @@ async function ensureProfile(ctx: MutationCtx, user: { id: string; name: string 
   const id = await ctx.db.insert("profiles", profile);
   return { _id: id, ...profile };
 }
+
+export const recordSignup = internalMutation({
+  args: { userId: v.string(), name: v.string(), mobilePhone: v.string(), acceptedVersion: v.literal(termsVersion) },
+  returns: v.null(),
+  handler: async (ctx, { userId, name, mobilePhone, acceptedVersion }) => {
+    if (!isBrazilianMobile(mobilePhone)) throw new ConvexError("Celular inválido.");
+    const profile = await findProfile(ctx, userId);
+    if (profile?.termsAcceptedAt !== undefined) return null;
+    const acceptance = { mobilePhone, termsAcceptedVersion: acceptedVersion, termsAcceptedAt: Date.now() };
+    if (profile) await ctx.db.patch(profile._id, acceptance);
+    else await ctx.db.insert("profiles", { userId, ...defaultProfile(name), legacyImportKeys: [], ...acceptance });
+    return null;
+  },
+});
 
 function nextMonth(month: string) {
   const [year, monthNumber] = month.split("-").map(Number);

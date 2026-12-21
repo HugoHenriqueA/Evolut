@@ -18,7 +18,7 @@ export default function PrivacidadePage() {
           <p>{controller} é o controlador dos dados do Evolut Fit. Para entrar em contato, escreva para <a href={`mailto:${contact}`}>{contact}</a>.</p>
 
           <h2>Conta, diário e atividade</h2>
-          <p>Usamos nome e e-mail para criar e identificar a conta, confirmar o endereço e recuperar o acesso. O celular com DDD é opcional e fica salvo no seu perfil. A senha é armazenada em forma de hash. Cookies de sessão e registros técnicos de acesso ajudam a autenticar a conta, manter o serviço disponível e prevenir abuso.</p>
+          <p>Usamos nome e e-mail para criar e identificar a conta, confirmar o endereço e recuperar o acesso. No cadastro de uma nova conta, solicitamos celular com DDD para contato sobre a conta e atendimento. O número fica no seu perfil e pode ser atualizado. Registramos a versão e a data do aceite dos Termos de Uso. O aceite não autoriza publicidade. A senha é armazenada em forma de hash. Cookies de sessão e registros técnicos de acesso ajudam a autenticar a conta, manter o serviço disponível e prevenir abuso.</p>
           <p>Para mostrar seu diário, metas e evolução, guardamos o que você decide registrar, como perfil, dados corporais, alimentos, água, treinos, passos e atividades. Se você autorizar os sensores, o aparelho pode calcular passos e distância. Se escolher salvar um percurso, armazenamos pontos de localização e horários vinculados à sua conta. Você pode revogar a permissão de localização e movimento nas configurações do aparelho ou navegador.</p>
 
           <h2>Dados opcionais e bases legais</h2>
@@ -39,7 +39,7 @@ export default function PrivacidadePage() {
           <h2>Seus direitos</h2>
           <p>Você pode pedir confirmação e acesso aos dados, correção, informação sobre compartilhamento, anonimização, bloqueio ou exclusão quando aplicável, portabilidade conforme a regulamentação, retirada do consentimento e revisão de decisões automatizadas nas hipóteses previstas em lei.</p>
           <p>Envie a solicitação para <a href={`mailto:${contact}`}>{contact}</a>. Podemos verificar sua identidade para proteger seus dados. Você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD) pelos canais oficiais.</p>
-          <p className={styles.switch}><Link href="/">Voltar ao Evolut Fit</Link></p>
+          <p className={styles.switch}><Link href="/termos">Termos e Condições de Uso</Link> · <Link href="/">Voltar ao Evolut Fit</Link></p>
         </div>
       </article>
     </main>

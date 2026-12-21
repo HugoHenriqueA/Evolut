@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
+import { formatMobilePhone, isBrazilianMobile, mobilePhoneDigits, termsPath, termsVersion } from "@app-mobile/backend/convex/registrationDetails";
 import { authClient } from "@/lib/auth-client";
 import { signupPlanCallback } from "@/lib/plans";
 import SignupPlanPicker from "./signup-plan-picker";
@@ -21,6 +22,8 @@ type Props = {
 };
 
 function authError(message?: string, code?: string) {
+  if (code === "MOBILE_PHONE_REQUIRED") return "Informe um celular brasileiro com DDD e nove dígitos.";
+  if (code === "TERMS_ACCEPTANCE_REQUIRED") return "Confirme que leu e aceita os Termos e Condições de Uso.";
   if (code === "VERIFICATION_UNAVAILABLE") return "O envio de confirmação está indisponível. Tente novamente mais tarde.";
   const detail = `${code ?? ""} ${message ?? ""}`.toLowerCase();
   if (detail.includes("origin")) return "Este endereço ainda não está autorizado a entrar. Avise o suporte do Evolut Fit.";
@@ -35,6 +38,8 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   const router = useRouter();
   const available = useQuery(api.auth.getLoginProviders);
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
@@ -70,12 +75,16 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
       confirmationField.current?.focus();
       return;
     }
+    if (isSignUp && (!isBrazilianMobile(phone) || !acceptedTerms)) {
+      setError(authError(undefined, !isBrazilianMobile(phone) ? "MOBILE_PHONE_REQUIRED" : "TERMS_ACCEPTANCE_REQUIRED"));
+      return;
+    }
     setBusy(true);
     try {
       const credentials = { email: email.trim().toLowerCase(), password };
       if (isSignUp) onSignupState?.("pending");
       let result = isSignUp
-        ? await authClient.signUp.email({ ...credentials, name: name.trim(), callbackURL: signupPlanCallback })
+        ? await authClient.signUp.email({ ...credentials, name: name.trim(), callbackURL: signupPlanCallback, ...{ mobilePhone: phone, acceptedTerms, termsVersion } })
         : await authClient.signIn.email(credentials);
       const created = isSignUp && !result.error;
       if (isSignUp && result.error && /already|exists/i.test(`${result.error.code} ${result.error.message}`)) {
@@ -257,6 +266,15 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
           E-mail
           <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" />
         </label>
+        {isSignUp && (
+          <label className={styles.field}>
+            Celular com DDD
+            <input type="tel" autoComplete="tel-national" required value={formatMobilePhone(phone)}
+              placeholder="(34) 91234-5678" aria-describedby="signup-phone-purpose"
+              onChange={(event) => setPhone(mobilePhoneDigits(event.target.value).slice(0, 11))} />
+            <small id="signup-phone-purpose" className={styles.note}>Usado para contato sobre sua conta e para atendimento.</small>
+          </label>
+        )}
         <label className={styles.field}>
           Senha
           <span className={styles.password}>
@@ -292,13 +310,24 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         {isSignUp && passwordMismatch && (
           <p id={confirmationErrorId} className={styles.error} role="alert">As senhas precisam ser iguais.</p>
         )}
+        {isSignUp && (
+          <div className={styles.termsAcceptance}>
+            <label>
+              <input type="checkbox" required checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />
+              <span>Li e aceito os <Link href={termsPath} target="_blank" rel="noopener">Termos e Condições de Uso</Link>.</span>
+            </label>
+          </div>
+        )}
         {error && <p className={styles.error} role="alert">{error}</p>}
         <button className={styles.primary} type="submit" disabled={busy}>
           {busy ? "Aguarde…" : isSignUp ? "Criar minha conta" : "Entrar"}
         </button>
       </form>
       {!isSignUp && <p className={styles.switch}><button type="button" onClick={openRecovery}>Esqueci minha senha</button></p>}
-      <p className={styles.note}><Link href="/privacidade">Política de privacidade</Link></p>
+      <p className={styles.note}>
+        <Link href="/privacidade">Política de privacidade</Link>
+        {!isSignUp && <> · <Link href={termsPath}>Termos e Condições</Link></>}
+      </p>
       {onSwitch && (
         <p className={styles.switch}>
           {isSignUp ? "Já tem conta? " : "Ainda não tem conta? "}

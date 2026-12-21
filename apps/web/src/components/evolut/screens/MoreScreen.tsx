@@ -174,6 +174,7 @@ export function MoreScreen({
         </section>
         <section className="ev-more-card" aria-label="Conta e privacidade">
           {signOutButton}
+          <Link className="ev-button ev-button-secondary" href="/termos">Termos e Condições</Link>
           <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
         </section>
         <style>{styles}</style>
@@ -259,6 +260,7 @@ export function MoreScreen({
             Perfil de alimentação e rotina
           </button>
           {signOutButton}
+          <Link className="ev-button ev-button-secondary" href="/termos">Termos e Condições</Link>
           <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
           <Link className="ev-button ev-button-secondary" href="/excluir-conta">Excluir conta</Link>
         </section>

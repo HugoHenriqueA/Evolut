@@ -110,6 +110,8 @@ export const schema = defineSchema({
     name: v.string(),
     fullName: v.optional(v.string()),
     mobilePhone: v.optional(v.string()),
+    termsAcceptedVersion: v.optional(v.string()),
+    termsAcceptedAt: v.optional(v.number()),
     genderDescription: v.optional(v.string()),
     identityCompletedAt: v.optional(v.number()),
     gender: v.optional(v.union(

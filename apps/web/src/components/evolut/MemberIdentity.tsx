@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ArrowRight, Check, Fingerprint, ShieldCheck, UserRound } from "lucide-react";
 import { useMutation } from "convex/react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
+import { formatMobilePhone, isBrazilianMobile } from "@app-mobile/backend/convex/registrationDetails";
 import "./member-experience.css";
 
 export type Gender = "male" | "female" | "nonbinary" | "other" | "undisclosed" | "genderfluid" | "agender";
@@ -26,17 +27,6 @@ const otherGenders: Array<{ value: OtherGender; label: string }> = [
 const isOther = (value?: Gender | null): value is OtherGender =>
   value === "nonbinary" || value === "genderfluid" || value === "agender" || value === "other";
 
-export function formatMobilePhone(value: string) {
-  let digits = value.replace(/\D/g, "");
-  if (digits.length === 13 && digits.startsWith("55")) digits = digits.slice(2);
-  digits = digits.slice(0, 11);
-  if (!digits) return "";
-  if (digits.length === 1) return "(" + digits;
-  const area = "(" + digits.slice(0, 2) + ")";
-  const number = digits.slice(2);
-  return area + (number ? " " + number.slice(0, 5) + (number.length > 5 ? "-" + number.slice(5) : "") : "");
-}
-
 export default function MemberIdentity({ initial, suggestedName = "", onDone }: {
   initial?: MemberIdentityData | null;
   suggestedName?: string;
@@ -58,7 +48,7 @@ export default function MemberIdentity({ initial, suggestedName = "", onDone }: 
   const [error, setError] = useState("");
   const validName = fullName.trim().length >= 2 && /\p{L}/u.test(fullName);
   const validDisplay = !displayName.trim() || /\p{L}/u.test(displayName);
-  const validPhone = !phone || /^[1-9]\d9\d{8}$/.test(phone);
+  const validPhone = !phone || isBrazilianMobile(phone);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

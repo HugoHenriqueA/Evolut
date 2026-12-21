@@ -7,6 +7,7 @@ import { internalMutation, query } from "./_generated/server";
 import { betterAuth } from "better-auth/minimal";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import authConfig from "./auth.config";
+import { registrationDetails } from "./registrationDetails";
 
 const siteUrl = process.env.SITE_URL!;
 const clientUrl = process.env.CLIENT_URL;
@@ -132,6 +133,21 @@ function createAuth(ctx: GenericCtx<DataModel>) {
     trustedOrigins,
     database: authComponent.adapter(ctx),
     user: { deleteUser: { enabled: true } },
+    databaseHooks: {
+      user: {
+        create: {
+          after: async (user, request): Promise<void> => {
+            if (request?.path !== "/sign-up/email") return;
+            const details = registrationDetails(request.body);
+            if ("error" in details) throw new APIError("BAD_REQUEST", details.error);
+            if (!("runMutation" in ctx)) throw new Error("Signup requires a writable Convex context.");
+            await ctx.runMutation(internal.evolut.recordSignup, {
+              userId: user.id, name: user.name, mobilePhone: details.mobilePhone, acceptedVersion: details.termsVersion,
+            });
+          },
+        },
+      },
+    },
     ...(requireVerifiedEmail ? {
       rateLimit: {
         enabled: true,
@@ -153,6 +169,10 @@ function createAuth(ctx: GenericCtx<DataModel>) {
             code: "VERIFICATION_UNAVAILABLE",
             message: "O envio de confirmação está indisponível. Tente novamente mais tarde.",
           });
+        }
+        if (ctx.path === "/sign-up/email") {
+          const details = registrationDetails(ctx.body);
+          if ("error" in details) throw new APIError("BAD_REQUEST", details.error);
         }
         const password = ctx.path === "/sign-up/email" ? ctx.body?.password : ctx.body?.newPassword;
         if (!validNewPassword(password)) {
