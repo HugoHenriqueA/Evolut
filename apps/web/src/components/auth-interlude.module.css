@@ -2,6 +2,12 @@
   overflow: clip;
 }
 
+.status {
+  margin: 0;
+  color: var(--auth-muted);
+  text-align: center;
+}
+
 .stage {
   position: relative;
   isolation: isolate;

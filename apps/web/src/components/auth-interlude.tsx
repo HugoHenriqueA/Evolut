@@ -1,6 +1,14 @@
 import Image from "next/image";
 import styles from "./auth-interlude.module.css";
 
+export function LoadingScreen({ label }: { label: string }) {
+  return (
+    <main className="evolut-auth-screen">
+      <p className={styles.status} role="status">{label}</p>
+    </main>
+  );
+}
+
 export default function AuthInterlude({ label }: { label: string }) {
   return (
     <main className={`evolut-auth-screen ${styles.screen}`}>

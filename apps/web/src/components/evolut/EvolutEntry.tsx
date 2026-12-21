@@ -9,7 +9,7 @@ import SignupPlanPicker from "@/components/signup-plan-picker";
 import type { SignupState } from "@/components/auth-form";
 import AccountWelcome from "@/components/account-welcome";
 import AuthArrival from "@/components/auth-arrival";
-import AuthInterlude from "@/components/auth-interlude";
+import AuthInterlude, { LoadingScreen } from "@/components/auth-interlude";
 import entryStyles from "@/components/auth-interlude.module.css";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
 import EvolutApp, { challengeInviteFromUrl, challengeInviteStorageKey } from "./EvolutApp";
@@ -92,7 +92,8 @@ export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?:
       });
   }, [importLegacy, user]);
 
-  if (opening || user === undefined) return <LoadingScreen label="Abrindo o Evolut Fit…" />;
+  if (opening) return <AuthInterlude label="Abrindo o Evolut Fit…" />;
+  if (user === undefined) return <LoadingScreen label="Verificando sua sessão…" />;
 
   if (!user) {
     return (
@@ -204,8 +205,4 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
       />
     </main>
   );
-}
-
-function LoadingScreen({ label }: { label: string }) {
-  return <AuthInterlude label={label} />;
 }
