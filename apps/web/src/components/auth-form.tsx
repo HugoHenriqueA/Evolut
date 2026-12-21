@@ -21,6 +21,7 @@ type Props = {
   onSwitch?: () => void;
   onSignupState?: (state: SignupState) => void;
   initialEmail?: string;
+  afterSignIn?: "/admin/negocios" | "/admin/conversao" | "/admin/conversao/ajuda";
 };
 
 function authError(message?: string, code?: string) {
@@ -34,7 +35,7 @@ function authError(message?: string, code?: string) {
   return "Não foi possível continuar. Tente novamente em instantes.";
 }
 
-export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail = "" }: Props) {
+export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail = "", afterSignIn }: Props) {
   const router = useRouter();
   const available = useQuery(api.auth.getLoginProviders);
   const [name, setName] = useState("");
@@ -119,7 +120,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
         return;
       }
       trackConversion("login_success");
-      router.replace("/");
+      router.replace(afterSignIn ?? "/");
       router.refresh();
     } catch {
       if (isSignUp) onSignupState?.("idle");
