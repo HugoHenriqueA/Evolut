@@ -5,19 +5,22 @@ O endereço público é [evolutvida.fit](https://evolutvida.fit). Use contas de 
 ## Contas e segurança
 
 - [x] Preparar confirmação de e-mail com link que expira em uma hora, reenvio limitado e bloqueio de acesso a dados enquanto a confirmação estiver pendente, quando o recurso estiver ativo.
-- [ ] Validar envio real para Outlook ou Hotmail, Gmail e um domínio próprio. Conferir entrega, spam, link expirado, reenvio, endereço digitado errado, endereço inexistente e login após a confirmação.
+- [x] Confirmar no Resend a entrega de confirmação e recuperação em uma caixa de teste do Gmail.
+- [ ] Validar envio para Outlook ou Hotmail e uma caixa em domínio próprio. Conferir caixa de entrada, spam, link expirado, reenvio e endereço digitado errado ou inexistente.
 - [x] Ativar a confirmação de e-mail no Convex de produção após validar a página pública e o envio técnico.
 - [ ] Validar com uma conta antiga em produção o reenvio e o retorno ao onboarding.
 - [x] Verificar o domínio do remetente no Resend e validar o envio para o endereço técnico de simulação.
-- [ ] Conferir SPF, DKIM e DMARC e acompanhar rejeições e reclamações. [Guia de entrega do Resend](https://resend.com/docs/knowledge-base/how-do-i-avoid-gmails-spam-folder)
+- [x] Conferir SPF e DKIM no Resend e o registro DMARC público do domínio. O DMARC está em modo de monitoramento.
+- [ ] Acompanhar rejeições, reclamações e eventos de autenticação do remetente. [Guia de entrega do Resend](https://resend.com/docs/knowledge-base/how-do-i-avoid-gmails-spam-folder)
 - [ ] Testar isolamento entre duas contas para refeições, água, treinos e respostas do questionário. Revisar rotas e permissões antes de cada lançamento.
-- [ ] Testar recuperação de senha, encerramento de sessões e limites de tentativas em produção. Ativar autenticação em duas etapas nas contas administrativas da Vercel, do Convex, do GitHub e do provedor de e-mail.
+- [x] Testar em produção com conta descartável a confirmação, recuperação de senha, recusa de reutilização do token e login com a nova senha.
+- [ ] Validar encerramento de sessões abertas após recuperação e os limites de tentativas. Conferir autenticação em duas etapas nas contas administrativas da Vercel, do Convex, do GitHub e do provedor de e-mail.
 - [ ] Separar desenvolvimento, testes e produção. Configurar alertas de falha, rotina de atualização de dependências, backups e um teste de restauração.
 
 ## Privacidade e saúde
 
 - [ ] Mapear quem tem acesso aos dados e quais informações sobre saúde e acessibilidade são necessárias. Revisar a finalidade, a hipótese legal e o prazo de retenção com orientação especializada. [Orientações da ANPD sobre dados sensíveis](https://www.gov.br/anpd/pt-br/acesso-a-informacao/perguntas-frequentes)
-- [ ] Publicar política de privacidade, termos e canal de suporte. Permitir revisão, exportação e exclusão da conta e dos registros. [Direitos dos titulares segundo a ANPD](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados)
+- [x] Publicar política de privacidade, termos, canal de suporte, download dos dados via Mais e exclusão da conta. O download foi validado no Chrome com janela móvel e uma conta descartável. [Direitos dos titulares segundo a ANPD](https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados)
 - [ ] Conferir se logs, ferramentas de análise e notificações evitam expor senhas, links de confirmação e respostas sobre saúde.
 - [ ] Revisar com profissionais a linguagem e o funcionamento de sugestões de alimentação e exercícios para alergias, restrições e condições de saúde.
 
@@ -27,3 +30,15 @@ O endereço público é [evolutvida.fit](https://evolutvida.fit). Use contas de 
 - [ ] Testar texto ampliado, leitores de tela, teclado, contraste dos temas e redução de movimento. Revisar as orientações para quem decide pular o questionário.
 - [ ] Validar instalação como aplicativo web, atualização de versão e aviso quando o dispositivo estiver sem internet.
 - [ ] Antes de cobrar, testar mensalidade, anuidade, renovação, cancelamento, recibos e recuperação de assinaturas no ambiente de testes do provedor de pagamento.
+
+## Homologação no Asaas
+
+O checkout do Evolut ainda está em preparação. A conta comum do Asaas e o Sandbox têm cadastros e credenciais próprios. [Guia oficial do Sandbox](https://docs.asaas.com/docs/sandbox)
+
+Configure um cliente exclusivo de teste e as variáveis locais ASAAS_SANDBOX_API_KEY e ASAAS_SANDBOX_CUSTOMER_ID.
+
+1. Execute **bun scripts/check-asaas-sandbox.mjs preparar** para criar uma assinatura mensal e outra anual, conferir as primeiras cobranças e cancelar a anual.
+2. Confirme a cobrança Pix mensal na interface do Sandbox.
+3. Execute **bun scripts/check-asaas-sandbox.mjs estornar ID-DA-COBRANÇA** para solicitar ou verificar o estorno e cancelar a assinatura mensal quando o estorno estiver concluído.
+
+Esse roteiro verifica operações do provedor. A integração do checkout, os eventos de renovação e a emissão de recibos dependem da homologação do fluxo completo após a conexão do Sandbox.
