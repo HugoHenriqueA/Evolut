@@ -71,7 +71,10 @@ export default function LocaleNumberInput({
           : input.value;
         const groupedEdit = (event.nativeEvent as InputEvent).inputType !== "insertFromPaste" &&
           /^\d{1,3}(?:\.\d{3})+$/.test(formatted) && !raw.includes(",") && inserted !== ".";
-        const next = normalizeLocaleNumber(groupedEdit ? raw.replaceAll(".", "") : raw, decimals);
+        let next = normalizeLocaleNumber(groupedEdit ? raw.replaceAll(".", "") : raw, decimals);
+        const digitOnlyWeight = fixedDecimals && decimals === 1 && max === 1000 && position === raw.length &&
+          (event.nativeEvent as InputEvent).inputType === "insertText" && /^\d{4}$/.test(raw) && Number(raw) > max;
+        if (digitOnlyWeight) next = raw.slice(0, -1) + "." + raw.slice(-1);
         if (next === null || Number(next) > max) return;
         const text = formatDraft(next);
         const before = raw.slice(0, position).replaceAll(".", "").length;
@@ -81,7 +84,7 @@ export default function LocaleNumberInput({
           if (text[caret] !== ".") seen++;
           caret++;
         }
-        cursor.current = caret;
+        cursor.current = digitOnlyWeight ? text.length : caret;
         setDraft(text);
         onValueChange(next);
         input.setCustomValidity(next !== "" && Number(next) < min
