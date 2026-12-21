@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { launchOffer, paidPlans, planPrice } from "@/lib/plans";
 import styles from "./auth-form.module.css";
+import { trackConversion } from "@/lib/conversion-analytics";
 
 const signupPlans = [
   { id: "free", name: "Gratuito", price: `${planPrice(0)} · sem cartão` },
@@ -25,7 +26,10 @@ export default function SignupPlanPicker({ onFree, requiresEmail = true }: {
         <legend className="sr-only">Planos do Evolut Fit</legend>
         {signupPlans.map((plan) => (
           <label key={plan.id}>
-            <input type="radio" name="signup-plan" checked={selected === plan.id} onChange={() => setSelected(plan.id)} />
+            <input type="radio" name="signup-plan" checked={selected === plan.id} onChange={() => {
+              setSelected(plan.id);
+              if (plan.id === "launch") trackConversion("launch_selected");
+            }} />
             <span><strong>{plan.name}</strong><span>{plan.price}</span></span>
           </label>
         ))}

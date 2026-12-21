@@ -7,6 +7,9 @@ import { useState } from "react";
 import LocaleNumberInput from "../LocaleNumberInput";
 import { WorkoutHistory, type WorkoutsScreenProps } from "./WorkoutsScreen";
 import { authClient } from "@/lib/auth-client";
+import { useQuery } from "convex/react";
+import { api } from "@app-mobile/backend/convex/_generated/api";
+import AnalyticsConsent from "@/components/analytics-consent";
 
 type Goals = {
   weightKg: number;
@@ -68,6 +71,7 @@ export function MoreScreen({
   onIdentity: () => void;
 }) {
   const [page, setPage] = useState<MorePage>("hub");
+  const isAdmin = useQuery(api.usage.adminAccess);
   const { theme, setTheme } = useTheme();
   const [name, setName] = useState(profile.name);
   const [weight, setWeight] = useState(String(profile.weightKg || ""));
@@ -120,6 +124,10 @@ export function MoreScreen({
           <p>Acesse outras áreas do aplicativo.</p>
         </section>
         <section className="ev-more-menu" aria-label="Mais áreas do Evolut Fit">
+          {isAdmin && <Link href="/admin/conversao" className="ev-more-item">
+            <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
+            <span className="ev-more-copy"><strong>Painel de análise</strong><small>Uso, conversão e pedidos de contato</small></span>
+          </Link>}
           <Link href="/planos" className="ev-more-item">
             <span className="ev-more-icon"><ChevronRight size={19} aria-hidden="true" /></span>
             <span className="ev-more-copy"><strong>Planos do Evolut Fit</strong><small>Benefícios, preços e oferta de lançamento</small></span>
@@ -258,6 +266,7 @@ export function MoreScreen({
           <button type="button" className="ev-button ev-button-secondary" onClick={onPreferences}>
             Perfil de alimentação e rotina
           </button>
+          <AnalyticsConsent settings />
           {signOutButton}
           <Link className="ev-button ev-button-secondary" href="/privacidade">Política de privacidade</Link>
           <Link className="ev-button ev-button-secondary" href="/excluir-conta">Excluir conta</Link>

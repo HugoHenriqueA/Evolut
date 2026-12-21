@@ -1,6 +1,7 @@
 "use client";
 
-export type ConversionEvent = "landing_view" | "signup_started" | "signup_submitted" | "login_success" | "onboarding_completed";
+import type { UsageName } from "@app-mobile/backend/convex/usage-events";
+export type ConversionEvent = UsageName;
 const consentKey = "evolut_analytics_consent_v1";
 const idKey = "evolut_analytics_session_v1";
 

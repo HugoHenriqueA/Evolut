@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as evolut from "../evolut.js";
 import type * as http from "../http.js";
 import type * as insights from "../insights.js";
+import type * as usage from "../usage.js";
 
 import type {
   ApiFromModules,
@@ -24,6 +25,7 @@ declare const fullApi: ApiFromModules<{
   evolut: typeof evolut;
   http: typeof http;
   insights: typeof insights;
+  usage: typeof usage;
 }>;
 
 /**

@@ -17,6 +17,7 @@ import {
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "@app-mobile/backend/convex/_generated/api";
+import { trackConversion } from "@/lib/conversion-analytics";
 import { exercises, type Exercise } from "./data";
 import { getWorkoutProfile, getWorkoutSuggestion, type WorkoutSuggestion } from "./intake-plan";
 import LocaleNumberInput from "./LocaleNumberInput";
@@ -123,6 +124,7 @@ export default function EvolutApp() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [screen, showIntake]);
+  useEffect(() => { trackConversion(`screen_${screen}`); }, [screen]);
 
   useEffect(() => {
     if (!session) return;
@@ -181,6 +183,7 @@ export default function EvolutApp() {
   const beginWorkout = (plan: WorkoutSuggestion) => {
     const selected = plan.exerciseIds.flatMap((id) => exercises.find((exercise) => exercise.id === id) ?? []);
     if (!selected.length) return;
+    trackConversion("workout_started");
     setWorkoutPreview(null);
     setSession(
       selected.map((item) => ({
@@ -213,6 +216,7 @@ export default function EvolutApp() {
           sets,
         })),
       });
+      trackConversion("workout_saved");
       setSession(null);
       setScreen("workouts");
     }, "Treino salvo no seu histórico.");
@@ -284,7 +288,7 @@ export default function EvolutApp() {
               focus={intake?.focus}
               onNavigate={setScreen}
               onWater={(amountMl) =>
-                mutate(() => addHydration({ amountMl, day }), `+${amountMl} ml de água`)
+                mutate(async () => { await addHydration({ amountMl, day }); trackConversion("water_added"); }, `+${amountMl} ml de água`)
               }
               onUndo={() => void mutate(() => undoHydration({ day }), "Último registro removido.")}
               onStart={() => {
@@ -376,7 +380,7 @@ export default function EvolutApp() {
                 calorieGoal={data.profile.goals.calories}
                 proteinGoal={data.profile.goals.proteinGrams}
                 busy={busy}
-                onAddMeal={(meal) => mutate(() => addMeal(meal), "Refeição adicionada.")}
+                onAddMeal={(meal) => mutate(async () => { await addMeal(meal); trackConversion("meal_added"); }, "Refeição adicionada.")}
                 onRepeatMeal={(mealId) => mutate(() => repeatMeal({ mealId, day }), "Refeição repetida no diário de hoje.")}
                 onDeleteMeal={(mealId) =>
                   void mutate(() => deleteMeal({ mealId }), "Refeição removida.")

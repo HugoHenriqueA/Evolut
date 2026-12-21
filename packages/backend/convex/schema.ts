@@ -79,6 +79,14 @@ export const workoutExerciseValidator = v.object({
 });
 
 export const schema = defineSchema({
+  usageEvents: defineTable({
+    event: v.string(), sessionId: v.string(), createdAt: v.number(),
+  }).index("by_created", ["createdAt"]).index("by_session_created", ["sessionId", "createdAt"]),
+  contactRequests: defineTable({
+    phone: v.string(), reason: v.string(), consentAt: v.number(), createdAt: v.number(),
+    preferredAt: v.optional(v.number()), scheduledAt: v.optional(v.number()),
+    status: v.union(v.literal("new"), v.literal("contacted"), v.literal("scheduled"), v.literal("closed")),
+  }).index("by_created", ["createdAt"]),
   conversionFeedback: defineTable({
     reason: v.union(v.literal("price"), v.literal("trust"), v.literal("time"), v.literal("features"), v.literal("error"), v.literal("other")),
     visitorId: v.string(),

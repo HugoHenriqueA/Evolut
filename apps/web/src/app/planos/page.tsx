@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { launchOffer, paidPlans, planPrice } from "@/lib/plans";
 import styles from "./plans.module.css";
+import TrackPlans from "@/components/track-plans";
+import ConversionFeedback from "@/components/conversion-feedback";
 
 export const metadata: Metadata = {
   title: "Planos e preços | Evolut Fit",
@@ -28,6 +30,7 @@ function Benefits({ items }: { items: readonly string[] }) {
 export default function PlansPage() {
   return (
     <main className={styles.page}>
+      <TrackPlans />
       <div className={styles.container}>
         <header className={styles.header}>
           <strong>EVOLUT FIT</strong>
@@ -78,6 +81,7 @@ export default function PlansPage() {
             A oferta de lançamento termina após {launchOffer.months} meses, sem renovação automática.
           </p>
         </section>
+        <ConversionFeedback plans />
       </div>
     </main>
   );
