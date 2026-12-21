@@ -25,7 +25,8 @@ http.route({
       return new Response("Unauthorized", { status: 401 });
     }
     const summary = await ctx.runQuery(internal.business.museSummary, {});
-    return Response.json(summary, { headers: { "Cache-Control": "no-store" } });
+    const product = await ctx.runQuery(internal.business.museProductSummary, {});
+    return Response.json({ ...summary, product }, { headers: { "Cache-Control": "no-store" } });
   }),
 });
 

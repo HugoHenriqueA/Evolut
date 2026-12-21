@@ -39,6 +39,9 @@ futuras, sem dados de saúde, e-mails ou telefones de usuários. Configure MUSE_
 com um segredo aleatório de pelo menos 32 caracteres no Convex. Envie-o no cabeçalho
 Authorization como Bearer. Guarde o segredo no mecanismo seguro do conector.
 O token dá acesso de leitura a todos os projetos e às descrições das tarefas.
+O campo product inclui sessões e eventos agregados dos últimos sete dias, chamados
+aguardando resposta e contagens de feedback. As contagens podem ser limitadas pelos
+indicadores capped. Nenhuma mensagem ou identidade de usuário é enviada.
 O conector do Muse ainda precisa ser configurado na conta do proprietário. Confira a
 compatibilidade do método de autenticação e a eventual revisão exigida pela Meta.
 Revogue ou troque o token se houver exposição. Nenhuma integração com Instagram é necessária.

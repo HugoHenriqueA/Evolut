@@ -120,3 +120,29 @@ export const museSummary = internalQuery({
       tasks: tasks.filter(t => !t.done).map(t => ({ projectKey: t.projectKey, title: t.title, dueAt: t.dueAt })) };
   },
 });
+
+// Aggregate operational data only. Never include messages, identities or health records.
+export const museProductSummary = internalQuery({
+  args: {},
+  handler: async ctx => {
+    const since = Date.now() - 7 * DAY;
+    const events = await ctx.db.query("usageEvents").withIndex("by_created", q =>
+      q.gte("createdAt", since)).order("desc").take(2001);
+    const counts: Record<string, number> = {};
+    const sessions = new Set<string>();
+    for (const event of events.slice(0, 2000)) {
+      counts[event.event] = (counts[event.event] ?? 0) + 1;
+      sessions.add(event.sessionId);
+    }
+    const waiting = await ctx.db.query("supportTickets").withIndex("by_status_updated", q =>
+      q.eq("status", "waiting")).take(1001);
+    const feedback = await ctx.db.query("productFeedback").withIndex("by_created", q =>
+      q.gte("createdAt", since)).order("desc").take(2001);
+    return {
+      periodDays: 7, usage: { sessions: sessions.size, events: counts, capped: events.length > 2000 },
+      support: { waiting: Math.min(waiting.length, 1000), capped: waiting.length > 1000 },
+      feedback: { received: Math.min(feedback.length, 2000), unreviewed: feedback.slice(0, 2000).filter(f => !f.reviewed).length,
+        capped: feedback.length > 2000 },
+    };
+  },
+});
