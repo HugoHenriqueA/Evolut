@@ -212,6 +212,7 @@ export function HomeScreen({
   nextWorkout,
   children,
   routineFooter,
+  resumeWorkout,
 }: {
   data: HomeScreenData;
   day: string;
@@ -224,6 +225,7 @@ export function HomeScreen({
   onMovement: () => void;
   children?: ReactNode;
   routineFooter?: ReactNode;
+  resumeWorkout?: ReactNode;
   nextWorkout?: WorkoutSuggestion;
 }) {
   const [custom, setCustom] = useState("");
@@ -382,7 +384,7 @@ export function HomeScreen({
             </section>
           )}
         </header>
-        <section className="ev-home-workout" aria-labelledby="home-workout-title">
+        {resumeWorkout ?? <section className="ev-home-workout" aria-labelledby="home-workout-title">
           <header>
             <div>
               <span className="ev-home-label">{nextWorkout ? "SEU TREINO DE HOJE" : "TREINOS"}</span>
@@ -402,7 +404,7 @@ export function HomeScreen({
           <button type="button" onClick={onStart}>
             VER MEUS TREINOS <ArrowRight size={16} />
           </button>
-        </section>
+        </section>}
         <div className="ev-home-quick-actions">
           <button type="button" className="ev-button ev-button-secondary"
             onClick={openHydration}>

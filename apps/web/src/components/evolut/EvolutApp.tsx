@@ -19,7 +19,9 @@ import type { ReactNode } from "react";
 import { CloseButton } from "@/components/window-navigation";
 import { LoadingScreen } from "@/components/auth-interlude";
 import { api } from "@app-mobile/backend/convex/_generated/api";
-import { exercises, type Exercise } from "./data";
+import { exercises } from "./data";
+import { localDay } from "./movement-math";
+import { readWorkoutDraft, restoreWorkoutExercises, storeWorkoutDraft, type SetEntry, type SessionExercise, type WorkoutDraft } from "./workout-draft";
 import { getWorkoutProfile, getWorkoutSuggestion, type WorkoutSuggestion } from "./intake-plan";
 import LocaleNumberInput from "./LocaleNumberInput";
 import { ExerciseTechnique } from "./ExerciseDemonstration";
@@ -45,15 +47,8 @@ import NutritionIntakeQuestionnaire, {
 import "./evolut-theme.css";
 
 type Screen = "home" | "workouts" | "nutrition" | "evolution" | "more" | "achievements" | "identity" | "movement" | "challenges";
-type SetEntry = { repetitions: number; weightKg: number; completed: boolean };
-type SessionExercise = { exercise: Exercise; sets: SetEntry[] };
 type WorkoutHistory = FunctionReturnType<typeof api.evolut.getDashboard>["workouts"];
 const workoutNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
-const today = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-};
-
 
 export const challengeInviteStorageKey = "evolut_pending_challenge";
 
@@ -62,8 +57,8 @@ export function challengeInviteFromUrl() {
   return code && /^[a-f0-9]{24}$/.test(code) ? code : "";
 }
 
-export default function EvolutApp() {
-  const [day, setDay] = useState(today);
+export default function EvolutApp({ accountId }: { accountId: string }) {
+  const [day, setDay] = useState(() => localDay());
   const month = day.slice(0, 7);
   const data = useQuery(api.evolut.getDashboard, { day, month });
   const intake = useQuery(api.evolut.getIntake);
@@ -130,9 +125,12 @@ export default function EvolutApp() {
   const writing = useRef(false);
   const [notice, setNotice] = useState("");
   const [workoutPreview, setWorkoutPreview] = useState<WorkoutSuggestion | null>(null);
-  const [session, setSession] = useState<SessionExercise[] | null>(null);
+  const [workoutDraft, setWorkoutDraft] = useState<WorkoutDraft | null>(null);
+  const draftRef = useRef<WorkoutDraft | null>(null);
+  const resumedAt = useRef<number | null>(null);
+  const [sessionOpen, setSessionOpen] = useState(false);
   const [completedWorkout, setCompletedWorkout] = useState<WorkoutCompletion | null>(null);
-  const workoutOpen = Boolean(workoutPreview || session);
+  const workoutOpen = Boolean(workoutPreview || sessionOpen);
   useEffect(() => {
     if (!workoutOpen) return;
     const top = window.scrollY;
@@ -146,10 +144,29 @@ export default function EvolutApp() {
       window.scrollTo({ top, behavior: "instant" });
     };
   }, [workoutOpen]);
-  const [sessionName, setSessionName] = useState("Treino do dia");
-  const [sessionStarted, setSessionStarted] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [rest, setRest] = useState(0);
+
+  useEffect(() => {
+    function restore() {
+      if (resumedAt.current !== null) return;
+      draftRef.current = readWorkoutDraft(accountId);
+      setWorkoutDraft(draftRef.current);
+    }
+    restore();
+    window.addEventListener("storage", restore);
+    return () => window.removeEventListener("storage", restore);
+  }, [accountId]);
+
+  useEffect(() => {
+    if (!workoutDraft || !data?.workouts.some((item) => item.completed &&
+      (item.id === workoutDraft.sessionId || (item.startedAt === workoutDraft.startedAt && item.day === workoutDraft.day)))) return;
+    resumedAt.current = null;
+    draftRef.current = null;
+    setWorkoutDraft(null);
+    setSessionOpen(false);
+    storeWorkoutDraft(accountId, null);
+  }, [accountId, data?.workouts, workoutDraft]);
 
   useEffect(() => {
     if (!achievements) return;
@@ -166,13 +183,42 @@ export default function EvolutApp() {
   }, [screen, showIntake]);
 
   useEffect(() => {
-    if (!session) return;
-    const timer = window.setInterval(
-      () => setSeconds(Math.floor((Date.now() - sessionStarted) / 1000)),
-      1000,
-    );
-    return () => window.clearInterval(timer);
-  }, [session, sessionStarted]);
+    if (!sessionOpen) return;
+    function checkpoint() {
+      const draft = draftRef.current;
+      if (draft && resumedAt.current !== null) {
+        storeWorkoutDraft(accountId, { ...draft, elapsedMs: draft.elapsedMs + Math.max(0, Date.now() - resumedAt.current) });
+      }
+    }
+    const clock = window.setInterval(() => {
+      const draft = draftRef.current;
+      if (draft && resumedAt.current !== null) {
+        setSeconds(Math.floor((draft.elapsedMs + Math.max(0, Date.now() - resumedAt.current)) / 1000));
+      }
+    }, 1000);
+    const autosave = window.setInterval(checkpoint, 5000);
+    function onVisibilityChange() {
+      const draft = draftRef.current;
+      if (!draft) return;
+      const start = resumedAt.current;
+      if (document.hidden && start !== null) {
+        const paused = { ...draft, elapsedMs: draft.elapsedMs + Math.max(0, Date.now() - start) };
+        resumedAt.current = null;
+        draftRef.current = paused;
+        storeWorkoutDraft(accountId, paused);
+      } else if (!document.hidden && start === null) {
+        resumedAt.current = Date.now();
+      }
+    }
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", checkpoint);
+    return () => {
+      window.clearInterval(clock);
+      window.clearInterval(autosave);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", checkpoint);
+    };
+  }, [accountId, sessionOpen]);
   useEffect(() => {
     if (rest <= 0) return;
     const timer = window.setTimeout(() => setRest((value) => Math.max(0, value - 1)), 1000);
@@ -185,7 +231,7 @@ export default function EvolutApp() {
   }, [notice]);
 
   useEffect(() => {
-    const refreshDay = () => setDay(today());
+    const refreshDay = () => setDay(localDay());
     const interval = window.setInterval(refreshDay, 15_000);
     window.addEventListener("focus", refreshDay);
     return () => {
@@ -223,8 +269,16 @@ export default function EvolutApp() {
     const selected = plan.exerciseIds.flatMap((id) => exercises.find((exercise) => exercise.id === id) ?? []);
     if (!selected.length) return;
     setWorkoutPreview(null);
-    setSession(
-      selected.map((item) => ({
+    if (draftRef.current) {
+      setNotice("Continue ou descarte o treino em andamento antes de começar outro.");
+      return;
+    }
+    openSession({
+      name: plan.name,
+      day,
+      startedAt: Date.now(),
+      elapsedMs: 0,
+      exercises: selected.map((item) => ({
         exercise: item,
         sets: Array.from({ length: item.kind === "cardio" ? 1 : plan.strengthSets }, () => ({
           repetitions: item.kind === "cardio" ? plan.cardioMinutes : plan.strengthRepetitions,
@@ -232,33 +286,77 @@ export default function EvolutApp() {
           completed: false,
         })),
       })),
-    );
-    setSessionName(plan.name);
-    setSessionStarted(Date.now());
-    setSeconds(0);
-    setRest(0);
+    });
   };
+  function persistDraft(draft: WorkoutDraft | null) {
+    draftRef.current = draft;
+    setWorkoutDraft(draft);
+    return storeWorkoutDraft(accountId, draft);
+  }
+  function openSession(draft: WorkoutDraft) {
+    if (!persistDraft(draft)) setNotice("O aparelho não conseguiu guardar o treino para retomar depois.");
+    resumedAt.current = Date.now();
+    setSeconds(Math.floor(draft.elapsedMs / 1000));
+    setRest(0);
+    setSessionOpen(true);
+  }
+  const resumeHistory = (workout: WorkoutHistory[number]) => {
+    if (draftRef.current || workout.completed) return;
+    const restored = restoreWorkoutExercises(workout.exercises);
+    if (!restored.length) return;
+    openSession({
+      name: workout.name,
+      day: workout.day,
+      startedAt: workout.startedAt,
+      sessionId: workout.id,
+      elapsedMs: Math.max(0, workout.durationSeconds ?? 0) * 1000,
+      exercises: restored,
+    });
+  };
+  function updateWorkout(patch: Partial<Pick<WorkoutDraft, "name" | "exercises">>) {
+    const draft = draftRef.current;
+    const start = resumedAt.current;
+    if (!draft || start === null || writing.current) return;
+    const now = Date.now();
+    resumedAt.current = now;
+    persistDraft({ ...draft, ...patch, elapsedMs: draft.elapsedMs + Math.max(0, now - start) });
+  }
+  function pauseWorkout() {
+    if (writing.current) return;
+    updateWorkout({});
+    resumedAt.current = null;
+    setRest(0);
+    setSessionOpen(false);
+  }
+  function discardWorkout() {
+    if (!window.confirm("Descartar o treino em andamento e apagar o progresso guardado neste aparelho?")) return;
+    persistDraft(null);
+  }
   const finishWorkout = async () => {
-    if (!session) return;
+    const draft = draftRef.current;
+    if (!draft || resumedAt.current === null) return;
     const endedAt = Date.now();
-    const durationSeconds = Math.max(0, Math.round((endedAt - sessionStarted) / 1000));
-    const exercises = session.filter(({ sets }) => sets.some((set) => set.completed));
+    const durationSeconds = Math.floor((draft.elapsedMs + Math.max(0, endedAt - resumedAt.current)) / 1000);
+    const exercises = draft.exercises.filter(({ sets }) => sets.some((set) => set.completed));
     const sets = exercises.reduce((count, item) => count + item.sets.filter((set) => set.completed).length, 0);
     await mutate(async () => {
       await saveWorkout({
-        name: sessionName || "Treino",
-        day,
-        startedAt: sessionStarted,
+        ...(draft.sessionId ? { sessionId: draft.sessionId } : {}),
+        name: draft.name.trim() || "Treino",
+        day: draft.day,
+        startedAt: draft.startedAt,
         endedAt,
         durationSeconds,
         completed: true,
-        exercises: session.map(({ exercise, sets }) => ({
+        exercises: draft.exercises.map(({ exercise, sets }) => ({
           exerciseId: exercise.id,
           name: exercise.name,
           sets,
         })),
       });
-      setSession(null);
+      resumedAt.current = null;
+      setSessionOpen(false);
+      persistDraft(null);
       setScreen("workouts");
       setCompletedWorkout({ durationSeconds, exercises: exercises.length, sets });
     });
@@ -266,6 +364,20 @@ export default function EvolutApp() {
 
   if (data === undefined)
     return <LoadingScreen label="Preparando seu diário…" />;
+
+  const resumeCard = workoutDraft && (
+    <section className="ev-card ev-workout-resume" aria-label="Treino em andamento">
+      <div>
+        <span className="ev-eyebrow">TREINO EM ANDAMENTO</span>
+        <h2>{workoutDraft.name.trim() || "Seu treino"}</h2>
+        <p>{workoutDraft.exercises.reduce((count, item) => count + item.sets.filter((set) => set.completed).length, 0)} de {workoutDraft.exercises.reduce((count, item) => count + item.sets.length, 0)} séries concluídas</p>
+      </div>
+      <div className="ev-workout-resume-actions">
+        <button type="button" className="ev-button" onClick={() => openSession(workoutDraft)}>Continuar treino</button>
+        <button type="button" className="ev-button ev-button-secondary" onClick={discardWorkout}>Descartar</button>
+      </div>
+    </section>
+  );
 
   const nav: { key: Screen; label: string; icon: typeof Home }[] = [
     { key: "home", label: "Início", icon: Home },
@@ -330,6 +442,7 @@ export default function EvolutApp() {
               onStart={() => setScreen("workouts")}
               onMovement={() => setScreen("movement")}
               nextWorkout={nextWorkout}
+              resumeWorkout={resumeCard}
               routineFooter={achievements && <AchievementSpotlight items={achievements} onOpen={() => setScreen("achievements")} />}
             >
               <HomeActivityWeek day={day} onDetails={() => setScreen("evolution")} />
@@ -348,7 +461,7 @@ export default function EvolutApp() {
           {screen === "movement" && <MovementScreen day={day} onActiveChange={setMovementActive} />}
           {screen === "identity" && (identity ? <MemberIdentity key={identity.fullName + identity.gender}
             initial={identity} onDone={goBack} /> : <p role="status">Carregando perfil…</p>)}
-          {screen === "workouts" && (intake === undefined ? <p role="status">Carregando suas preferências…</p> : (
+          {screen === "workouts" && <>{resumeCard}{intake === undefined ? <p role="status">Carregando suas preferências…</p> : (
             <WorkoutsScreen
               day={day}
               workoutsThisMonth={data.workoutsThisMonth}
@@ -356,12 +469,13 @@ export default function EvolutApp() {
               recentWorkouts={data.workouts}
               preferences={workoutProfile}
               onPreview={setWorkoutPreview}
+              onResume={workoutDraft ? undefined : resumeHistory}
               onPreferences={() => {
                 setScreen("nutrition");
                 setShowIntake(true);
               }}
             />
-          ))}
+          )}</>}
           {screen === "nutrition" && (
             <>
               {showIntake ? (
@@ -451,6 +565,7 @@ export default function EvolutApp() {
             <MoreScreen
               profile={data.profile}
               recentWorkouts={data.workouts}
+              onResumeWorkout={workoutDraft ? undefined : resumeHistory}
               onEvolution={() => setScreen("evolution")}
               busy={busy}
               onAchievements={() => setScreen("achievements")}
@@ -487,17 +602,17 @@ export default function EvolutApp() {
           onStart={() => beginWorkout(workoutPreview)}
         />
       )}
-      {session && (
+      {sessionOpen && workoutDraft && (
         <SessionDialog
-          name={sessionName}
-          setName={setSessionName}
-          exercises={session}
+          name={workoutDraft.name}
+          setName={(name) => updateWorkout({ name })}
+          exercises={workoutDraft.exercises}
           history={data.workouts}
           seconds={seconds}
           rest={rest}
           setRest={setRest}
-          onClose={() => setSession(null)}
-          onChange={setSession}
+          onClose={pauseWorkout}
+          onChange={(exercises) => updateWorkout({ exercises })}
           busy={busy}
           onFinish={() => void finishWorkout()}
         />
@@ -573,6 +688,11 @@ function SessionDialog({
   const [openGuide, setOpenGuide] = useState<string | null>(
     session.length === 1 ? session[0].exercise.id : null,
   );
+  const [nextExercise] = useState(() => session.find((item) => item.sets.some((set) => !set.completed))?.exercise.id);
+  const exerciseToResume = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    exerciseToResume.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   const rowId = useId();
   const previousByExercise = useMemo(() => {
     const values = new Map<string, { day: string; sets: (SetEntry | undefined)[] }>();
@@ -636,7 +756,7 @@ function SessionDialog({
             <Activity size={15} />
             {time}
           </span>
-          <CloseButton label="Fechar treino" onClick={onClose} />
+          <CloseButton label="Pausar treino" onClick={onClose} disabled={busy} />
         </header>
         <div className="ev-session-body">
           <Field label="Nome do treino">
@@ -654,9 +774,10 @@ function SessionDialog({
             return (
             <Card className="ev-session-exercise" key={item.exercise.id}>
               <details
+                ref={item.exercise.id === nextExercise && exerciseIndex > 0 ? exerciseToResume : undefined}
                 className="ev-session-exercise-details"
                 name="session-exercises"
-                open={session.length === 1 ? true : undefined}
+                open={session.length === 1 || item.exercise.id === nextExercise ? true : undefined}
                 onToggle={(event) => {
                   if (!event.currentTarget.open) setOpenGuide((current) => current === item.exercise.id ? null : current);
                 }}

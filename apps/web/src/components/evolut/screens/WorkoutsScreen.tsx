@@ -8,13 +8,16 @@ import { exercises, getPlannedWorkouts } from "../data";
 import { exerciseIllustrations } from "../exercise-illustrations";
 import { getWorkoutSuggestion, getGroupWorkout, getWorkoutCardio, makeWorkoutPlan, type WorkoutProfile, type WorkoutLocation, type WorkoutSuggestion } from "../intake-plan";
 
+type WorkoutHistoryEntry = FunctionReturnType<typeof api.evolut.getDashboard>["workouts"][number];
+
 export type WorkoutsScreenProps = {
   day: string;
   workoutsThisMonth: number;
   monthlyGoal: number;
-  recentWorkouts: FunctionReturnType<typeof api.evolut.getDashboard>["workouts"];
+  recentWorkouts: WorkoutHistoryEntry[];
   preferences: WorkoutProfile;
   onPreview: (plan: WorkoutSuggestion) => void;
+  onResume?: (workout: WorkoutHistoryEntry) => void;
   onPreferences: () => void;
 };
 
@@ -29,7 +32,7 @@ const findExercise = (id: string) => exercises.find((exercise) => exercise.id ==
 const searchKey = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
 export default function WorkoutsScreen({
-  day, workoutsThisMonth, monthlyGoal, recentWorkouts, preferences, onPreview, onPreferences,
+  day, workoutsThisMonth, monthlyGoal, recentWorkouts, preferences, onPreview, onResume, onPreferences,
 }: WorkoutsScreenProps) {
   const [tab, setTab] = useState<(typeof tabs)[number][0]>("suggested");
   const [location, setLocation] = useState(preferences.location);
@@ -173,7 +176,7 @@ export default function WorkoutsScreen({
 
       {tab === "history" && (
         <>
-          <WorkoutHistory recentWorkouts={recentWorkouts.slice(0, historyLimit)}
+          <WorkoutHistory recentWorkouts={recentWorkouts.slice(0, historyLimit)} onResume={onResume}
             onRepeat={(ids, name) => onPreview(makeWorkoutPlan(preferences, name, ids))} />
           {recentWorkouts.length > historyLimit && (
             <button className="ev-button ev-button-secondary" type="button" onClick={() => setHistoryLimit(historyLimit + libraryPageSize)}>Ver mais treinos</button>
@@ -184,7 +187,7 @@ export default function WorkoutsScreen({
   );
 }
 
-export function WorkoutHistory({ recentWorkouts, onRepeat }: Pick<WorkoutsScreenProps, "recentWorkouts"> & {
+export function WorkoutHistory({ recentWorkouts, onRepeat, onResume }: Pick<WorkoutsScreenProps, "recentWorkouts" | "onResume"> & {
   onRepeat?: (exerciseIds: string[], name: string) => void;
 }) {
   return (
@@ -198,6 +201,8 @@ export function WorkoutHistory({ recentWorkouts, onRepeat }: Pick<WorkoutsScreen
         </div>
         {recentWorkouts.length ? (
           recentWorkouts.map((item) => {
+            const canResume = !item.completed && onResume && item.exercises.length > 0 &&
+              item.exercises.every((row) => row.sets.length && findExercise(row.exerciseId));
             const repeatable = [...new Set(item.exercises
               .filter((row) => row.sets.some((set) => set.completed) && exercises.some(({ id }) => id === row.exerciseId))
               .map(({ exerciseId }) => exerciseId))];
@@ -216,7 +221,7 @@ export function WorkoutHistory({ recentWorkouts, onRepeat }: Pick<WorkoutsScreen
                   ·{" "}
                   {item.durationSeconds
                     ? `${Math.round(item.durationSeconds / 60)} min`
-                    : "concluído"}
+                    : item.completed ? "concluído" : "incompleto"}
                 </small>
               </span>
               {onRepeat && item.completed && repeatable.length > 0 ? (
@@ -228,6 +233,9 @@ export function WorkoutHistory({ recentWorkouts, onRepeat }: Pick<WorkoutsScreen
                 >
                   Repetir
                 </button>
+              ) : canResume ? (
+                <button type="button" className="ev-button ev-button-secondary" onClick={() => onResume(item)}
+                  aria-label={`Continuar treino: ${item.name}`}>Continuar</button>
               ) : <span className="ev-status">{item.completed ? "Concluído" : "Incompleto"}</span>}
             </div>
             );

@@ -219,6 +219,19 @@
   .ev-exercise-guide.has-poses { grid-template-columns: minmax(0, 1fr); }
 }
 .ev-home-start { display: grid; gap: 10px; grid-column: 1 / -1; min-width: 0; }
+.ev-app .ev-workout-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  background: linear-gradient(135deg, var(--ev-highlight), var(--ev-surface) 85%);
+  border-color: color-mix(in srgb, var(--ev-accent) 40%, var(--ev-line));
+}
+.ev-workout-resume h2 { overflow-wrap: anywhere; }
+.ev-workout-resume-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-workout-resume-actions button { min-height: 44px; }
+.ev-content > .ev-workout-resume { margin-bottom: 16px; }
 .ev-app .ev-home-start .ev-home-workout {
   min-height: 0;
   background: linear-gradient(135deg, var(--ev-highlight), var(--ev-surface) 80%);

@@ -48,6 +48,7 @@ const heightFormat = new Intl.NumberFormat("pt-BR", {
 export function MoreScreen({
   profile,
   recentWorkouts,
+  onResumeWorkout,
   onEvolution,
   busy,
   onPreferences,
@@ -59,6 +60,7 @@ export function MoreScreen({
 }: {
   profile: Profile;
   recentWorkouts: Workout[];
+  onResumeWorkout?: (workout: Workout) => void;
   onEvolution: () => void;
   busy: boolean;
   onPreferences: () => void;
@@ -197,7 +199,7 @@ export function MoreScreen({
           <h1>Histórico de treinos</h1>
           <CloseButton label="Fechar histórico de treinos" onClick={() => setPage("hub")} />
         </header>
-        <WorkoutHistory recentWorkouts={recentWorkouts} />
+        <WorkoutHistory recentWorkouts={recentWorkouts} onResume={onResumeWorkout} />
         <style>{styles}</style>
       </section>
     );

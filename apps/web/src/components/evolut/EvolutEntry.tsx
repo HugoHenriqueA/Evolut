@@ -14,6 +14,7 @@ import entryStyles from "@/components/auth-interlude.module.css";
 import { readLegacyEvolutData } from "@/lib/evolut-legacy-import";
 import EvolutApp, { challengeInviteFromUrl, challengeInviteStorageKey } from "./EvolutApp";
 import MemberIdentity from "./MemberIdentity";
+import { localDay } from "./movement-math";
 import NutritionIntakeQuestionnaire, {
   emptyDiarySetup,
   emptyIntakeResponses,
@@ -143,17 +144,16 @@ export default function EvolutEntry({ initialMode = "sign-in" }: { initialMode?:
     );
   }
 
-  return <FirstVisit key={user._id} welcomeName={user.emailVerified ? user.name : undefined} />;
+  return <FirstVisit key={user._id} accountId={user._id} welcomeName={user.emailVerified ? user.name : undefined} />;
 }
 
-function FirstVisit({ welcomeName }: { welcomeName?: string }) {
+function FirstVisit({ accountId, welcomeName }: { accountId: string; welcomeName?: string }) {
   const intake = useQuery(api.evolut.getIntake);
   const identity = useQuery(api.evolut.getMemberIdentity);
   const saveIntake = useMutation(api.evolut.saveIntake);
-  const date = new Date();
-  const day = new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  const day = localDay();
+  const dashboard = useQuery(api.evolut.getDashboard, { day, month: day.slice(0, 7) });
   const needsIntake = Boolean(identity && !intake?.setup?.status);
-  const dashboard = useQuery(api.evolut.getDashboard, needsIntake ? { day, month: day.slice(0, 7) } : "skip");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [welcomed, setWelcomed] = useState(false);
@@ -166,7 +166,7 @@ function FirstVisit({ welcomeName }: { welcomeName?: string }) {
       <MemberIdentity suggestedName={welcomeName} onDone={() => undefined} />
     </main>
   );
-  if (intake?.setup?.status) return <EvolutApp />;
+  if (intake?.setup?.status) return <EvolutApp accountId={accountId} />;
 
   async function save(
     answers: NutritionIntakeResponses,
