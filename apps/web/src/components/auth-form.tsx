@@ -2,6 +2,7 @@
 
 import { CloseButton, WindowLink } from "@/components/window-navigation";
 
+import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -45,8 +46,11 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [passwordMismatch, setPasswordMismatch] = useState(false);
   const confirmationField = useRef<HTMLInputElement>(null);
+  const passwordId = useId();
+  const confirmationId = useId();
   const confirmationErrorId = useId();
   const [visible, setVisible] = useState(false);
+  const [confirmationVisible, setConfirmationVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [recovering, setRecovering] = useState(false);
@@ -60,6 +64,7 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
     setPasswordConfirmation("");
     setPasswordMismatch(false);
     setVisible(false);
+    setConfirmationVisible(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -290,37 +295,49 @@ export default function AuthForm({ mode, onSwitch, onSignupState, initialEmail =
             <small id="signup-phone-purpose" className={styles.note}>Usado para contato sobre sua conta e para atendimento.</small>
           </label>
         )}
-        <label className={styles.field}>
-          Senha
+        <div className={styles.field}>
+          <label htmlFor={passwordId}>Senha</label>
           <span className={styles.password}>
-            <input type={visible ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"} required minLength={isSignUp ? 8 : undefined} maxLength={128} value={password} onChange={(event) => {
+            <input id={passwordId} type={visible ? "text" : "password"} autoComplete={isSignUp ? "new-password" : "current-password"}
+              autoCapitalize="none" autoCorrect="off" spellCheck={false} required minLength={isSignUp ? 8 : undefined} maxLength={128} value={password} onChange={(event) => {
               setPassword(event.target.value);
               setPasswordMismatch(false);
             }} placeholder={isSignUp ? "8 caracteres, letras e números" : "Sua senha"} />
-            <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Ocultar senha" : "Mostrar senha"}>
-              {visible ? "Ocultar" : "Mostrar"}
+            <button type="button" onClick={() => setVisible((current) => !current)} aria-controls={passwordId}
+              aria-label={visible ? "Ocultar senha" : "Mostrar senha"}>
+              {visible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
             </button>
           </span>
-        </label>
+        </div>
         {isSignUp && (
-          <label className={styles.field}>
-            Confirmar senha
-            <input
-              ref={confirmationField}
-              type="password"
-              autoComplete="new-password"
-              required
-              maxLength={128}
-              value={passwordConfirmation}
-              aria-invalid={passwordMismatch || undefined}
-              aria-describedby={passwordMismatch ? confirmationErrorId : undefined}
-              onChange={(event) => {
-                setPasswordConfirmation(event.target.value);
-                setPasswordMismatch(false);
-              }}
-              placeholder="Digite a mesma senha"
-            />
-          </label>
+          <div className={styles.field}>
+            <label htmlFor={confirmationId}>Confirmar senha</label>
+            <span className={styles.password}>
+              <input
+                id={confirmationId}
+                ref={confirmationField}
+                type={confirmationVisible ? "text" : "password"}
+                autoComplete="new-password"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                required
+                maxLength={128}
+                value={passwordConfirmation}
+                aria-invalid={passwordMismatch || undefined}
+                aria-describedby={passwordMismatch ? confirmationErrorId : undefined}
+                onChange={(event) => {
+                  setPasswordConfirmation(event.target.value);
+                  setPasswordMismatch(false);
+                }}
+                placeholder="Digite a mesma senha"
+              />
+              <button type="button" onClick={() => setConfirmationVisible((current) => !current)} aria-controls={confirmationId}
+                aria-label={confirmationVisible ? "Ocultar confirmação de senha" : "Mostrar confirmação de senha"}>
+                {confirmationVisible ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+              </button>
+            </span>
+          </div>
         )}
         {isSignUp && passwordMismatch && (
           <p id={confirmationErrorId} className={styles.error} role="alert">As senhas precisam ser iguais.</p>

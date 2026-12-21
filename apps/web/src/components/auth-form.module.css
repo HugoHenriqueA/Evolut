@@ -111,19 +111,22 @@
 .field input::placeholder { color: var(--auth-muted); }
 .field input:focus-visible, .formWrap button:focus-visible { outline: 2px solid var(--auth-accent); outline-offset: 2px; }
 .password { display: flex; position: relative; }
-.password input { padding-right: 76px; }
+.password input { padding-inline-end: 52px; }
 .password button {
   position: absolute;
-  right: 7px;
-  top: 5px;
-  bottom: 5px;
-  padding: 0 8px;
+  inset-block: 1px;
+  inset-inline-end: 1px;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  padding: 0;
   border: 0;
+  border-radius: 9px;
   background: transparent;
   color: var(--auth-muted);
-  font-size: 12px;
   cursor: pointer;
 }
+.password button:hover { color: var(--auth-accent); }
 .primary {
   min-height: 46px;
   border: 0;
